@@ -10,11 +10,9 @@ import { auth } from '../config/firebase';
  * ═══════════════════════════════════════════
  */
 
-// VITE_API_URL should be the backend root (e.g. https://teamfit-ai.onrender.com)
-// In dev, falls back to /api which is handled by Vite proxy.
-const API_BASE = import.meta.env.VITE_API_URL
-  ? import.meta.env.VITE_API_URL.replace(/\/+$/, '')  // strip trailing slash
-  : '/api';
+// Vercel proxies /api to Render; Vite proxies /api in development.
+// Keep requests same-origin on deployed sites to avoid preview-domain CORS failures.
+const API_BASE = import.meta.env.PROD ? '/api' : (import.meta.env.VITE_API_URL?.replace(/\/+$/, '') || '/api');
 
 function getToken() {
   return localStorage.getItem('teamfit_token') || '';
