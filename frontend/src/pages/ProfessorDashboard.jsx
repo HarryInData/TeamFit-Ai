@@ -111,12 +111,12 @@ export default function ProfessorDashboard() {
   const sessions = data?.sessions || [];
   const students = data?.total_students || 0;
   return (
-    <main className="portal-shell">
+    <main className="portal-shell studio-portal"><aside className="studio-sidebar"><a className="studio-side-brand" href="#overview"><span>T</span>teamfit.</a><p>ACADEMIC WORKSPACE</p><nav aria-label="Professor navigation"><a href="#overview">Overview</a><a href="#exam-sessions">Exam sessions</a><button type="button" onClick={() => { setCreating(true); window.requestAnimationFrame(() => document.getElementById('exam-authoring')?.scrollIntoView({behavior:'smooth'})); }}>Create exam</button><a href="#exam-sessions">Student results</a></nav><div className="studio-side-account"><span className="studio-account-avatar">{(user?.name || 'P').slice(0,2).toUpperCase()}</span><div><strong>{user?.name}</strong><small>Professor</small></div></div><button className="studio-side-logout" onClick={logout}>Log out</button></aside>
       <header className="portal-header">
         <div className="portal-brand">TeamFit <span>Professor Console</span></div>
         <div className="portal-account"><span>{user?.name}</span><button onClick={logout}>Log out</button></div>
       </header>
-      <section className="portal-welcome">
+      <section className="portal-welcome" id="overview">
         <div><p className="portal-eyebrow">PRACTICAL EXAMS</p><h1>Class performance</h1><p>Create coding exams, publish them to students, and review session results.</p></div>
         <button className="portal-button portal-button--primary" onClick={() => setCreating((value) => !value)}>{creating ? 'Close form' : '＋ Create practical exam'}</button>
       </section>
@@ -128,7 +128,7 @@ export default function ProfessorDashboard() {
         <article><span>Open exams</span><strong>{sessions.filter((session) => session.status === 'open').length}</strong></article>
       </section>
 
-      {creating && <form className="portal-panel portal-form" onSubmit={saveExam}>
+      {creating && <form id="exam-authoring" className="portal-panel portal-form" onSubmit={saveExam}>
         <div className="portal-panel-heading"><div><p className="portal-eyebrow">NEW EXAM</p><h2>Set the practical</h2></div></div>
         <label>Exam title<input required maxLength={120} placeholder="e.g. Data structures practical" value={title} onChange={(event) => setTitle(event.target.value)} /></label>
         {questions.map((question, index) => <fieldset className="portal-question-form" key={index}>
@@ -162,7 +162,7 @@ export default function ProfessorDashboard() {
         <div className="portal-form-actions"><button className="portal-button" type="button" onClick={() => setQuestions((current) => [...current, emptyQuestion()])}>Add question</button><button className="portal-button portal-button--primary" disabled={saving}>{saving ? 'Saving…' : 'Save exam as draft'}</button></div>
       </form>}
 
-      <section className="portal-panel">
+      <section className="portal-panel" id="exam-sessions">
         <div className="portal-panel-heading"><div><p className="portal-eyebrow">YOUR EXAMS</p><h2>Sessions and results</h2></div><button className="portal-button" onClick={refresh}>Refresh</button></div>
         <div className="portal-list">
           {sessions.map((session) => {

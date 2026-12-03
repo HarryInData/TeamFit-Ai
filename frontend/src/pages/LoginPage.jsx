@@ -169,87 +169,19 @@ export default function LoginPage() {
   return (
     <div className="login-page">
       <div className="login-scene">
-        {/* Background */}
-        <div className="login-bg">
-          <div className="login-grid" />
-          <div className="login-orb login-orb--student" />
-          <div className="login-orb login-orb--prof" />
-          <div className="login-corner login-corner--tl" />
-          <div className="login-corner login-corner--br" />
-          {/* Floating particles */}
-          <div className="login-particles">
-            {Array.from({ length: 20 }, (_, i) => (
-              <div
-                key={i}
-                className={`login-particle login-particle--${i % 2 === 0 ? 'teal' : 'amber'}`}
-                style={{
-                  left: `${Math.random() * 100}%`,
-                  top: `${Math.random() * 100}%`,
-                  animationDelay: `${Math.random() * 8}s`,
-                  animationDuration: `${6 + Math.random() * 8}s`,
-                }}
-              />
-            ))}
-          </div>
-        </div>
-
         {/* ① ROLE PICKER */}
         {screen === "picker" && (
-          <div className="login-screen" key="picker">
-            <div className="picker-header">
-              <div className="picker-logo-row">
-                <div className="picker-logo-box">
-                  <svg viewBox="0 0 24 24">
-                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-                  </svg>
-                </div>
-                <span className="picker-logo-name">TeamFit <span>AI</span></span>
-              </div>
-              <h1 className="picker-title">Who are you signing in as?</h1>
-              <p className="picker-sub">Choose your role to get the right experience</p>
-            </div>
-
-            <div className="role-cards">
-              {/* Student Card */}
-              <div
-                className="role-card role-card--student"
-                onClick={() => goToScreen("student")}
-                id="role-card-student"
-              >
-                <div className="role-card-glow" />
-                <span className="role-corner-badge">LEARNER</span>
-                <div className="role-icon">🎓</div>
-                <h3>Student</h3>
-                <p>Join practical exams, solve coding questions, and review your marks and progress.</p>
-                <div className="role-features">
-                  <div className="role-feat"><div className="role-feat-dot" /> Browse open practical exams</div>
-                  <div className="role-feat"><div className="role-feat-dot" /> Review marks by question</div>
-                  <div className="role-feat"><div className="role-feat-dot" /> Code in an exam workspace</div>
-                  <div className="role-feat"><div className="role-feat-dot" /> See the live session leaderboard</div>
-                </div>
-                <button className="role-enter-btn" id="enter-student-btn">Enter as Student →</button>
-              </div>
-
-              {/* Professor Card */}
-              <div
-                className="role-card role-card--professor"
-                onClick={() => goToScreen("professor")}
-                id="role-card-professor"
-              >
-                <div className="role-card-glow" />
-                <span className="role-corner-badge">EDUCATOR</span>
-                <div className="role-icon">🏛</div>
-                <h3>Professor</h3>
-                <p>Create practical exams, publish questions to students, and review their test-based results.</p>
-                <div className="role-features">
-                  <div className="role-feat"><div className="role-feat-dot" /> Create exams with hidden test cases</div>
-                  <div className="role-feat"><div className="role-feat-dot" /> Publish and close exam sessions</div>
-                  <div className="role-feat"><div className="role-feat-dot" /> Review student marks and test outcomes</div>
-                  <div className="role-feat"><div className="role-feat-dot" /> Download ranked results as CSV</div>
-                </div>
-                <button className="role-enter-btn" id="enter-professor-btn">Enter as Professor →</button>
+          <div className="studio-role-picker">
+            <div className="studio-role-main">
+              <a href="/" className="studio-side-brand"><span>T</span>teamfit.</a>
+              <div className="studio-role-content">
+                <h1>Welcome to TeamFit</h1><p>Choose your role to access your workspace.</p>
+                <button type="button" className="studio-role-choice" onClick={() => goToScreen("student")} id="enter-student-btn"><strong>Student</strong><span>Join practical exams and track your results.</span><b>Continue as student →</b></button>
+                <button type="button" className="studio-role-choice" onClick={() => goToScreen("professor")} id="enter-professor-btn"><strong>Professor</strong><span>Create exams and review student performance.</span><b>Continue as professor →</b></button>
+                <small>Institutional sign-in · Secure access</small>
               </div>
             </div>
+            <aside className="studio-role-story"><p>THE ACADEMIC STUDIO</p><h2>Learn by doing.<br/>Assess with clarity.</h2><div>A focused environment for practical coding exams, fair scoring and useful feedback.</div><ol><li>01 / WRITE</li><li>02 / TEST</li><li>03 / UNDERSTAND</li></ol></aside>
           </div>
         )}
 
