@@ -45,12 +45,12 @@ export default function StudentDashboard() {
   const completedEarned = completedExams.reduce((total, exam) => total + (exam.earned_score || 0), 0);
   const completedPossible = completedExams.reduce((total, exam) => total + (exam.possible_score || 0), 0);
   return (
-    <main className="portal-shell">
+    <main className="portal-shell studio-portal"><aside className="studio-sidebar"><a className="studio-side-brand" href="#overview"><span>T</span>teamfit.</a><p>ACADEMIC WORKSPACE</p><nav aria-label="Student navigation"><a href="#overview">Overview</a><a href="#open-exams">Practical exams</a><a href="#marks-report">Marks report</a></nav><div className="studio-side-account"><span className="studio-account-avatar">{(user?.name || 'S').slice(0,2).toUpperCase()}</span><div><strong>{user?.name}</strong><small>Student</small></div></div><button className="studio-side-logout" onClick={logout}>Log out</button></aside>
       <header className="portal-header">
         <div className="portal-brand">TeamFit <span>Exam Portal</span></div>
         <div className="portal-account"><span>{user?.name}</span><button onClick={logout}>Log out</button></div>
       </header>
-      <section className="portal-welcome">
+      <section className="portal-welcome" id="overview">
         <div><p className="portal-eyebrow">STUDENT DASHBOARD</p><h1>Your exam progress</h1><p>Join an open practical exam or review marks from completed sessions.</p></div>
         {sessionId && <button className="portal-button portal-button--primary" onClick={() => navigate('/workspace')}>Resume current exam</button>}
       </section>
@@ -63,7 +63,7 @@ export default function StudentDashboard() {
       </section>
 
       <div className="portal-grid">
-        <section className="portal-panel">
+        <section className="portal-panel" id="open-exams">
           <div className="portal-panel-heading"><div><p className="portal-eyebrow">AVAILABLE NOW</p><h2>Open practical exams</h2></div><button className="portal-button" onClick={refresh}>Refresh</button></div>
           <form className="portal-join-form" onSubmit={(event) => { event.preventDefault(); enterExam(joinCode.trim().toUpperCase()); }}>
             <input aria-label="Exam code" placeholder="Enter professor's exam code" value={joinCode} onChange={(event) => setJoinCode(event.target.value.toUpperCase())} />
@@ -80,7 +80,7 @@ export default function StudentDashboard() {
           </div>
         </section>
 
-        <section className="portal-panel">
+        <section className="portal-panel" id="marks-report">
           <div className="portal-panel-heading"><div><p className="portal-eyebrow">RESULTS</p><h2>Marks report</h2></div></div>
           <div className="portal-list">
             {exams.map((exam) => <article className="portal-row" key={exam.id}>
