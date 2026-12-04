@@ -11,10 +11,13 @@ from services.judge0 import ExecutionUnavailable, execute_code, execute_code_cas
 
 class PistonSandboxTests(unittest.TestCase):
     def setUp(self):
+        self.judge0_url = Config.JUDGE0_URL
+        Config.JUDGE0_URL = ""
         self.original = (Config.PISTON_URL, Config.PISTON_AUTH_HEADER, Config.PISTON_AUTH_TOKEN)
 
     def tearDown(self):
         Config.PISTON_URL, Config.PISTON_AUTH_HEADER, Config.PISTON_AUTH_TOKEN = self.original
+        Config.JUDGE0_URL = self.judge0_url
 
     @patch("services.judge0.requests.post")
     def test_compilation_error_is_classified_when_diagnostic_matches(self, post):
@@ -74,6 +77,23 @@ class PistonSandboxTests(unittest.TestCase):
         result = execute_code_cases("print(4)", 71, [("", "5\n")])[0]
         self.assertEqual(result["status"], "Wrong Answer")
         self.assertEqual(result["error_type"], "wrong_answer")
+
+
+    def test_non_integer_language_ids_are_rejected(self):
+        for language in (71.0, True, "71", [], {}):
+            with self.subTest(language=language):
+                with self.assertRaises(ValueError):
+                    execute_code("print(1)", language)
+
+    @patch("services.judge0.requests.post")
+    def test_truncated_output_cannot_pass(self, post):
+        Config.PISTON_URL = "http://piston.test"
+        post.return_value = Mock(status_code=200, json=lambda: {
+            "run": {"code": 0, "stdout": "42" + " " * 32768},
+        })
+        result = execute_code_cases("print(42)", 71, [("", "42")])[0]
+        self.assertTrue(result["truncated"])
+        self.assertEqual(result["status"], "Wrong Answer")
 
 
 if __name__ == "__main__":
