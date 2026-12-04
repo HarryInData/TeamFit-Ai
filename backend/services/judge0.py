@@ -1,4 +1,4 @@
-"""Isolated source-code execution through a self-hosted Piston sandbox.
+"""Isolated source-code execution through Judge0 CE or self-hosted Piston.
 
 There is deliberately no local interpreter fallback: application processes must
 never execute student-controlled source code with their own operating-system
@@ -27,7 +27,7 @@ def execute_code(source_code: str, language_id: int = 71, stdin: str = "",
         raise ValueError("Code cannot be empty")
     if len(source_code.encode("utf-8")) > MAX_SOURCE_BYTES:
         raise ValueError("Code is too large (maximum 64 KiB)")
-    if isinstance(language_id, bool) or language_id not in SUPPORTED_LANGUAGES:
+    if type(language_id) is not int or language_id not in SUPPORTED_LANGUAGES:
         raise ValueError("Unsupported language")
     if not isinstance(stdin, str) or len(stdin.encode("utf-8")) > 10_000:
         raise ValueError("Program input is too large")
@@ -209,7 +209,7 @@ def execute_code_cases(source_code: str, language_id: int,
     results = []
     for stdin, expected_output in cases:
         result = execute_code(source_code, language_id, stdin, expected_output)
-        if result["status"] == "Accepted" and result["stdout"].strip() != expected_output.strip():
+        if result["status"] == "Accepted" and (result.get("truncated") or result["stdout"].strip() != expected_output.strip()):
             result["status"] = "Wrong Answer"
             result["error_type"], result["error_summary"] = _error_details("Wrong Answer")
         results.append(result)
