@@ -27,7 +27,7 @@ def execute_code(source_code: str, language_id: int = 71, stdin: str = "",
         raise ValueError("Code cannot be empty")
     if len(source_code.encode("utf-8")) > MAX_SOURCE_BYTES:
         raise ValueError("Code is too large (maximum 64 KiB)")
-    if isinstance(language_id, bool) or language_id not in SUPPORTED_LANGUAGES:
+    if type(language_id) is not int or language_id not in SUPPORTED_LANGUAGES:
         raise ValueError("Unsupported language")
     if not isinstance(stdin, str) or len(stdin.encode("utf-8")) > 10_000:
         raise ValueError("Program input is too large")
