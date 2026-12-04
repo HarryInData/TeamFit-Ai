@@ -209,7 +209,7 @@ def execute_code_cases(source_code: str, language_id: int,
     results = []
     for stdin, expected_output in cases:
         result = execute_code(source_code, language_id, stdin, expected_output)
-        if result["status"] == "Accepted" and result["stdout"].strip() != expected_output.strip():
+        if result["status"] == "Accepted" and (result.get("truncated") or result["stdout"].strip() != expected_output.strip()):
             result["status"] = "Wrong Answer"
             result["error_type"], result["error_summary"] = _error_details("Wrong Answer")
         results.append(result)
