@@ -1,4 +1,4 @@
-"""Isolated source-code execution through a self-hosted Piston sandbox.
+"""Isolated source-code execution through Judge0 CE or self-hosted Piston.
 
 There is deliberately no local interpreter fallback: application processes must
 never execute student-controlled source code with their own operating-system
