@@ -146,3 +146,25 @@ class ExamDraftTests(unittest.TestCase):
         self.assertEqual(response.json["status"], "closed")
         self.assertEqual(response.headers["Cache-Control"], "no-store")
         self.assertNotIn("test_cases", response.json["questions"][0])
+
+    def test_invite_only_exam_is_visible_and_resumable_after_join(self):
+        student, headers = self.account("student")
+        exam = self.client.post("/api/session/create", headers=self.owner_headers, json={
+            "title": "Invitation practical", "questions": [self.question], "access_mode": "invite",
+        }).json
+        exam_id = exam["session_id"]
+        self.assertTrue(database.start_session(exam_id, self.owner["name"]))
+        listed = self.client.get("/api/student/dashboard", headers=headers).json["open_exams"]
+        self.assertFalse(any(item["id"] == exam_id for item in listed))
+        direct = self.client.post("/api/session/join", headers=headers, json={"session_id": exam_id})
+        self.assertEqual(direct.status_code, 404)
+        self.assertEqual(database.get_exam_leaderboard(exam_id), [])
+        code = self.client.post("/api/session/join", headers=headers, json={"join_code": exam["join_code"]})
+        self.assertEqual(code.status_code, 200)
+        listed = self.client.get("/api/student/dashboard", headers=headers).json["open_exams"]
+        self.assertIn(exam_id, [item["id"] for item in listed])
+        item = next(item for item in listed if item["id"] == exam_id)
+        self.assertNotIn("join_code", item)
+        resume = self.client.post("/api/session/join", headers=headers, json={"session_id": exam_id})
+        self.assertEqual(resume.status_code, 200)
+        self.assertEqual([row["user_name"] for row in database.get_exam_leaderboard(exam_id)], [student["name"]])
