@@ -13,7 +13,7 @@ import uuid
 import secrets
 import string
 import json
-from contextlib import closing
+from contextlib import closing, contextmanager, nullcontext
 from datetime import datetime, timezone
 from werkzeug.security import generate_password_hash
 
@@ -1102,3 +1102,14 @@ def get_owned_exam_content(session_id, professor_name):
             del row[field]
     exam["questions"] = _decode_exam_questions([row for row in rows if row["id"] is not None], True)
     return exam
+
+
+@contextmanager
+def assessment_snapshot():
+    """Keep roster, questions, and marks on one read-only database snapshot."""
+    with closing(get_db()) as conn:
+        if _use_postgres:
+            conn.set_session(isolation_level="REPEATABLE READ", readonly=True)
+        else:
+            conn.execute("BEGIN")
+        yield conn
