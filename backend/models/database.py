@@ -1057,3 +1057,23 @@ def update_draft_exam(session_id, professor_name, title, questions):
             return True
         finally:
             conn.close()
+
+
+def get_owned_exam_content(session_id, professor_name):
+    """Read the exam metadata and questions at the same database snapshot."""
+    with closing(get_db()) as conn:
+        rows = _fetchall(conn,
+            f"""SELECT s.id AS exam_id, s.title AS exam_title, s.status AS exam_status, s.draft_version, q.*
+                FROM sessions s LEFT JOIN exam_questions q ON q.session_id = s.id
+                WHERE s.id = {_ph()} AND s.created_by = {_ph()} ORDER BY q.position""",
+            (session_id, professor_name),
+        )
+    if not rows:
+        return None
+    first = rows[0]
+    exam = {"title": first["exam_title"], "status": first["exam_status"], "version": first["draft_version"]}
+    for row in rows:
+        for field in ("exam_id", "exam_title", "exam_status", "draft_version"):
+            del row[field]
+    exam["questions"] = _decode_exam_questions([row for row in rows if row["id"] is not None], True)
+    return exam

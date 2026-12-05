@@ -8,7 +8,7 @@ from models.database import (
     get_session_by_code, get_all_sessions, get_session, list_exam_questions,
     list_open_exams, start_session, close_session, auto_idle_stale_students,
     get_exam_question, store_exam_submission, get_exam_leaderboard,
-    get_recent_exam_submissions, get_exam_question_breakdown, update_draft_exam
+    get_recent_exam_submissions, get_exam_question_breakdown, update_draft_exam, get_owned_exam_content
 )
 from services.judge0 import execute_code_cases, ExecutionUnavailable, SUPPORTED_LANGUAGES, MAX_SOURCE_BYTES
 from services.ai_summary import generate_ai_summary
@@ -68,12 +68,12 @@ def exam_draft(session_id):
 @session_bp.route("/session/<session_id>/duplicate", methods=["POST"])
 @roles_required("professor")
 def duplicate_exam(session_id):
-    source = get_session(session_id)
     professor = g.current_user["name"]
-    if not source or source["created_by"] != professor:
+    source = get_owned_exam_content(session_id, professor)
+    if not source:
         return jsonify({"error": "Exam not found"}), 404
 
-    questions = list_exam_questions(session_id, include_tests=True)
+    questions = source["questions"]
     if not questions:
         return jsonify({"error": "There are no questions to duplicate"}), 409
     suffix = " (copy)"
