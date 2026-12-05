@@ -183,3 +183,14 @@ class ExamDraftTests(unittest.TestCase):
         self.assertEqual(result.status_code, 400)
         saved = self.client.get(self.base + "/draft", headers=self.owner_headers).json
         self.assertEqual((saved["access_mode"], saved["version"]), ("listed", 0))
+
+    def test_report_is_private_and_timestamped(self):
+        exam_id = self.exam["session_id"]
+        url = f"/api/dashboard/exams/{exam_id}"
+        _, other = self.account("professor")
+        self.assertEqual(self.client.get(url, headers=other).status_code, 404)
+        response = self.client.get(url, headers=self.owner_headers)
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+        self.assertTrue(response.json["captured_at"].endswith("+00:00"))
+        self.assertEqual(response.json["exam"]["id"], exam_id)
+        self.assertNotIn("test_cases", response.json["questions"][0])
