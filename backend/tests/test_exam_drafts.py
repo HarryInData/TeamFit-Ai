@@ -176,3 +176,10 @@ class ExamDraftTests(unittest.TestCase):
         self.assertEqual(self.client.get(self.base + "/draft", headers=self.owner_headers).json["access_mode"], "invite")
         duplicate = self.client.post(self.base + "/duplicate", headers=self.owner_headers)
         self.assertEqual(duplicate.json["access_mode"], "invite")
+
+    def test_invalid_access_mode_keeps_the_draft_revision_unchanged(self):
+        result = self.client.put(self.base + "/draft", headers=self.owner_headers,
+                                 json={**self.payload, "access_mode": "public"})
+        self.assertEqual(result.status_code, 400)
+        saved = self.client.get(self.base + "/draft", headers=self.owner_headers).json
+        self.assertEqual((saved["access_mode"], saved["version"]), ("listed", 0))
