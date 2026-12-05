@@ -127,3 +127,6 @@
 .bench-footer kbd { color: var(--bench-muted); }
 .bench-tabs .bench-inline-sync { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); display: block; }
 @media (max-width: 560px) { .bench-footer kbd { display: none; } }
+
+.bench-history-filter { display: flex; justify-content: space-between; align-items: center; gap: 6px; color: var(--bench-muted); font-size: 12px; margin-bottom: 9px; }
+.bench-history-filter select { color: var(--bench-text); background: var(--bench-panel); border: 1px solid var(--bench-line); border-radius: 6px; padding: 5px; }

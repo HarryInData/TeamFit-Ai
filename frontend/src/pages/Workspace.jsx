@@ -58,6 +58,7 @@ function ExamWorkspace({ sessionId }) {
   const [language, setLanguage] = useState(LANGUAGES[0]);
   const [mobilePane, setMobilePane] = useState('problem');
   const [consoleTab, setConsoleTab] = useState('tests');
+  const [submissionScope, setSubmissionScope] = useState('all');
   const [sideTab, setSideTab] = useState('rank');
   const [hideStandings, setHideStandings] = useState(false);
   const [running, setRunning] = useState('');
@@ -108,6 +109,7 @@ function ExamWorkspace({ sessionId }) {
   const starter = language.id === LANGUAGES[0].id ? active?.starter_code || '' : '';
   const code = draft.draft ?? previousDraft(user?.id + ':' + sessionId + ':' + resultKey) ?? starter;
   const output = results[resultKey];
+  const attempts = (snapshot?.submissions || []).filter((attempt) => submissionScope === 'all' || attempt.question_id === active?.id);
 
   async function run(submit) {
     if (!active || !enabled || !draft.ready || runLock.current) return;
@@ -224,10 +226,12 @@ function ExamWorkspace({ sessionId }) {
             {leaderboard.length ? <ol className="bench-ranks">{leaderboard.map((student) => <li key={student.user_name} data-self={student.user_name === user?.name}>
               <span>#{student.rank}</span><strong>{student.user_name}{student.user_name === user?.name && <small> You</small>}</strong><b>{student.score}</b>
             </li>)}</ol> : <p className="bench-muted">No students in the standings yet.</p>}
-          </> : snapshot?.submissions.length ? <ul className="bench-history">{snapshot.submissions.map((attempt) => <li key={attempt.id}>
+          </> : <><label className="bench-history-filter">Show <select value={submissionScope} onChange={(event) => setSubmissionScope(event.target.value)}>
+            <option value="all">All questions</option><option value="current">Current question</option>
+          </select></label>{attempts.length ? <ul className="bench-history">{attempts.map((attempt) => <li key={attempt.id}>
             <strong>{questions.find((q) => q.id === attempt.question_id)?.title || 'Question'}</strong>
             <span>{attempt.status} · {attempt.score} points · {attempt.passed_tests}/{attempt.total_tests} passed</span>
-          </li>)}</ul> : <p className="bench-muted">Graded submissions will appear here.</p>}
+          </li>)}</ul> : <p className="bench-muted">No graded submissions for this selection.</p>}</>}
         </div>
       </aside>
     </div>
