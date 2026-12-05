@@ -1,6 +1,6 @@
 export function emptyQuestion() {
   return { idea: '', concept: '', difficulty: 'intermediate', title: '', statement: '',
-    exampleInput: '', exampleOutput: '', testCases: [{ stdin: '', expectedOutput: '' }],
+    exampleInput: '', exampleOutput: '', testCases: [],
     starterCode: '', maxScore: 100 };
 }
 
