@@ -173,7 +173,10 @@ function ExamWorkspace({ sessionId }) {
       <nav aria-label="Exam questions">
         {questions.map((q, i) => <button key={q.id} className="bench-question" aria-pressed={active?.id === q.id}
           disabled={Boolean(running)} onClick={() => { setQuestionId(q.id); setConsoleTab('tests'); }}>
-          <span>{i + 1} · {q.title}</span><small>{snapshot.question_scores[q.id] ?? '—'} / {q.max_score}</small>
+          <span>{i + 1} · {q.title}</span><small>
+            {snapshot.question_scores[q.id] === q.max_score && <span aria-label="Full marks">✓ </span>}
+            {snapshot.question_scores[q.id] ?? '—'} / {q.max_score}
+          </small>
         </button>)}
       </nav>
       <span className="bench-score">Score <strong>{me?.score ?? '—'} / {maxPoints}</strong></span>
