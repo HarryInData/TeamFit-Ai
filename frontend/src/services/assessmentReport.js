@@ -34,6 +34,7 @@ export function makeReport(snapshot, studentName = '') {
     subject: student ? student.user_name + ' · ' + exam.title : exam.title,
     status: exam.status === 'closed' ? 'Final results' : 'Provisional results',
     generatedAt: new Date(),
+    capturedAt: snapshot.captured_at ? new Date(snapshot.captured_at) : null,
     chart: student ? details : questionChart(questions, results, leaderboard.length),
     filename: [exam.title, student ? student.user_name : 'class', 'results'].join('-')
       .replace(/[^a-z0-9_-]+/gi, '-').slice(0, 110),

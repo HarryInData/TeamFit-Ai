@@ -25,7 +25,9 @@ export default function AssessmentReport({ snapshot, studentName, onStudentChang
 
   return <div className="assessment-report">
     <header className="assessment-report-heading">
-      <div><h3>{report.title}</h3><p>{report.subject}</p></div>
+      <div><h3>{report.title}</h3><p>{report.subject}</p>
+        {report.capturedAt && <small>Results as of <time dateTime={report.capturedAt.toISOString()}>{report.capturedAt.toLocaleString()}</time></small>}
+      </div>
       <StudioStatus tone={snapshot.exam.status === 'closed' ? 'success' : 'neutral'}>{report.status}</StudioStatus>
     </header>
     <div className="assessment-report-toolbar">
