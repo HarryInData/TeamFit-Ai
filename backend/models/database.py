@@ -840,13 +840,12 @@ def _decode_exam_questions(rows, include_tests):
     return rows
 
 
-def list_exam_questions(session_id: str, include_tests: bool = False) -> list:
-    conn = get_db()
-    rows = _fetchall(conn,
-        f"SELECT * FROM exam_questions WHERE session_id = {_ph()} ORDER BY position ASC",
-        (session_id,),
-    )
-    conn.close()
+def list_exam_questions(session_id: str, include_tests: bool = False, *, connection=None) -> list:
+    with nullcontext(connection) if connection is not None else closing(get_db()) as conn:
+        rows = _fetchall(conn,
+            f"SELECT * FROM exam_questions WHERE session_id = {_ph()} ORDER BY position ASC",
+            (session_id,),
+        )
     return _decode_exam_questions(rows, include_tests)
 
 
