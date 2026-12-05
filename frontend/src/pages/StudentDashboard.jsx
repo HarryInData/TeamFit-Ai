@@ -15,6 +15,7 @@ export default function StudentDashboard() {
   const [error, setError] = useState('');
   const [loadingExam, setLoadingExam] = useState('');
   const [selectedExamId, setSelectedExamId] = useState('');
+  const [examQuery, setExamQuery] = useState('');
 
   const refresh = useCallback(async () => {
     try { setData(await getStudentDashboard()); } catch (err) { setError(err.message); }
@@ -38,6 +39,8 @@ export default function StudentDashboard() {
 
   const exams = data?.exams || [];
   const submissions = data?.submissions || [];
+  const available = data?.open_exams || [];
+  const visibleExams = available.filter((exam) => (exam.title + ' ' + exam.created_by).toLowerCase().includes(examQuery.trim().toLowerCase()));
   const gradedExamIds = new Set(submissions.map((row) => row.session_id));
   const completedExams = exams.filter((exam) => exam.status === 'closed' && gradedExamIds.has(exam.id));
   const attempts = submissions.reduce((sum, row) => sum + row.attempts, 0);
@@ -97,14 +100,16 @@ export default function StudentDashboard() {
         <input aria-label="Exam code" placeholder="Enter your exam code" maxLength={40} value={joinCode} onChange={(event) => setJoinCode(event.target.value.toUpperCase())} />
         <button className="portal-button portal-button--primary" disabled={!joinCode.trim() || Boolean(loadingExam)}>{loadingExam === joinCode.trim() && loadingExam ? 'Joining…' : 'Join by code'}</button>
       </form>
+      {available.length > 1 && <label className="assessment-filter">Find an open exam<input type="search" value={examQuery} onChange={(event) => setExamQuery(event.target.value)} placeholder="Search by exam or professor" /></label>}
       <div className="portal-list">
-        {(data?.open_exams || []).map((exam) => <article className="portal-row" key={exam.id}>
+        {visibleExams.map((exam) => <article className="portal-row" key={exam.id}>
           <div><h3>{exam.title}</h3><p>{exam.created_by} · {exam.member_count} joined</p></div>
           <button className="portal-button" disabled={Boolean(loadingExam)} onClick={() => enterExam(exam.id)}>
             {loadingExam === exam.id ? 'Joining…' : exams.some((joined) => joined.id === exam.id) ? 'Resume exam' : 'Join exam'}
           </button>
         </article>)}
-        {!data?.open_exams?.length && <p className="portal-empty">{data ? 'No exams are open right now.' : error ? 'Exams could not be loaded.' : 'Loading exams…'}</p>}
+        {available.length > 0 && !visibleExams.length && <p className="portal-empty">No exams match your search.</p>}
+        {!available.length && <p className="portal-empty">{data ? 'No exams are open right now.' : error ? 'Exams could not be loaded.' : 'Loading exams…'}</p>}
       </div>
     </section>
 
