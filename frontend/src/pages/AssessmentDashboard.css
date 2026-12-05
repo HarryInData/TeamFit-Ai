@@ -187,3 +187,5 @@
 
 .assessment-download-status:empty { display: none; }
 .assessment-download-status { color: var(--portal-muted); font-size: 13px; margin-bottom: 12px; }
+
+.assessment-invite { display: flex; gap: 12px; justify-content: space-between; align-items: center; flex-wrap: wrap; padding: 12px; margin-bottom: 14px; border-radius: 8px; background: var(--assessment-tint); }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/auth';
 import { getStudentDashboard, joinSession } from '../services/api';
 import { AssessmentShell, MetricStrip, ScoreChart } from '../components/assessment/AssessmentUI';
@@ -10,6 +10,8 @@ import './AssessmentDashboard.css';
 export default function StudentDashboard() {
   const { user, logout, sessionId, setSession } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const inviteCode = searchParams.get('join')?.slice(0, 40).toUpperCase() || '';
   const [data, setData] = useState(null);
   const [joinCode, setJoinCode] = useState('');
   const [error, setError] = useState('');
@@ -25,6 +27,7 @@ export default function StudentDashboard() {
 
   async function enterExam(codeOrId) {
     setLoadingExam(codeOrId);
+    if (inviteCode) setSearchParams({}, { replace: true });
     setError('');
     try {
       const joined = await joinSession(codeOrId);
@@ -96,6 +99,7 @@ export default function StudentDashboard() {
 
     <section className="portal-panel" id="open-exams">
       <div className="portal-panel-heading"><h2>Practical exams</h2><button className="portal-button" onClick={refresh}>Refresh</button></div>
+      {inviteCode && <div className="assessment-invite"><div><strong>Exam invitation</strong><p className="assessment-note">Join with code {inviteCode}.</p></div><button type="button" className="portal-button portal-button--primary" disabled={Boolean(loadingExam)} onClick={() => enterExam(inviteCode)}>Join invited exam</button></div>}
       <form className="portal-join-form" onSubmit={(event) => { event.preventDefault(); if (joinCode.trim() && !loadingExam) enterExam(joinCode.trim().toUpperCase()); }}>
         <input aria-label="Exam code" placeholder="Enter your exam code" maxLength={40} value={joinCode} onChange={(event) => setJoinCode(event.target.value.toUpperCase())} />
         <button className="portal-button portal-button--primary" disabled={!joinCode.trim() || Boolean(loadingExam)}>{loadingExam === joinCode.trim() && loadingExam ? 'Joining…' : 'Join by code'}</button>

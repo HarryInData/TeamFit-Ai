@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/auth";
 import { login, register } from "../services/api";
 import "./LoginPage.css";
@@ -55,7 +55,6 @@ function ShieldIcon() {
 
 export default function LoginPage() {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const { loginUser, signInWithGoogle, googleConfigured } = useAuth();
 
   // Screen: "picker" | "student" | "professor"
@@ -125,9 +124,6 @@ export default function LoginPage() {
       }
       loginUser(data.user, data.token);
       setSuccess(true);
-      setTimeout(() => {
-        navigate(data.user.role === "professor" ? "/dashboard" : "/session");
-      }, 600);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -139,11 +135,8 @@ export default function LoginPage() {
     setError("");
     setGoogleLoading(true);
     try {
-      const data = await signInWithGoogle(role);
+      await signInWithGoogle(role);
       setSuccess(true);
-      setTimeout(() => {
-        navigate(data.user.role === "professor" ? "/dashboard" : "/session");
-      }, 600);
     } catch (err) {
       if (err.code === "auth/popup-closed-by-user") {
         // User closed the popup — not an error
