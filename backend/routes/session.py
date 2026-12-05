@@ -46,15 +46,15 @@ def create():
 @session_bp.route("/session/<session_id>/draft", methods=["GET", "PUT"])
 @roles_required("professor")
 def exam_draft(session_id):
-    session = get_session(session_id)
     professor = g.current_user["name"]
-    if not session or session["created_by"] != professor:
+    session = get_owned_exam_content(session_id, professor)
+    if not session:
         return jsonify({"error": "Exam not found"}), 404
     if session["status"] != "draft":
-        return jsonify({"error": "Only unpublished drafts can be edited"}), 409
+        return jsonify({"error": "Only unpublished drafts can be edited", "code": "exam_locked"}), 409
 
     if request.method == "GET":
-        return jsonify({"title": session["title"], "questions": list_exam_questions(session_id, include_tests=True)}), 200, {"Cache-Control": "no-store"}
+        return jsonify(session), 200, {"Cache-Control": "no-store"}
 
     try:
         title, questions = validate_exam(request.get_json(silent=True), require_title=True)
