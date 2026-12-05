@@ -13,6 +13,7 @@ import uuid
 import secrets
 import string
 import json
+from contextlib import closing
 from datetime import datetime, timezone
 from werkzeug.security import generate_password_hash
 
@@ -617,7 +618,7 @@ def _insert_exam_questions(conn, session_id, questions):
             (str(uuid.uuid4()), session_id, question["title"], question["statement"],
              json.dumps(question["examples"]), question["starter_code"],
              json.dumps(question["test_cases"]), question["max_score"], position, question.get("concept", "")),
-        )
+        ).close()
 
 
 def create_session(created_by: str, title: str = "Coding Session", questions: list = None) -> dict:
@@ -625,8 +626,7 @@ def create_session(created_by: str, title: str = "Coding Session", questions: li
     session_id = str(uuid.uuid4())
     join_code = _generate_join_code()
 
-    with _db_lock:
-        conn = get_db()
+    with _db_lock, closing(get_db()) as conn:
         # Ensure unique join_code
         while _fetchone(conn, f"SELECT id FROM sessions WHERE join_code = {_ph()}", (join_code,)):
             join_code = _generate_join_code()
@@ -642,7 +642,6 @@ def create_session(created_by: str, title: str = "Coding Session", questions: li
         )
         _insert_exam_questions(conn, session_id, questions)
         conn.commit()
-        conn.close()
 
     return {
         "session_id": session_id,
