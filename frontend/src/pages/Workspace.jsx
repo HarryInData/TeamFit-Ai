@@ -249,6 +249,7 @@ function ExamWorkspace({ sessionId }) {
           </select></label>{attempts.length ? <ul className="bench-history">{attempts.map((attempt) => <li key={attempt.id}>
             <strong>{questions.find((q) => q.id === attempt.question_id)?.title || 'Question'}</strong>
             <span>{attempt.status} · {attempt.score} points · {attempt.passed_tests}/{attempt.total_tests} passed</span>
+            {attempt.submitted_at && <time>{new Date(attempt.submitted_at).toLocaleString()}</time>}
           </li>)}</ul> : <p className="bench-muted">No graded submissions for this selection.</p>}</>}
         </div>
       </aside>

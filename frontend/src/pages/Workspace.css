@@ -138,3 +138,5 @@
 
 .bench-console[data-collapsed='true'] { height: auto; }
 .bench-console-toggle { margin-left: auto; }
+
+.bench-history time { color: var(--bench-muted); font-size: 11px; }
