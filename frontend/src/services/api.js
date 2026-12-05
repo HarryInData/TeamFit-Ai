@@ -332,3 +332,10 @@ export function updateExamDraft(id, title, questions) {
     method: 'PUT', headers: authHeaders(), body: JSON.stringify({ title, questions }),
   });
 }
+
+
+export function duplicateExam(id) {
+  return apiFetch(API_BASE + '/session/' + encodeURIComponent(id) + '/duplicate', {
+    method: 'POST', headers: authHeaders(),
+  });
+}
