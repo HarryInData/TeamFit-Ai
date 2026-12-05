@@ -151,6 +151,7 @@ function ExamWorkspace({ sessionId }) {
       }
     } catch (error) {
       setResults((all) => ({ ...all, [resultKey]: { error: error.message } }));
+      if (error.code === 'exam_closed') await reload.current?.();
     } finally {
       runLock.current = false;
       setRunning('');
