@@ -63,11 +63,11 @@ function ExamWorkspace({ sessionId }) {
   const [language, setLanguage] = useState(() => LANGUAGES.find(({ id }) => id === initialPosition.languageId) || LANGUAGES[0]);
   const [mobilePane, setMobilePane] = useState('problem');
   const [consoleTab, setConsoleTab] = useState('tests');
-  const [wrapCode, setWrapCode] = useState(false);
-  const [consoleOpen, setConsoleOpen] = useState(true);
+  const [wrapCode, setWrapCode] = useState(initialPosition.wrapCode === true);
+  const [consoleOpen, setConsoleOpen] = useState(initialPosition.consoleOpen !== false);
   const [submissionScope, setSubmissionScope] = useState('all');
   const [sideTab, setSideTab] = useState('rank');
-  const [hideStandings, setHideStandings] = useState(false);
+  const [hideStandings, setHideStandings] = useState(initialPosition.hideStandings === true);
   const [running, setRunning] = useState('');
   const [results, setResults] = useState({});
   const runLock = useRef(false);
@@ -114,8 +114,10 @@ function ExamWorkspace({ sessionId }) {
   const maxPoints = questions.reduce((sum, q) => sum + q.max_score, 0);
   const index = questions.indexOf(active);
   useEffect(() => {
-    if (active?.id && user?.id) saveWorkspacePosition(user.id, sessionId, { questionId: active.id, languageId: language.id });
-  }, [active?.id, language.id, user?.id, sessionId]);
+    if (active?.id && user?.id) saveWorkspacePosition(user.id, sessionId, {
+      questionId: active.id, languageId: language.id, wrapCode, consoleOpen, hideStandings,
+    });
+  }, [active?.id, language.id, user?.id, sessionId, wrapCode, consoleOpen, hideStandings]);
   const resultKey = active?.id + ':' + language.id;
   const draft = useAccountDraft(user?.id, active ? studentDraftPath(sessionId, active.id, language.id) : '', enabled);
   const starter = language.id === LANGUAGES[0].id ? active?.starter_code || '' : '';
