@@ -184,3 +184,6 @@
 .assessment-report-heading h3 { margin: 0; font-size: clamp(21px, 3vw, 32px); letter-spacing: -.025em; }
 .assessment-report-heading p { margin: 5px 0 0; color: var(--portal-muted); }
 .assessment-report-toolbar { padding: 14px; border: 1px solid var(--portal-line); border-radius: 10px; }
+
+.assessment-download-status:empty { display: none; }
+.assessment-download-status { color: var(--portal-muted); font-size: 13px; margin-bottom: 12px; }

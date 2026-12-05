@@ -35,10 +35,11 @@ export default function AssessmentReport({ snapshot, studentName, onStudentChang
     </div>
       <div className="assessment-downloads" aria-label="Download report">
         {['PDF', 'DOCX', 'XLSX'].map((format) => <button key={format} type="button" className="portal-button" disabled={Boolean(downloading)} onClick={() => download(format)}>
-          {downloading === format ? 'Preparing…' : 'Download ' + format}
+          {downloading === format ? 'Preparing…' : 'Download ' + ({ PDF: 'PDF', DOCX: 'Word', XLSX: 'Excel' })[format]}
         </button>)}
       </div>
     </div>
+    <div role="status" className="assessment-download-status">{downloading ? 'Preparing your ' + downloading + ' file…' : ''}</div>
     {error && <p className="portal-alert" role="alert">{error}</p>}
     <MetricStrip items={report.metrics} />
     <div className="assessment-split">
