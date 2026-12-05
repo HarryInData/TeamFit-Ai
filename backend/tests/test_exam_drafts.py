@@ -211,3 +211,23 @@ class ExamDraftTests(unittest.TestCase):
             response = self.client.post(path, headers=headers, json={"code": "print(5)", "submit": True})
         self.assertEqual((response.status_code, response.json["code"]), (409, "exam_closed"))
         self.assertEqual(database.get_exam_question_breakdown(exam_id), [])
+
+    def test_report_uses_one_database_snapshot_if_a_new_grade_arrives(self):
+        exam_id = self.exam["session_id"]
+        student, _ = self.account("student")
+        database.start_session(exam_id, self.owner["name"])
+        database.join_session(student["name"], session_id=exam_id)
+        question_id = database.list_exam_questions(exam_id)[0]["id"]
+        get_leaderboard = database.get_exam_leaderboard
+
+        def record_after_roster(*args, **kwargs):
+            roster = get_leaderboard(*args, **kwargs)
+            database.store_exam_submission(exam_id, question_id, student["name"], 25, 2, 2, "Accepted")
+            return roster
+
+        with patch("services.assessment.get_exam_leaderboard", side_effect=record_after_roster):
+            path = f"/api/dashboard/exams/{exam_id}"
+            captured = self.client.get(path, headers=self.owner_headers).json
+        self.assertEqual(captured["leaderboard"][0]["score"], 0)
+        self.assertEqual(captured["question_results"], [])
+        self.assertEqual(self.client.get(path, headers=self.owner_headers).json["leaderboard"][0]["score"], 25)
