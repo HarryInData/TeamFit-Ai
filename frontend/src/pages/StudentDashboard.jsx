@@ -67,7 +67,8 @@ export default function StudentDashboard() {
   const visibleExams = available.filter((exam) => (!onlyJoined || joinedIds.has(exam.id))
     && (exam.title + ' ' + exam.created_by).toLowerCase().includes(examQuery.trim().toLowerCase()));
   const gradedExamIds = new Set(submissions.map((row) => row.session_id));
-  const completedExams = exams.filter((exam) => exam.status === 'closed' && gradedExamIds.has(exam.id));
+  const completedExams = exams.filter((exam) => exam.status === 'closed' && gradedExamIds.has(exam.id))
+    .sort((first, second) => Date.parse(second.last_submitted_at) - Date.parse(first.last_submitted_at));
   const attempts = submissions.reduce((sum, row) => sum + row.attempts, 0);
   const passed = submissions.reduce((sum, row) => sum + row.passed_tests, 0);
   const gradedTests = submissions.reduce((sum, row) => sum + row.total_tests, 0);
