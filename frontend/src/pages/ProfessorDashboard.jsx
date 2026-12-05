@@ -88,6 +88,7 @@ export default function ProfessorDashboard() {
         statement: draft.statement,
         exampleInput: draft.example_input,
         exampleOutput: draft.example_output,
+        includeExample: true,
         starterCode: draft.starter_code,
         testCases: draft.test_cases.map((testCase) => ({ stdin: testCase.stdin, expectedOutput: testCase.expected_output })),
         maxScore: draft.max_score || 100,
@@ -238,6 +239,8 @@ export default function ProfessorDashboard() {
             <label>Example input<textarea maxLength={10000} rows={3} value={question.exampleInput} onChange={(event) => updateQuestion(index, 'exampleInput', event.target.value)} /></label>
             <label>Example output<textarea maxLength={10000} rows={3} value={question.exampleOutput} onChange={(event) => updateQuestion(index, 'exampleOutput', event.target.value)} /></label>
           </div>
+          {(!question.exampleInput && !question.exampleOutput) && <label className="assessment-inline-check"><input type="checkbox" checked={question.includeExample === true}
+            onChange={(event) => updateQuestion(index, 'includeExample', event.target.checked)} /> Include an empty example</label>}
           <div className="portal-test-cases"><div className="portal-test-cases-heading"><strong>Hidden test cases</strong><span>Inputs and expected output stay private from students.</span></div>
             {question.testCases.map((testCase, caseIndex) => <div className="portal-form-columns portal-test-case" key={caseIndex}>
               <label>Input {caseIndex + 1}<textarea maxLength={10000} rows={3} value={testCase.stdin} onChange={(event) => updateTestCase(index, caseIndex, 'stdin', event.target.value)} /></label>

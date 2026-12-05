@@ -201,3 +201,11 @@
 .assessment-check { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: var(--portal-muted); font-size: 13px; }
 
 .assessment-notice { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; margin-bottom: 14px; background: var(--assessment-tint); border-radius: 8px; color: var(--portal-blue); }
+
+
+.assessment-inline-check {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+}
+.assessment-inline-check input { width: auto; }
