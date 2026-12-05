@@ -39,9 +39,13 @@ export default function ProfessorDashboard() {
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [changing, setChanging] = useState(false);
   const [copiedCode, setCopiedCode] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
 
   const refresh = useCallback(async () => {
+    setRefreshing(true);
+    setError('');
     try { setData(await getProfessorExams()); } catch (err) { setError(err.message); }
+    finally { setRefreshing(false); }
   }, []);
   useEffect(() => { refresh(); }, [refresh]);
 
@@ -263,7 +267,7 @@ export default function ProfessorDashboard() {
       </form>}
 
       <section className="portal-panel assessment-exam-picker" id="exam-sessions">
-        <div className="portal-panel-heading"><h2>Exam sessions</h2><button className="portal-button" onClick={() => { setRefreshVersion((count) => count + 1); refresh(); }}>Refresh</button></div>
+        <div className="portal-panel-heading"><h2>Exam sessions</h2><button className="portal-button" onClick={() => { setRefreshVersion((count) => count + 1); refresh(); }} disabled={refreshing}>{refreshing ? 'Refreshing…' : 'Refresh'}</button></div>
         {sessions.length > 1 && <label className="assessment-filter">Find an exam<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by title" /></label>}
         <div className="assessment-picker-controls">
           <label>Status<select value={filter} onChange={(event) => setFilter(event.target.value)}>
