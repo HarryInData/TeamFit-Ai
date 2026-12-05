@@ -321,3 +321,7 @@ test('dashboard display case 077 handles unknown density', () => {
 test('dashboard display case 078 handles unknown density', () => {
   assert.equal(normalizeDashboardDensity('unsupported-density-78'), 'comfortable');
 });
+
+test('dashboard display case 079 handles unknown density', () => {
+  assert.equal(normalizeDashboardDensity('unsupported-density-79'), 'comfortable');
+});
