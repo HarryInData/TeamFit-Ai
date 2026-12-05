@@ -792,11 +792,9 @@ def get_session_by_code(join_code: str) -> dict:
     return row
 
 
-def get_session(session_id: str) -> dict:
-    conn = get_db()
-    row = _fetchone(conn, f"SELECT * FROM sessions WHERE id = {_ph()}", (session_id,))
-    conn.close()
-    return row
+def get_session(session_id: str, *, connection=None) -> dict:
+    with nullcontext(connection) if connection is not None else closing(get_db()) as conn:
+        return _fetchone(conn, f"SELECT * FROM sessions WHERE id = {_ph()}", (session_id,))
 
 
 def start_session(session_id: str, professor_name: str) -> bool:
