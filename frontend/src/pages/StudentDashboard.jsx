@@ -73,6 +73,16 @@ export default function StudentDashboard() {
       ['Test cases passed', gradedTests ? `${passed} / ${gradedTests}` : '—', 'Across your best graded attempt per question'],
     ]} />
 
+    <section className="portal-panel" id="performance">
+      <div className="portal-panel-heading"><h2>Performance history</h2></div>
+      <ScoreChart empty="Scores for completed exams appear here once you have a grade."
+        rows={completedExams.slice(0, 12).reverse().map((exam) => ({
+          id: exam.id, label: exam.title, value: percent(exam.earned_score, exam.possible_score),
+          detail: `${exam.earned_score} / ${exam.possible_score} points`,
+        }))} />
+      {completedExams.length > 12 && <p className="portal-empty">Showing your 12 most recent completed exams. All exams are available in Marks below.</p>}
+    </section>
+
     <section className="portal-panel" id="open-exams">
       <div className="portal-panel-heading"><h2>Practical exams</h2><button className="portal-button" onClick={refresh}>Refresh</button></div>
       <form className="portal-join-form" onSubmit={(event) => { event.preventDefault(); if (joinCode.trim() && !loadingExam) enterExam(joinCode.trim().toUpperCase()); }}>
@@ -88,16 +98,6 @@ export default function StudentDashboard() {
         </article>)}
         {!data?.open_exams?.length && <p className="portal-empty">{data ? 'No exams are open right now.' : error ? 'Exams could not be loaded.' : 'Loading exams…'}</p>}
       </div>
-    </section>
-
-    <section className="portal-panel" id="performance">
-      <div className="portal-panel-heading"><h2>Performance history</h2></div>
-      <ScoreChart empty="Scores for completed exams appear here once you have a grade."
-        rows={completedExams.slice(0, 12).reverse().map((exam) => ({
-          id: exam.id, label: exam.title, value: percent(exam.earned_score, exam.possible_score),
-          detail: `${exam.earned_score} / ${exam.possible_score} points`,
-        }))} />
-      {completedExams.length > 12 && <p className="portal-empty">Showing your 12 most recent completed exams. All exams are available in Marks below.</p>}
     </section>
 
     <section className="portal-panel" id="marks-report">
