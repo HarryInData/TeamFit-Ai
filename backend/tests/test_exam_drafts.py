@@ -91,3 +91,10 @@ class ExamDraftTests(unittest.TestCase):
         saved = self.client.get(self.base + "/draft", headers=self.owner_headers).json
         self.assertEqual((saved["title"], saved["version"]), ("Original exam", 0))
         self.assertEqual(saved["questions"][0]["title"], "Pair Sum")
+
+    def test_open_or_closed_exams_cannot_be_edited_or_reopened(self):
+        self.assertEqual(self.client.post(self.base + "/start", headers=self.owner_headers).status_code, 200)
+        self.assertEqual(self.client.put(self.base + "/draft", headers=self.owner_headers, json=self.payload).status_code, 409)
+        self.assertEqual(self.client.post(self.base + "/close", headers=self.owner_headers).status_code, 200)
+        self.assertEqual(self.client.put(self.base + "/draft", headers=self.owner_headers, json=self.payload).status_code, 409)
+        self.assertEqual(self.client.post(self.base + "/start", headers=self.owner_headers).status_code, 403)
