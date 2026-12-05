@@ -1,6 +1,7 @@
 export function getWorkspacePosition(userId, sessionId) {
   try {
-    return JSON.parse(localStorage.getItem('teamfit_workspace:' + userId + ':' + sessionId)) || {};
+    const position = JSON.parse(localStorage.getItem('teamfit_workspace:' + userId + ':' + sessionId));
+    return position && typeof position === 'object' && !Array.isArray(position) ? position : {};
   } catch {
     return {};
   }
