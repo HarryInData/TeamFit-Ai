@@ -68,7 +68,8 @@ export default function useAccountDraft(userId, path, canSave = true) {
     return () => {
       active = false;
       window.clearTimeout(timer);
-      if (!started && readPending(key)?.revision === pending.revision) flush();
+      const currentRevision = unsynced.current?.key === key ? unsynced.current.pending.revision : readPending(key)?.revision;
+      if (!started && currentRevision === pending.revision) flush();
     };
   }, [canSave, dirty, key, send]);
 
