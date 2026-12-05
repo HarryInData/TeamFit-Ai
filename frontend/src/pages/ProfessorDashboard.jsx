@@ -4,6 +4,7 @@ import { createSession, generateQuestionDraft, getProfessorExams, startExam, clo
 import { emptyQuestion, serializeQuestion, restoreQuestion } from '../services/examAuthoring';
 import { draftStatus, examStatus } from '../services/studioStatus';
 import useAccountDraft from '../hooks/useAccountDraft';
+import DashboardDisplayTools from '../components/assessment/DashboardDisplayTools';
 import { AssessmentShell, MetricStrip, StudioStatus } from '../components/assessment/AssessmentUI';
 import QuestionPreview from '../components/assessment/QuestionPreview';
 import ExamCommandCenter from '../components/assessment/ExamCommandCenter';
@@ -14,6 +15,7 @@ import './AssessmentDashboard.css';
 export default function ProfessorDashboard() {
   const { user, logout } = useAuth();
   const [data, setData] = useState(null);
+  const [refreshedAt, setRefreshedAt] = useState(0);
   const [editing, setEditing] = useState(null);
   const [copying, setCopying] = useState(false);
   const [loadingDraft, setLoadingDraft] = useState(false);
@@ -47,7 +49,7 @@ export default function ProfessorDashboard() {
   const refresh = useCallback(async () => {
     setRefreshing(true);
     setError('');
-    try { setData(await getProfessorExams()); } catch (err) { setError(err.message); }
+    try { setData(await getProfessorExams()); setRefreshedAt(Date.now()); } catch (err) { setError(err.message); }
     finally { setRefreshing(false); }
   }, []);
   useEffect(() => { refresh(); }, [refresh]);
@@ -187,6 +189,7 @@ export default function ProfessorDashboard() {
 
   return (
     <AssessmentShell role="Professor" user={user} logout={logout}
+      displayTools={<DashboardDisplayTools role="professor" refreshedAt={refreshedAt} refreshing={false} onRefresh={refresh} />}
       links={[['overview', 'Overview'], ['exam-sessions', 'Exam sessions'], ['exam-analysis', 'Leaderboard'], ['exam-reports', 'Reports']]}>
       <section className="assessment-header" id="overview">
         <div><h1>Assessment overview</h1><p>Publish practical exams and track performance as students submit.</p></div>

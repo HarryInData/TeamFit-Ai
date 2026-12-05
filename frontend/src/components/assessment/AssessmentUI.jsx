@@ -1,10 +1,19 @@
 import { useLocation } from 'react-router-dom';
+import { cloneElement, useEffect, useState } from 'react';
+import { dashboardDensityKey, normalizeDashboardDensity } from '../../services/dashboardDisplay';
 import './StudioStatus.css';
 
-export function AssessmentShell({ role, user, logout, links, children }) {
+export function AssessmentShell({ role, user, logout, links, displayTools, children }) {
   const { hash } = useLocation();
+  const [density, setDensity] = useState(() => {
+    try { return normalizeDashboardDensity(localStorage.getItem(dashboardDensityKey(role))); } catch { return 'comfortable'; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(dashboardDensityKey(role), density); } catch { /* storage is optional */ }
+  }, [density, role]);
   const current = hash.slice(1) || 'overview';
-  return <main className="assessment-shell">
+  const tools = displayTools ? cloneElement(displayTools, { density, onDensityChange: setDensity }) : null;
+  return <main className="assessment-shell" data-density={density}>
     <aside className="assessment-sidebar">
       <a href="#overview" className="assessment-brand"><b>TF</b> TeamFit</a>
       <span className="assessment-role">{role} workspace</span>
@@ -17,7 +26,7 @@ export function AssessmentShell({ role, user, logout, links, children }) {
         <button type="button" onClick={logout}>Log out</button>
       </div>
     </aside>
-    <div className="assessment-main">{children}</div>
+    <div className="assessment-main">{tools}{children}</div>
   </main>;
 }
 
