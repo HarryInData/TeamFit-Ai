@@ -47,8 +47,8 @@ function ConsoleResult({ result, tab, running }) {
 }
 
 export default function Workspace() {
-  const { sessionId } = useAuth();
-  return <ExamWorkspace key={sessionId} sessionId={sessionId} />;
+  const { sessionId, user } = useAuth();
+  return <ExamWorkspace key={user?.id + ':' + sessionId} sessionId={sessionId} />;
 }
 
 function ExamWorkspace({ sessionId }) {
