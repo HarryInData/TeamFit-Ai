@@ -120,3 +120,10 @@ In professor overview analysis, average marks use graded submissions for each
 question. Participation uses everyone who joined. Score distribution uses
 students with graded submissions, including students who scored zero. Class
 PDF and Word downloads include that distribution and the complete marksheet.
+
+
+Professors can also publish invite-only exams. Students first join with the
+code or link from the professor, then resume the open exam from their
+dashboard. Existing exams use listed access. Report previews and all export
+formats include when results were captured. A runner result that arrives after
+an exam closes cannot modify final marks.
