@@ -84,6 +84,13 @@ export default function ProfessorDashboard() {
     setSaving(true);
     setError('');
     const examQuestions = questions.map(serializeQuestion);
+    const invalid = examQuestions.findIndex((item) => item.test_cases.length < 1 || item.test_cases.length > 10);
+    if (invalid !== -1) {
+      setAuthorQuestion(invalid);
+      setError('Each question needs between 1 and 10 public or hidden test cases.');
+      setSaving(false);
+      return;
+    }
     try {
       const created = await (editing ? updateExamDraft(editing.id, title, examQuestions) : createSession(title, examQuestions));
       setExamId(created.session_id);
@@ -194,7 +201,7 @@ export default function ProfessorDashboard() {
               <label>Expected output<textarea required rows={3} value={testCase.expectedOutput} onChange={(event) => updateTestCase(index, caseIndex, 'expectedOutput', event.target.value)} /></label>
               {question.testCases.length > 1 && <button className="portal-button portal-remove-test" type="button" onClick={() => updateQuestion(index, 'testCases', question.testCases.filter((_, i) => i !== caseIndex))}>Remove test case</button>}
             </div>)}
-            <button className="portal-button" type="button" onClick={() => updateQuestion(index, 'testCases', [...question.testCases, { stdin: '', expectedOutput: '' }])}>＋ Add hidden test case</button>
+            <button className="portal-button" type="button" disabled={serializeQuestion(question).test_cases.length >= 10} onClick={() => updateQuestion(index, 'testCases', [...question.testCases, { stdin: '', expectedOutput: '' }])}>＋ Add hidden test case</button>
           </div>
           <label>Starter code<textarea rows={4} value={question.starterCode} onChange={(event) => updateQuestion(index, 'starterCode', event.target.value)} placeholder="Optional starter code shown in the editor." /></label>
           <label>Points<input type="number" min="1" max="1000" required value={question.maxScore} onChange={(event) => updateQuestion(index, 'maxScore', event.target.value)} /></label>
