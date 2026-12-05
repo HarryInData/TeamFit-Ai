@@ -76,7 +76,8 @@ export default function StudentDashboard() {
     .reduce((latest, exam) => !latest || Date.parse(exam.last_submitted_at) > Date.parse(latest.last_submitted_at) ? exam : latest, null);
   const recentMark = mostRecentGraded ? percent(mostRecentGraded.earned_score, mostRecentGraded.possible_score) : null;
   const resumable = exams.find((exam) => exam.status === 'open' && exam.id === sessionId) || exams.find((exam) => exam.status === 'open');
-  const reviewQueue = questionsToReview(submissions.filter((row) => row.session_id === selected?.id));
+  const reviewExam = selectedExamId ? selected : mostRecentGraded;
+  const reviewQueue = questionsToReview(submissions.filter((row) => row.session_id === reviewExam?.id));
   const [focus] = reviewQueue;
   const completedInOpen = submissions.filter((row) => row.session_id === resumable?.id && row.score === row.max_score).length;
   const selectedResults = submissions.filter((row) => row.session_id === selected?.id);
@@ -116,10 +117,10 @@ export default function StudentDashboard() {
     </section>
 
     <section className="portal-panel" aria-label="Review next">
-      <div className="portal-panel-heading"><h2>What to review</h2></div>
+      <div className="portal-panel-heading"><h2>What to review</h2>{reviewExam && <span>{reviewExam.title}</span>}</div>
       {reviewQueue.length ? <ul className="assessment-review-queue">{reviewQueue.slice(0, 3).map((row) => <li key={row.question_id}>
         <strong>{row.concept || row.question_title}</strong><span>{row.question_title} · {row.passed_tests}/{row.total_tests} tests passed</span>
-        {selected && <button type="button" className="portal-button" disabled={Boolean(loadingExam)} onClick={() => selected.status === 'open' ? enterExam(row.session_id, row.question_id) : reviewClosedExam(selected, row.question_id)}>{selected.status === 'open' ? 'Open question' : 'Review question'}</button>}
+        {reviewExam && <button type="button" className="portal-button" disabled={Boolean(loadingExam)} onClick={() => reviewExam.status === 'open' ? enterExam(row.session_id, row.question_id) : reviewClosedExam(reviewExam, row.question_id)}>{reviewExam.status === 'open' ? 'Open question' : 'Review question'}</button>}
       </li>)}</ul> : <p className="assessment-note">Your graded results will show which questions may need more practice.</p>}
       <a className="portal-button assessment-table-more assessment-link-button" href="#marks-report">Review marks</a>
     </section>
@@ -161,7 +162,7 @@ export default function StudentDashboard() {
       {selected && <p className="assessment-report-summary">
         {selected.status === 'open' ? 'In progress' : 'Closed'} · {selectedResults.length ? `${selected.earned_score} / ${selected.possible_score} points` : 'No graded submissions'}
       </p>}
-      {focus && <div className="assessment-review"><h3>What to review</h3>
+      {focus && reviewExam?.id === selected?.id && <div className="assessment-review"><h3>What to review</h3>
         <p><strong>{focus.concept || focus.question_title}</strong> · {focus.passed_tests}/{focus.total_tests} tests passed for {focus.question_title}. Review the problem and rerun its examples.</p>
       </div>}
       {selectedResults.length > 0 && <label className="assessment-filter">Question results<select value={resultFilter} onChange={(event) => setResultFilter(event.target.value)}>
