@@ -210,6 +210,12 @@ export default function ProfessorDashboard() {
         <aside className="assessment-authoring-index" aria-label="Question list"><h3>Question list</h3>
           <p className="assessment-note">{questions.length} questions · {questions.reduce((sum, item) => sum + (Number(item.maxScore) || 0), 0)} points</p>
           {questions.map((item, index) => <button type="button" key={index} className="portal-button" aria-pressed={Math.min(authorQuestion, questions.length - 1) === index} onClick={() => setAuthorQuestion(index)}>{index + 1}. {item.title || 'Untitled question'}</button>)}
+          {questions.length > 1 && <button className="portal-button" type="button" onClick={() => {
+            const index = Math.min(authorQuestion, questions.length - 1);
+            if (!window.confirm('Remove this question from the draft?')) return;
+            setQuestions((current) => current.filter((_, i) => i !== index));
+            setAuthorQuestion(Math.max(0, index - 1));
+          }}>Remove current question</button>}
           <button className="portal-button" type="button" disabled={questions.length >= 20} onClick={() => { setAuthorQuestion(questions.length); setQuestions((current) => [...current, emptyQuestion()]); }}>Add question</button>
           <button className="portal-button portal-button--primary" disabled={saving}>{saving ? 'Saving…' : editing ? 'Save draft changes' : 'Save exam as draft'}</button>
         </aside></div>
