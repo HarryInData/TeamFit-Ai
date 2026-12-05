@@ -787,10 +787,12 @@ def start_session(session_id: str, professor_name: str) -> bool:
         if not session or not question:
             conn.close()
             return False
-        _execute(conn, f"UPDATE sessions SET status = 'open' WHERE id = {_ph()}", (session_id,))
+        cursor = _execute(conn, f"UPDATE sessions SET status = 'open' WHERE id = {_ph()} AND status = 'draft'", (session_id,))
+        changed = cursor.rowcount == 1
+        cursor.close()
         conn.commit()
         conn.close()
-    return True
+    return changed
 
 
 def close_session(session_id: str, professor_name: str) -> bool:
