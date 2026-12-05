@@ -59,3 +59,9 @@ class ExamDraftTests(unittest.TestCase):
         self.assertEqual(self.client.get(self.base + "/draft", headers=other).status_code, 404)
         self.assertEqual(self.client.put(self.base + "/draft", headers=other, json=self.payload).status_code, 404)
         self.assertEqual(self.client.post(self.base + "/duplicate", headers=other).status_code, 404)
+
+    def test_student_cannot_use_authoring_endpoints(self):
+        _, student = self.account("student")
+        self.assertEqual(self.client.get(self.base + "/draft", headers=student).status_code, 403)
+        self.assertEqual(self.client.put(self.base + "/draft", headers=student, json=self.payload).status_code, 403)
+        self.assertEqual(self.client.post(self.base + "/duplicate", headers=student).status_code, 403)
