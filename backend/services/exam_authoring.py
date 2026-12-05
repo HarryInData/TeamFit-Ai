@@ -49,10 +49,12 @@ def validate_exam(data):
                     or not isinstance(case.get("expected_output"), str)
                     or len(case.get("stdin", "")) > MAX_STREAM_LENGTH or len(case["expected_output"]) > MAX_STREAM_LENGTH):
                 raise ValueError(f"Question {position + 1} has an invalid test case")
+            if "hidden" in case and not isinstance(case["hidden"], bool):
+                raise ValueError(f"Question {position + 1} test visibility must be true or false")
             normalized_tests.append({
                 "stdin": case.get("stdin", ""),
                 "expected_output": case["expected_output"],
-                "hidden": bool(case.get("hidden", True)),
+                "hidden": case.get("hidden", True),
             })
         clean_examples = []
         for example in examples:
