@@ -83,3 +83,11 @@ class ExamDraftTests(unittest.TestCase):
         self.assertEqual((stale.status_code, stale.json["code"]), (409, "draft_changed"))
         latest = self.client.get(self.base + "/draft", headers=self.owner_headers).json
         self.assertEqual((latest["title"], latest["version"]), ("Updated exam", 1))
+
+    def test_failed_question_insert_rolls_back_the_title_and_old_questions(self):
+        with patch.object(database, "_insert_exam_questions", side_effect=RuntimeError("test write failure")):
+            with self.assertRaises(RuntimeError):
+                database.update_draft_exam(self.exam["session_id"], self.owner["name"], "Unsaved", [], 0)
+        saved = self.client.get(self.base + "/draft", headers=self.owner_headers).json
+        self.assertEqual((saved["title"], saved["version"]), ("Original exam", 0))
+        self.assertEqual(saved["questions"][0]["title"], "Pair Sum")
