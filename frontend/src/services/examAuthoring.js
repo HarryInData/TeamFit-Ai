@@ -5,7 +5,7 @@ export function emptyQuestion() {
 }
 
 export function serializeQuestion(question) {
-  const hasExample = Boolean(question.exampleInput || question.exampleOutput);
+  const hasExample = question.includeExample === true || Boolean(question.exampleInput || question.exampleOutput);
   const originalSample = question.sampleTest;
   const publicTests = question.publicTests ?? [];
   const sample = hasExample && (originalSample || question.publicTests === undefined)
@@ -34,6 +34,7 @@ export function restoreQuestion(source) {
     title: source.title, statement: source.statement, concept: source.concept ?? '',
     starterCode: source.starter_code, maxScore: source.max_score,
     exampleInput: example?.input ?? '', exampleOutput: example?.output ?? '',
+    includeExample: Boolean(example),
     extraExamples, sampleTest,
     publicTests: publicTests.filter((_, position) => position !== index),
     testCases: tests.filter((item) => item.hidden).map(({ stdin, expected_output }) => ({ stdin, expectedOutput: expected_output })),
