@@ -53,3 +53,9 @@ class ExamDraftTests(unittest.TestCase):
         self.assertEqual(response.headers["Cache-Control"], "no-store")
         self.assertEqual(response.json["version"], 0)
         self.assertEqual(response.json["questions"][0]["test_cases"], self.question["test_cases"])
+
+    def test_other_professor_cannot_read_edit_or_duplicate(self):
+        _, other = self.account("professor")
+        self.assertEqual(self.client.get(self.base + "/draft", headers=other).status_code, 404)
+        self.assertEqual(self.client.put(self.base + "/draft", headers=other, json=self.payload).status_code, 404)
+        self.assertEqual(self.client.post(self.base + "/duplicate", headers=other).status_code, 404)
