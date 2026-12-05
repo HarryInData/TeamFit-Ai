@@ -12,7 +12,7 @@ from models.database import (
 )
 from services.judge0 import execute_code_cases, ExecutionUnavailable, SUPPORTED_LANGUAGES, MAX_SOURCE_BYTES
 from services.ai_summary import generate_ai_summary
-from services.exam_authoring import validate_exam
+from services.exam_authoring import MAX_EXAM_TITLE, validate_exam
 from middleware.auth import jwt_required, roles_required
 
 session_bp = Blueprint("session", __name__)
@@ -63,6 +63,23 @@ def exam_draft(session_id):
     if not update_draft_exam(session_id, professor, title, questions):
         return jsonify({"error": "This exam is no longer a draft"}), 409
     return jsonify({"session_id": session_id, "status": "draft", "title": title})
+
+
+@session_bp.route("/session/<session_id>/duplicate", methods=["POST"])
+@roles_required("professor")
+def duplicate_exam(session_id):
+    source = get_session(session_id)
+    professor = g.current_user["name"]
+    if not source or source["created_by"] != professor:
+        return jsonify({"error": "Exam not found"}), 404
+
+    questions = list_exam_questions(session_id, include_tests=True)
+    if not questions:
+        return jsonify({"error": "There are no questions to duplicate"}), 409
+    suffix = " (copy)"
+    title = source["title"][:MAX_EXAM_TITLE - len(suffix)].rstrip() + suffix
+    session = create_session(professor, title, questions)
+    return jsonify(session), 201
 
 
 @session_bp.route("/session/join", methods=["POST"])
