@@ -130,6 +130,8 @@ async function createExcel(report) {
   ];
   const sheets = [{ sheet: 'Marksheet', data: marksheet,
     columns: report.headers.map((header) => ({ width: ['Student', 'Question', 'Concept', 'Outcome'].includes(header) ? 30 : 14 })) }];
+  sheets.push({ sheet: 'Assessment', data: [['Field', 'Value'], ['Report', report.title], ['Scope', report.subject],
+    ['Status', report.status], ['Generated', reportDate(report)]], columns: [{ width: 18 }, { width: 42 }] });
   if (report.questionRows?.length) sheets.push({ sheet: 'Question results', data: [
     ['Student', 'Question', 'Points', 'Max', 'Tests passed', 'Test cases', 'Attempts', 'Outcome'], ...report.questionRows,
   ], columns: [{width: 24}, {width: 32}] });
