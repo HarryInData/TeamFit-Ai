@@ -1,9 +1,14 @@
+import { useLocation } from 'react-router-dom';
+
 export function AssessmentShell({ role, user, logout, links, children }) {
+  const { hash } = useLocation();
+  const current = hash.slice(1) || 'overview';
   return <main className="assessment-shell">
     <aside className="assessment-sidebar">
       <a href="#overview" className="assessment-brand"><b>TF</b> TeamFit</a>
+      <span className="assessment-role">{role} workspace</span>
       <nav aria-label={role + ' dashboard'}>
-        {links.map(([id, label]) => <a key={id} href={'#' + id}>{label}</a>)}
+        {links.map(([id, label]) => <a key={id} href={'#' + id} aria-current={id === current ? 'location' : undefined}>{label}</a>)}
       </nav>
       <div className="assessment-account">
         <span className="assessment-avatar" aria-hidden="true">{user?.name?.slice(0, 2).toUpperCase() || 'TF'}</span>
