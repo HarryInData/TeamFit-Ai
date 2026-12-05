@@ -925,28 +925,27 @@ def get_exam_leaderboard(session_id: str, *, connection=None) -> list:
     return rows
 
 
-def get_exam_question_breakdown(session_id: str, student_name: str | None = None) -> list:
+def get_exam_question_breakdown(session_id: str, student_name: str | None = None, *, connection=None) -> list:
     """Best recorded score and test outcomes for each student/question pair."""
-    conn = get_db()
     student_filter = f" AND student_name = {_ph()}" if student_name is not None else ""
     params = (session_id, student_name) if student_name is not None else (session_id,)
-    rows = _fetchall(conn,
-        f"""WITH ranked AS (
-               SELECT sub.*, COUNT(*) OVER (
-                   PARTITION BY student_name, question_id
-               ) AS attempts, ROW_NUMBER() OVER (
-                   PARTITION BY student_name, question_id
-                   ORDER BY score DESC, passed_tests DESC, submitted_at DESC, id DESC
-               ) AS result_order
-               FROM exam_submissions sub WHERE session_id = {_ph()}{student_filter}
-           )
-           SELECT sub.student_name, q.id AS question_id, q.title AS question_title,
-                  q.max_score, sub.score, sub.passed_tests, sub.total_tests, sub.status, sub.attempts
-           FROM ranked sub JOIN exam_questions q ON q.id = sub.question_id
-           WHERE sub.result_order = 1 ORDER BY sub.student_name, q.position""",
-        params,
-    )
-    conn.close()
+    with nullcontext(connection) if connection is not None else closing(get_db()) as conn:
+        rows = _fetchall(conn,
+            f"""WITH ranked AS (
+                   SELECT sub.*, COUNT(*) OVER (
+                       PARTITION BY student_name, question_id
+                   ) AS attempts, ROW_NUMBER() OVER (
+                       PARTITION BY student_name, question_id
+                       ORDER BY score DESC, passed_tests DESC, submitted_at DESC, id DESC
+                   ) AS result_order
+                   FROM exam_submissions sub WHERE session_id = {_ph()}{student_filter}
+               )
+               SELECT sub.student_name, q.id AS question_id, q.title AS question_title,
+                      q.max_score, sub.score, sub.passed_tests, sub.total_tests, sub.status, sub.attempts
+               FROM ranked sub JOIN exam_questions q ON q.id = sub.question_id
+               WHERE sub.result_order = 1 ORDER BY sub.student_name, q.position""",
+            params,
+        )
     return rows
 
 
