@@ -3,7 +3,9 @@ import { getExamAnalysis } from '../../services/api';
 import { MetricStrip, ScoreChart } from './AssessmentUI';
 
 import AssessmentReport from './AssessmentReport';
-import { percent, questionChart } from '../../services/assessmentReport';
+import { questionChart } from '../../services/assessmentReport';
+import { summarizeExam } from '../../services/studioMetrics';
+
 const tabs = [['standings', 'Leaderboard'], ['overview', 'Overview analysis'], ['reports', 'Reports']];
 
 export default function ExamCommandCenter({ exam }) {
@@ -42,7 +44,8 @@ export default function ExamCommandCenter({ exam }) {
 
   const board = snapshot?.leaderboard ?? [];
   const results = snapshot?.question_results ?? [];
-  const participants = new Set(results.map((result) => result.student_name));
+  const summary = summarizeExam(board, results);
+  const participants = summary.submitted;
   const questionRows = questionChart(snapshot?.questions ?? [], results, board.length);
   const visible = board.filter((student) => student.user_name.toLowerCase().includes(search.trim().toLowerCase()));
 
@@ -75,8 +78,8 @@ export default function ExamCommandCenter({ exam }) {
     </> : <>
       <MetricStrip items={[
         ['Participation', board.length ? `${participants.size} / ${board.length}` : '—', 'Students with graded submissions'],
-        ['Average score', participants.size ? percent(board.reduce((sum, row) => sum + row.score, 0), board.reduce((sum, row) => sum + row.max_score, 0)) + '%' : '—', 'Across everyone who joined'],
-        ['Graded attempts', results.reduce((sum, result) => sum + result.attempts, 0), 'Recorded submissions'],
+        ['Average score', summary.average == null ? '—' : summary.average + '%', 'Across everyone who joined'],
+        ['Graded attempts', summary.attempts, 'Recorded submissions'],
       ]} />
       <h3>Performance by question</h3>
       <ScoreChart rows={questionRows} />
