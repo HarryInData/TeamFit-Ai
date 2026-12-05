@@ -170,10 +170,14 @@ export default function StudentDashboard() {
         <option value="all">All graded questions</option><option value="review">Needs practice</option><option value="solved">All tests passed</option>
       </select></label>}
       {visibleResults.length ? <div className="assessment-table-wrap"><table className="assessment-table">
-        <thead><tr><th>Question</th><th>Concept</th><th>Points</th><th>Tests passed</th><th>Attempts</th></tr></thead>
+        <thead><tr><th>Question</th><th>Concept</th><th>Points</th><th>Tests passed</th><th>Attempts</th><th>Workspace</th></tr></thead>
         <tbody>{visibleResults.map((row) => <tr key={row.question_id}>
           <th scope="row">{row.question_title}</th><td>{row.concept || '—'}</td>
           <td>{row.score} / {row.max_score}</td><td>{row.passed_tests} / {row.total_tests}</td><td>{row.attempts}</td>
+          <td><button type="button" className="portal-button" disabled={Boolean(loadingExam)} aria-label={`Open ${row.question_title} in the workspace`} onClick={() => {
+            if (selected.status === 'open') enterExam(selected.id, row.question_id);
+            else reviewClosedExam(selected, row.question_id);
+          }}>{selected.status === 'open' ? 'Open' : 'Review'}</button></td>
         </tr>)}</tbody>
       </table></div> : <p className="portal-empty">{selectedResults.length ? 'No questions match this filter.' : 'Submit a solution for grading to see the question breakdown.'}</p>}
     </section>
