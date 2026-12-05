@@ -372,8 +372,8 @@ def run_question(session_id, question_id):
         f"[Test case {result['case']} · {result.get('error_type') or result.get('status')}]\n{result['stderr']}"
         for result in visible_results if result.get("stderr")
     )
-    if submit:
-        store_exam_submission(session_id, question_id, student_name, score, passed, total, overall_status)
+    if submit and not store_exam_submission(session_id, question_id, student_name, score, passed, total, overall_status):
+        return jsonify({"error": "This exam closed before the grade could be recorded", "code": "exam_closed"}), 409
     return jsonify({
         "status": overall_status,
         "score": score,

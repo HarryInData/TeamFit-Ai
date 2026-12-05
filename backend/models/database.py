@@ -886,16 +886,21 @@ def get_exam_question(question_id: str, session_id: str) -> dict:
 def store_exam_submission(session_id: str, question_id: str, student_name: str,
                           score: int, passed_tests: int, total_tests: int, status: str) -> dict:
     submission_id = str(uuid.uuid4())
-    with _db_lock:
-        conn = get_db()
+    with _db_lock, closing(get_db()) as conn:
+        if _use_postgres:
+            session = _fetchone(conn, f"SELECT status FROM sessions WHERE id = {_ph()} FOR UPDATE", (session_id,))
+        else:
+            conn.execute("BEGIN IMMEDIATE")
+            session = _fetchone(conn, f"SELECT status FROM sessions WHERE id = {_ph()}", (session_id,))
+        if not session or session["status"] != "open":
+            return None
         _execute(conn,
             f"""INSERT INTO exam_submissions
                (id, session_id, question_id, student_name, score, passed_tests, total_tests, status)
                VALUES ({_ph(8)})""",
             (submission_id, session_id, question_id, student_name, score, passed_tests, total_tests, status),
-        )
+        ).close()
         conn.commit()
-        conn.close()
     return {"id": submission_id, "score": score, "passed_tests": passed_tests,
             "total_tests": total_tests, "status": status}
 
