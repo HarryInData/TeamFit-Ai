@@ -92,3 +92,13 @@ Production startup fails when required secret/database/CORS configuration is
 missing. Run the app with Gunicorn behind a TLS-terminating reverse proxy.
 
 See [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md) for the current audit rating, release blockers, and prioritized production-readiness plan.
+
+### Account data and exam drafts
+
+TeamFit stores exams, grades, student code drafts, and unfinished professor
+forms in the backend database. Use `DATABASE_URL` with persistent PostgreSQL
+for hosted environments. A SQLite setup can use `SQLITE_PATH` to place its
+database on a mounted data directory. Back up and migrate existing data before
+switching databases or moving the SQLite file. On Render's free web service, a
+SQLite file in the service filesystem can be lost when the service restarts,
+redeploys, or spins down.

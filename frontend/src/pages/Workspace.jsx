@@ -1,229 +1,259 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Editor from '@monaco-editor/react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/auth';
 import { useTheme } from '../context/useTheme';
-import { getExamQuestions, getLeaderboard, runExamQuestion } from '../services/api';
+import { getStudentWorkspace, runExamQuestion, studentDraftPath } from '../services/api';
+import { StudioStatus } from '../components/assessment/AssessmentUI';
+import { draftStatus, examStatus } from '../services/studioStatus';
+import useAccountDraft from '../hooks/useAccountDraft';
+import { getWorkspacePosition, saveWorkspacePosition } from '../services/workspacePosition';
 import LANGUAGES from '../config/languages';
 import ThemeToggle from '../components/ThemeToggle';
 import './Workspace.css';
 
-const STORAGE_KEY = 'teamfit_exam_drafts';
+const panes = [['problem', 'Problem'], ['editor', 'Code'], ['standings', 'Leaderboard']];
+const resultTabs = [['tests', 'Test results'], ['output', 'Console'], ['errors', 'Errors']];
 
-function readDraft(sessionId, questionId, languageId) {
-  try {
-    const all = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-    return all[`${sessionId}:${questionId}:${languageId}`];
-  } catch { return undefined; }
+function previousDraft(key) {
+  try { return JSON.parse(localStorage.getItem('teamfit_exam_drafts') || '{}')?.[key]; }
+  catch { return undefined; }
 }
 
-function writeDraft(sessionId, questionId, languageId, code) {
-  const all = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-  all[`${sessionId}:${questionId}:${languageId}`] = code;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
-}
-
-function getConsoleOutput(result) {
-  if (result?.stdout) return result.stdout;
-  const caseOutput = (result?.test_results || [])
-    .filter((test) => test.stdout)
-    .map((test) => `[Test case ${test.case}]\n${test.stdout}`)
-    .join('\n');
-  if (caseOutput) return caseOutput;
-  return result?.stderr || result?.error || 'The program finished without writing to standard output.';
-}
-
-function getExecutionErrors(result) {
-  const failedCases = (result?.test_results || []).filter((test) => !test.passed);
-  const details = failedCases.map((test) => {
-    const kind = test.error_type || test.status || 'Failed';
-    const message = [test.error_summary, test.stderr].filter(Boolean).join('\n\n') || (test.status === 'Wrong Answer'
-      ? 'The program ran, but its output did not match the expected output.'
-      : 'The test case failed without additional error details.');
-    return `[Test case ${test.case} · ${kind}]\n${message}`;
-  });
-  if (result?.stderr && !details.length) details.push(result.stderr);
-  if (result?.error_summary && !details.length) details.push(result.error_summary);
-  if (result?.error) details.push(result.error);
-  return details.join('\n\n') || 'No errors were reported for the visible test cases.';
+function ConsoleResult({ result, tab, running }) {
+  if (running) return <p className="bench-muted">{running === 'submit' ? 'Grading submission…' : 'Running public tests…'}</p>;
+  if (!result) return <p className="bench-muted">Run public tests to see output and diagnostics here.</p>;
+  if (result.error) return <p className="bench-error">{result.error}</p>;
+  if (tab === 'output') return <pre>{result.stdout || 'No output on stdout.'}</pre>;
+  if (tab === 'errors') {
+    const failures = (result.test_results || []).filter((test) => !test.passed);
+    const diagnostics = failures.map((test) =>
+      `Test ${test.case} · ${test.error_type || test.status}\n${[test.error_summary, test.stderr].filter(Boolean).join('\n')}`
+    ).join('\n\n');
+    return <pre>{diagnostics || result.stderr || 'No diagnostics for public tests.'}</pre>;
+  }
+  return <>
+    <div className="bench-verdict" data-passed={result.status === 'Accepted'}>
+      <strong>{result.status}</strong>
+      <span>{result.passed_tests}/{result.total_tests} cases passed {result.submitted && `· ${result.score}/${result.max_score} points`}</span>
+    </div>
+    {(result.test_results || []).map((test) => <div className="bench-case" key={test.case}>
+      <span>Public test {test.case}</span>
+      <b>{test.passed ? 'Passed' : test.status || 'Failed'}</b>
+    </div>)}
+    {result.submitted && <p className="bench-muted">Private test cases are included in the grade summary.</p>}
+    {result.test_results?.some((test) => test.truncated) && <p className="bench-muted">Output was shortened.</p>}
+  </>;
 }
 
 export default function Workspace() {
-  const { user, logout, sessionId, sessionCode, clearSession } = useAuth();
+  const { sessionId } = useAuth();
+  return <ExamWorkspace key={sessionId} sessionId={sessionId} />;
+}
+
+function ExamWorkspace({ sessionId }) {
+  const { user } = useAuth();
   const { theme } = useTheme();
   const navigate = useNavigate();
-  const [selectedLang, setSelectedLang] = useState(LANGUAGES[0]);
-  const [questions, setQuestions] = useState([]);
-  const [activeQuestionId, setActiveQuestionId] = useState('');
-  const [leaderboard, setLeaderboard] = useState([]);
-  const [drafts, setDrafts] = useState({});
-  const [output, setOutput] = useState(null);
-  const [running, setRunning] = useState(false);
-  const [error, setError] = useState('');
-  const [savedAt, setSavedAt] = useState(null);
+  const [snapshot, setSnapshot] = useState(null);
+  const [syncError, setSyncError] = useState('');
+  const [initialPosition] = useState(() => getWorkspacePosition(user?.id, sessionId));
+  const [searchParams] = useSearchParams();
+  const [questionId, setQuestionId] = useState(searchParams.get('question') || initialPosition.questionId || '');
+  const [language, setLanguage] = useState(() => LANGUAGES.find(({ id }) => id === initialPosition.languageId) || LANGUAGES[0]);
+  const [mobilePane, setMobilePane] = useState('problem');
   const [consoleTab, setConsoleTab] = useState('tests');
-  const [rightTab, setRightTab] = useState('rank');
-  const [mobilePanel, setMobilePanel] = useState('problem');
+  const [wrapCode, setWrapCode] = useState(false);
+  const [consoleOpen, setConsoleOpen] = useState(true);
+  const [submissionScope, setSubmissionScope] = useState('all');
+  const [sideTab, setSideTab] = useState('rank');
+  const [hideStandings, setHideStandings] = useState(false);
+  const [running, setRunning] = useState('');
+  const [results, setResults] = useState({});
+  const runLock = useRef(false);
+  const command = useRef(null);
+  const reload = useRef(null);
 
-  const activeQuestion = questions.find((item) => item.id === activeQuestionId) || questions[0];
-  const resolvedQuestionId = activeQuestion?.id;
-  const codeKey = `${activeQuestion?.id || ''}:${selectedLang.id}`;
-  const code = drafts[codeKey] ?? activeQuestion?.starter_code ?? '';
-  const me = leaderboard.find((student) => student.user_name === user?.name);
-
-  const refresh = useCallback(async () => {
-    if (!sessionId) return;
-    try {
-      const [questionData, boardData] = await Promise.all([getExamQuestions(sessionId), getLeaderboard(sessionId)]);
-      const next = questionData.questions || [];
-      setQuestions(next);
-      setActiveQuestionId((current) => next.some((item) => item.id === current) ? current : next[0]?.id || '');
-      setLeaderboard(boardData.leaderboard || []);
-      setError('');
-    } catch (err) { setError(err.message); }
+  useEffect(() => {
+    const controller = new AbortController();
+    let timer;
+    let loading = false;
+    let closed = false;
+    async function poll() {
+      if (loading || controller.signal.aborted) return;
+      loading = true;
+      window.clearTimeout(timer);
+      try {
+        const data = await getStudentWorkspace(sessionId, controller.signal);
+        if (!controller.signal.aborted) {
+          setSnapshot(data);
+          closed = data.status === 'closed';
+          setSyncError('');
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) setSyncError(error.message);
+      } finally {
+        loading = false;
+        if (!controller.signal.aborted && !closed) timer = window.setTimeout(tick, 5000);
+      }
+    }
+    function tick() {
+      if (document.hidden) timer = window.setTimeout(tick, 5000);
+      else poll();
+    }
+    reload.current = poll;
+    poll();
+    return () => { controller.abort(); window.clearTimeout(timer); };
   }, [sessionId]);
 
+  const questions = snapshot?.questions || [];
+  const active = questions.find((q) => q.id === questionId) || questions[0];
+  const leaderboard = snapshot?.leaderboard || [];
+  const me = leaderboard.find((student) => student.user_name === user?.name);
+  const enabled = snapshot?.status === 'open';
+  const maxPoints = questions.reduce((sum, q) => sum + q.max_score, 0);
+  const index = questions.indexOf(active);
   useEffect(() => {
-    refresh();
-    const timer = window.setInterval(refresh, 5000);
-    return () => window.clearInterval(timer);
-  }, [refresh]);
+    if (active?.id && user?.id) saveWorkspacePosition(user.id, sessionId, { questionId: active.id, languageId: language.id });
+  }, [active?.id, language.id, user?.id, sessionId]);
+  const resultKey = active?.id + ':' + language.id;
+  const draft = useAccountDraft(user?.id, active ? studentDraftPath(sessionId, active.id, language.id) : '', enabled);
+  const starter = language.id === LANGUAGES[0].id ? active?.starter_code || '' : '';
+  const code = draft.draft ?? previousDraft(user?.id + ':' + sessionId + ':' + resultKey) ?? starter;
+  const output = results[resultKey];
+  const sync = draftStatus(draft.status, draft.draft !== null);
+  const stage = examStatus(snapshot?.status);
+  const attempts = (snapshot?.submissions || []).filter((attempt) => submissionScope === 'all' || attempt.question_id === active?.id);
 
-  useEffect(() => {
-    if (!sessionId || !resolvedQuestionId) return;
-    const restored = readDraft(sessionId, resolvedQuestionId, selectedLang.id);
-    const key = `${resolvedQuestionId}:${selectedLang.id}`;
-    if (restored !== undefined) setDrafts((current) => ({ ...current, [key]: restored }));
-    setOutput(null);
-    setSavedAt(restored !== undefined ? new Date() : null);
-  }, [sessionId, resolvedQuestionId, selectedLang.id]);
-
-  useEffect(() => {
-    if (!sessionId || !activeQuestion || drafts[codeKey] === undefined) return;
-    const timer = window.setTimeout(() => {
-      try {
-        writeDraft(sessionId, activeQuestion.id, selectedLang.id, drafts[codeKey]);
-        setSavedAt(new Date());
-      } catch { setError('Draft could not be saved in this browser.'); }
-    }, 700);
-    return () => window.clearTimeout(timer);
-  }, [sessionId, activeQuestion, selectedLang.id, codeKey, drafts]);
-
-  function saveDraft() {
-    if (!sessionId || !activeQuestion) return;
-    try {
-      writeDraft(sessionId, activeQuestion.id, selectedLang.id, code);
-      setSavedAt(new Date());
-      setError('');
-    } catch { setError('Draft could not be saved in this browser.'); }
-  }
-
-  async function runCode(submit = false) {
-    if (!activeQuestion) return;
-    if (!code.trim()) { setOutput({ status: 'Error', error: 'Write a solution before running it.', test_results: [] }); return; }
-    setRunning(true);
-    setError('');
+  async function run(submit) {
+    if (!active || !enabled || !draft.ready || runLock.current) return;
     setConsoleTab('tests');
+    setConsoleOpen(true);
+    setMobilePane('editor');
+    if (!code.trim()) {
+      setResults((all) => ({ ...all, [resultKey]: { error: 'Write your solution first.' } }));
+      return;
+    }
+    runLock.current = true;
+    setRunning(submit ? 'submit' : 'run');
     try {
-      const result = await runExamQuestion(sessionId, activeQuestion.id, code, selectedLang.id, submit);
-      setOutput(result);
-      if (submit) refresh();
-    } catch (err) { setOutput({ status: 'Error', error: err.message, test_results: [] }); }
-    finally { setRunning(false); }
+      const result = await runExamQuestion(sessionId, active.id, code, language.id, submit);
+      setResults((all) => ({ ...all, [resultKey]: result }));
+      if (submit) {
+        setSideTab('history');
+        await reload.current?.();
+      }
+    } catch (error) {
+      setResults((all) => ({ ...all, [resultKey]: { error: error.message } }));
+    } finally {
+      runLock.current = false;
+      setRunning('');
+    }
   }
 
-  const questionIndex = Math.max(questions.findIndex((item) => item.id === activeQuestion?.id), 0);
-  const joinedCount = leaderboard.length;
-  const maxPoints = useMemo(() => questions.reduce((sum, question) => sum + Number(question.max_score || 0), 0), [questions]);
-  const localRank = me?.rank ? `#${me.rank}` : '—';
+  useEffect(() => { command.current = () => run(false); });
 
-  return <main className="exam-workspace">
-    <header className="exam-topbar">
-      <button className="exam-brand" onClick={() => navigate('/session')} aria-label="Back to student dashboard"><span className="exam-brand-mark">▣</span><span>TeamFit</span></button>
-      <div className="exam-course"><strong>{activeQuestion?.title || 'Practical examination'}</strong><span>{sessionCode ? `Session ${sessionCode}` : 'Student coding workspace'}</span></div>
-      <div className="exam-top-actions">
-        <span className="exam-live"><i/>Session active</span>
-        <button className="exam-action-button" onClick={saveDraft}>Save draft</button>
-        <button className="exam-action-button" onClick={() => runCode(false)} disabled={running}>{running ? 'Running…' : '▶ Run tests'}</button>
-        <button className="exam-action-button exam-action-primary" onClick={() => runCode(true)} disabled={running}>{running ? 'Submitting…' : 'Submit solution'}</button>
+  return <main className="coding-bench">
+    <header className="bench-header">
+      <div className="bench-heading">
+        <button className="bench-button" onClick={() => navigate('/session')}>← Dashboard</button>
+        <div><strong>{snapshot?.title || 'Coding workspace'}</strong>{snapshot && <StudioStatus tone={stage.tone}>{stage.label}</StudioStatus>}</div>
+      </div>
+      <div className="bench-actions">
         <ThemeToggle inline />
-        <button className="exam-avatar" title="Log out" onClick={logout}>{(user?.name || 'S').slice(0, 1).toUpperCase()}</button>
+        <button className="bench-button" disabled={!enabled || !active || !draft.ready || Boolean(running)} onClick={() => run(false)} title="Ctrl or Cmd + Enter">{running === 'run' ? 'Running…' : 'Run public tests'}</button>
+        <button className="bench-button bench-primary" disabled={!enabled || !active || !draft.ready || Boolean(running)} onClick={() => run(true)}>{running === 'submit' ? 'Submitting…' : 'Submit solution'}</button>
       </div>
     </header>
 
-    <nav className="exam-question-nav" aria-label="Exam questions">
-      {questions.map((question, index) => {
-        const isActive = question.id === activeQuestion?.id;
-        const score = leaderboard.find((row) => row.user_name === user?.name)?.question_scores?.[question.id];
-        return <button key={question.id} className={`exam-question-tab ${isActive ? 'is-active' : ''}`} onClick={() => { setActiveQuestionId(question.id); setMobilePanel('problem'); }}>
-          <span className="exam-question-number">{index + 1}</span><span className="exam-question-title">{question.title}</span><span className="exam-question-points">{score ?? question.max_score} pts</span>
-        </button>;
-      })}
-      <div className="exam-total-score"><span>Total exam score</span><strong>{me ? `${me.score} / ${maxPoints}` : `— / ${maxPoints}`}</strong></div>
-    </nav>
+    <div className="bench-navigation">
+      <nav aria-label="Exam questions">
+        {questions.map((q, i) => <button key={q.id} className="bench-question" aria-pressed={active?.id === q.id}
+          disabled={Boolean(running)} onClick={() => { setQuestionId(q.id); setConsoleTab('tests'); }}>
+          <span>{i + 1} · {q.title}</span><small>{snapshot.question_scores[q.id] ?? '—'} / {q.max_score}</small>
+        </button>)}
+      </nav>
+      <span className="bench-score">Score <strong>{me?.score ?? '—'} / {maxPoints}</strong></span>
+      <button className="bench-button bench-toggle" aria-pressed={!hideStandings} onClick={() => setHideStandings(!hideStandings)}>{hideStandings ? 'Show standings' : 'Hide standings'}</button>
+    </div>
 
-    {error && <div className="exam-banner-error" role="alert">{error}<button onClick={() => setError('')}>Dismiss</button></div>}
-    <nav className="exam-mobile-nav" aria-label="Workspace panels">
-      {[['problem','Problem'],['editor','Code editor'],['standings','Standings']].map(([key,label]) => <button key={key} className={mobilePanel === key ? 'is-active' : ''} onClick={() => setMobilePanel(key)}>{label}</button>)}
-    </nav>
+    <nav className="bench-mobile" aria-label="Workspace panels">{panes.map(([id, label]) =>
+      <button key={id} aria-pressed={mobilePane === id} onClick={() => setMobilePane(id)}>{label}</button>
+    )}</nav>
 
-    <div className="exam-workbench">
-      <aside className={`exam-problem-pane ${mobilePanel === 'problem' ? 'mobile-active' : ''}`}>
-        <div className="exam-pane-heading"><h2>Problem specification</h2><span>{activeQuestion?.max_score || 0} pts</span></div>
-        <div className="exam-problem-scroll">
-          {activeQuestion ? <>
-            <h1>{questionIndex + 1}. {activeQuestion.title}</h1>
-            <p className="exam-problem-meta"><span>Practical problem</span><span>Question {questionIndex + 1} of {questions.length}</span></p>
-            <div className="exam-problem-statement">{activeQuestion.statement}</div>
-            {(activeQuestion.examples || []).map((example, index) => <section className="exam-example" key={`${activeQuestion.id}-${index}`}><div className="exam-example-head"><strong>Example {index + 1}</strong><span>Sample case</span></div><pre><b>Input</b>{'\n'}{example.input}{'\n\n'}<b>Output</b>{'\n'}{example.output}{example.explanation ? `\n\nExplanation\n${example.explanation}` : ''}</pre></section>)}
-          </> : <div className="exam-empty-state">{error || 'Loading exam questions…'}</div>}
-        </div>
-      </aside>
+    {(syncError || snapshot?.status === 'closed') && <div className="bench-banner" role="status">
+      {syncError || 'This exam has closed. You can still review your solution and results.'}
+      {syncError && <button className="bench-button" onClick={() => reload.current?.()}>Retry</button>}
+    </div>}
 
-      <section className={`exam-editor-pane ${mobilePanel === 'editor' ? 'mobile-active' : ''}`}>
-        <div className="exam-editor-toolbar">
-          <label className="exam-language-select">Language <select value={selectedLang.id} onChange={(event) => { const lang = LANGUAGES.find((item) => item.id === Number(event.target.value)); if (lang) setSelectedLang(lang); }}>
-            {LANGUAGES.map((lang) => <option key={lang.id} value={lang.id}>{lang.name}</option>)}
-          </select></label>
-          <span className="exam-save-state">{savedAt ? `Saved on this device · ${savedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Autosave on this device'}</span>
-          <button className="exam-reset-button" onClick={() => { setDrafts((current) => ({ ...current, [codeKey]: activeQuestion?.starter_code || '' })); setOutput(null); }}>Reset code</button>
-        </div>
-        <div className="exam-code-editor">
-          <Editor key={`${activeQuestion?.id}-${selectedLang.id}`} height="100%" language={selectedLang.monaco} value={code} onChange={(value) => setDrafts((current) => ({ ...current, [codeKey]: value || '' }))} theme={theme === 'dark' ? 'vs-dark' : 'vs'} options={{ fontSize: 14, fontFamily: "'JetBrains Mono', monospace", minimap: { enabled: false }, lineNumbers: 'on', scrollBeyondLastLine: false, padding: { top: 16 }, renderLineHighlight: 'gutter', smoothScrolling: true, automaticLayout: true, tabSize: 4 }} />
-        </div>
-        <div className="exam-output-panel">
-          <div className="exam-output-tabs">{[['tests','Test results'],['output','Console output'],['errors','Errors']].map(([id,label]) => {
-            const failedCount = output?.test_results?.filter((test) => !test.passed).length || 0;
-            const errorCount = failedCount + (output?.error || (output?.stderr && !failedCount) ? 1 : 0);
-            const count = id === 'tests' && output?.test_results?.length
-              ? ` (${output.test_results.filter((item) => item.passed).length}/${output.test_results.length})`
-              : id === 'errors' && errorCount ? ` (${errorCount})` : '';
-            return <button key={id} className={consoleTab === id ? 'is-active' : ''} onClick={() => setConsoleTab(id)}>{label}{count}</button>;
-          })}</div>
-          <div className="exam-output-content" aria-live="polite">
-            {running ? <p className="exam-output-muted">Compiling and running your code…</p> : !output ? <p className="exam-output-muted">Run your solution to see program output, compiler diagnostics, and public test results. Hidden test inputs and expected answers stay private.</p> : consoleTab === 'tests' ? <>
-              <div className={`exam-result-summary ${output.status === 'Accepted' ? 'is-pass' : output.status === 'Partial' ? 'is-partial' : 'is-fail'}`}><strong>{output.status === 'Accepted' ? 'All available tests passed' : output.status === 'Partial' ? 'Some tests passed' : output.status || 'Execution failed'}</strong>{output.score !== undefined && <span>{output.score}/{output.max_score} points · {output.passed_tests}/{output.total_tests} passed</span>}</div>
-              {(output.test_results || []).map((test, index) => <div className="exam-test-result" key={`${test.case || index}-${index}`}><span className={test.passed ? 'test-check' : 'test-fail'}>{test.passed ? '✓' : '!'}</span><span>Test case {test.case || index + 1}</span><strong>{test.passed ? 'Passed' : test.status || 'Failed'}</strong>{test.error_type && <small>{test.error_type}</small>}</div>)}
-              {output.error && <p className="exam-output-error">{output.error}</p>}
-              {output.test_results?.some((test) => test.truncated) && <p className="exam-output-muted">Some output was shortened to fit the result panel.</p>}
-            </> : consoleTab === 'output' ? <pre className="exam-console-text">{getConsoleOutput(output)}</pre> : <pre className="exam-console-text exam-output-error">{getExecutionErrors(output)}</pre>}
-          </div>
+    <div className="bench-grid" data-pane={mobilePane} data-hide-standings={hideStandings}>
+      <section className="bench-pane bench-problem">
+        <div className="bench-pane-title"><h2>Problem</h2>{active && <small>{index + 1} of {questions.length}</small>}</div>
+        <div className="bench-scroll">
+          {active ? <>
+            <h1>{active.title}</h1>
+            <p className="bench-muted">{[active.concept, active.max_score + ' points'].filter(Boolean).join(' · ')}</p>
+            <p className="bench-statement">{active.statement}</p>
+            {active.examples.map((example, i) => <div className="bench-example" key={i}>
+              <h3>Example {i + 1}</h3>
+              <div><strong>Input</strong><pre>{example.input}</pre><strong>Output</strong><pre>{example.output}</pre></div>
+              {example.explanation && <p>{example.explanation}</p>}
+            </div>)}
+          </> : <p className="bench-muted">{syncError ? 'Questions could not be loaded.' : snapshot ? 'There are no questions in this exam.' : 'Loading questions…'}</p>}
         </div>
       </section>
 
-      <aside className={`exam-standings-pane ${mobilePanel === 'standings' ? 'mobile-active' : ''}`}>
-        <div className="exam-standings-heading"><h2>Live session standings</h2><div className="exam-pane-tabs"><button className={rightTab === 'rank' ? 'is-active' : ''} onClick={() => setRightTab('rank')}>Rank</button><button className={rightTab === 'history' ? 'is-active' : ''} onClick={() => setRightTab('history')}>Your progress</button></div></div>
-        {rightTab === 'rank' ? <>
-          <p className="exam-standings-caption">{joinedCount} {joinedCount === 1 ? 'student has' : 'students have'} joined · refreshes every 5 seconds</p>
-          <div className="exam-rank-table"><div className="exam-rank-header"><span>Rank</span><span>Student</span><span>Score</span></div>
-            {leaderboard.map((student) => <div className={`exam-rank-row ${student.user_name === user?.name ? 'is-you' : ''}`} key={student.user_name}><span className="rank-index">#{student.rank}</span><span className="rank-student">{student.user_name}{student.user_name === user?.name && <small>You</small>}</span><strong>{student.score}<small>/{student.max_score}</small></strong></div>)}
-            {!leaderboard.length && <p className="exam-output-muted">Rankings appear after students submit their first solution.</p>}
+      <section className="bench-pane bench-editor">
+        <div className="bench-pane-title">
+          <h2>Code editor</h2>
+          <label><span className="bench-sr">Language</span><select value={language.id} disabled={Boolean(running)} onChange={(event) => setLanguage(LANGUAGES.find((item) => item.id === Number(event.target.value)))}>
+            {LANGUAGES.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select></label>
+          <button className="bench-button" aria-pressed={wrapCode} onClick={() => setWrapCode((value) => !value)}>Wrap lines</button>
+          <button className="bench-button" disabled={!active || !draft.ready || Boolean(running) || !enabled} onClick={() => {
+            if (window.confirm('Replace this draft with the starter code?')) {
+              draft.update(starter);
+              setResults((all) => ({ ...all, [resultKey]: undefined }));
+            }
+          }}>Reset draft</button>
+        </div>
+        <div className="bench-monaco">{active && !draft.ready ? <div className="bench-scroll">{draft.status === 'load-error' ? <button className="bench-button" onClick={draft.retry}>Retry loading saved code</button> : 'Loading saved code…'}</div> : active && <Editor key={resultKey} height="100%" language={language.monaco}
+          value={code} theme={theme === 'dark' ? 'vs-dark' : 'vs'} onChange={(value) => draft.update(value ?? '')}
+          onMount={(editor, monaco) => editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => command.current?.())}
+          options={{ ariaLabel: 'Solution code', readOnly: !enabled || Boolean(running), fontSize: 14, minimap: { enabled: false }, wordWrap: wrapCode ? 'on' : 'off', scrollBeyondLastLine: false, padding: { top: 14 }, automaticLayout: true }} />}</div>
+        <section className="bench-console" data-collapsed={!consoleOpen} aria-label="Execution results">
+          <div className="bench-tabs">{resultTabs.map(([id, label]) => <button key={id} aria-pressed={consoleTab === id} onClick={() => { setConsoleTab(id); setConsoleOpen(true); }}>{label}</button>)}
+
+            {draft.status === 'save-error' && <button onClick={draft.retry}>Retry sync</button>}
+            <button className="bench-console-toggle" onClick={() => setConsoleOpen((value) => !value)} aria-expanded={consoleOpen}>{consoleOpen ? 'Collapse' : 'Expand'}</button>
           </div>
-        </> : <div className="exam-my-progress"><p>Your current rank</p><strong>{localRank}</strong><span>{me ? `${me.score} of ${me.max_score} points` : 'Submit a solution to appear in the standings.'}</span><div className="exam-progress-bar"><i style={{ width: `${me?.max_score ? Math.min(100, me.score / me.max_score * 100) : 0}%` }} /></div><small>{questions.length} questions · {maxPoints} possible points</small></div>}
-        <div className="exam-submission-history"><h3>Latest result</h3>{output ? <div className="exam-history-card"><span className={output.status === 'Accepted' ? 'test-check' : 'test-fail'}>{output.status === 'Accepted' ? '✓' : '!'}</span><div><strong>{output.status || 'Run completed'}</strong><small>{output.passed_tests ?? 0}/{output.total_tests ?? 0} tests passed{output.submitted ? ' · submitted' : ' · public run'}</small></div><b>{output.submitted ? `${output.score ?? 0} pts` : 'Run'}</b></div> : <p>No solution submitted in this question yet.</p>}</div>
-        <div className="exam-privacy-note">Only your professor can identify you on the exam roster. Peer standings use the session display name.</div>
+          {consoleOpen && <div className="bench-scroll" aria-live="polite"><ConsoleResult result={output} tab={consoleTab} running={running} /></div>}
+        </section>
+      </section>
+
+      <aside className="bench-pane bench-standings">
+        <div className="bench-pane-title"><h2>{sideTab === 'rank' ? 'Leaderboard' : 'Submission history'}</h2>
+          <small>{sideTab === 'rank' ? leaderboard.length + ' joined' : 'Latest 20'}</small></div>
+        <div className="bench-tabs">{[['rank', 'Standings'], ['history', 'My submissions']].map(([id, label]) =>
+          <button key={id} aria-pressed={sideTab === id} onClick={() => setSideTab(id)}>{label}</button>
+        )}</div>
+        <div className="bench-scroll">
+          {sideTab === 'rank' ? <>
+            <p className="bench-muted">{syncError ? 'Showing last available scores' : enabled ? 'Updates every 5 seconds' : 'Saved scores'}</p>
+            {me && <p className="bench-own-score"><strong>Your rank #{me.rank}</strong><span>{me.score} / {me.max_score} points</span></p>}
+            {leaderboard.length ? <ol className="bench-ranks">{leaderboard.map((student) => <li key={student.user_name} data-self={student.user_name === user?.name}>
+              <span>#{student.rank}</span><strong>{student.user_name}{student.user_name === user?.name && <small> You</small>}</strong><b>{student.score}</b>
+            </li>)}</ol> : <p className="bench-muted">No students in the standings yet.</p>}
+          </> : <><label className="bench-history-filter">Show <select value={submissionScope} onChange={(event) => setSubmissionScope(event.target.value)}>
+            <option value="all">All questions</option><option value="current">Current question</option>
+          </select></label>{attempts.length ? <ul className="bench-history">{attempts.map((attempt) => <li key={attempt.id}>
+            <strong>{questions.find((q) => q.id === attempt.question_id)?.title || 'Question'}</strong>
+            <span>{attempt.status} · {attempt.score} points · {attempt.passed_tests}/{attempt.total_tests} passed</span>
+            {attempt.submitted_at && <time>{new Date(attempt.submitted_at).toLocaleString()}</time>}
+          </li>)}</ul> : <p className="bench-muted">No graded submissions for this selection.</p>}</>}
+        </div>
       </aside>
     </div>
-    <footer className="exam-statusbar"><span>● Secure exam workspace</span><span>{savedAt ? 'Draft saved locally' : 'Draft autosave enabled'}</span><span>{selectedLang.name}</span><button onClick={() => { clearSession?.(); navigate('/session'); }}>Leave workspace</button></footer>
+    <footer className="bench-footer"><StudioStatus announce tone={sync.tone}>{sync.label}</StudioStatus><kbd>Ctrl / ⌘ + Enter to run tests</kbd></footer>
   </main>;
 }

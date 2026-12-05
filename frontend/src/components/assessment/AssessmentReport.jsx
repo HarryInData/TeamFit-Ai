@@ -1,0 +1,62 @@
+import { useState } from 'react';
+import { MetricStrip, ScoreChart, StudioStatus } from './AssessmentUI';
+import { makeReport } from '../../services/assessmentReport';
+
+export default function AssessmentReport({ snapshot, studentName, onStudentChange }) {
+  const [marksFilter, setMarksFilter] = useState('all');
+  const [downloading, setDownloading] = useState('');
+  const [error, setError] = useState('');
+  const report = makeReport(snapshot, studentName);
+
+  const visibleMarks = report.marks.filter((row) => marksFilter === 'all' || (row.at(-1) === 'No submission') === (marksFilter === 'pending'));
+
+  async function download(format) {
+    setDownloading(format);
+    setError('');
+    try {
+      const { exportAssessment } = await import('../../services/assessmentExport');
+      await exportAssessment(report, format);
+    } catch {
+      setError('The report could not be downloaded. Please try again.');
+    } finally { setDownloading(''); }
+  }
+
+  return <div className="assessment-report">
+    <header className="assessment-report-heading">
+      <div><h3>{report.title}</h3><p>{report.subject}</p></div>
+      <StudioStatus tone={snapshot.exam.status === 'closed' ? 'success' : 'neutral'}>{report.status}</StudioStatus>
+    </header>
+    <div className="assessment-report-toolbar">
+    <div className="assessment-picker-controls">
+      <label>Report scope<select value={studentName} onChange={(event) => onStudentChange(event.target.value)}>
+        <option value="">Whole class</option>
+        {snapshot.leaderboard.map((row) => <option key={row.user_name} value={row.user_name}>{row.user_name}</option>)}
+      </select></label>
+    </div>
+      <div className="assessment-downloads" aria-label="Download report">
+        {['PDF', 'DOCX', 'XLSX'].map((format) => <button key={format} type="button" className="portal-button" disabled={Boolean(downloading)} onClick={() => download(format)}>
+          {downloading === format ? 'Preparing…' : 'Download ' + ({ PDF: 'PDF', DOCX: 'Word', XLSX: 'Excel' })[format]}
+        </button>)}
+      </div>
+    </div>
+    <div role="status" className="assessment-download-status">{downloading ? 'Preparing your ' + downloading + ' file…' : ''}</div>
+    {error && <p className="portal-alert" role="alert">{error}</p>}
+    <MetricStrip items={report.metrics} />
+    <div className="assessment-split">
+    <section className="assessment-analysis-card"><h3>Performance by question</h3>
+    <ScoreChart rows={report.chart} /></section>
+    <section className="assessment-analysis-card"><h3>Areas to review</h3><p>{report.insightNote}</p>
+      {report.insights.length > 0 && <ul>{report.insights.map((line) => <li key={line}>{line}</li>)}</ul>}
+    </section></div>
+    <div className="assessment-table-tools"><h3>{report.marksTitle}</h3>
+      <label>Marksheet rows<select value={marksFilter} onChange={(event) => setMarksFilter(event.target.value)}>
+        <option value="all">All rows</option><option value="graded">Graded</option><option value="pending">No submission</option>
+      </select></label></div>
+    <div className="assessment-table-wrap"><table className="assessment-table">
+      <thead><tr>{report.headers.map((header) => <th key={header} scope="col">{header}</th>)}</tr></thead>
+      <tbody>{visibleMarks.map((row, index) => <tr key={index}>{row.map((value, column) => <td key={column}>{value === '' ? '—' : value}</td>)}</tr>)}</tbody>
+    </table></div>
+    {!visibleMarks.length && <p className="portal-empty">{report.marks.length ? 'No rows match this filter.' : 'No marks to show yet.'}</p>}
+    {marksFilter !== 'all' && <p className="assessment-note">Downloads include the complete marksheet.</p>}
+  </div>;
+}

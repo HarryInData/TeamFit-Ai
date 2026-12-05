@@ -27,9 +27,10 @@ DATABASE_URL = os.environ.get("DATABASE_URL", "")
 # Detect database engine
 _use_postgres = DATABASE_URL.startswith("postgres")
 _db_lock = threading.Lock()
+_SQLITE_TIMEOUT_SECONDS = 30
 
 # SQLite path (fallback)
-_SQLITE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "teamfit.db")
+_SQLITE_PATH = os.environ.get("SQLITE_PATH") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "teamfit.db")
 
 
 def _ph(n=1):
@@ -58,12 +59,16 @@ def get_db():
             # In development only, allow local SQLite as a convenience.
     # SQLite fallback
     import sqlite3
-    conn = sqlite3.connect(_SQLITE_PATH, check_same_thread=False)
+    # Render currently runs the free backend on SQLite. Give concurrent
+    # requests time to acquire SQLite's single-writer lock instead of failing
+    # login/registration immediately with "database is locked".
+    conn = sqlite3.connect(
+        _SQLITE_PATH,
+        timeout=_SQLITE_TIMEOUT_SECONDS,
+        check_same_thread=False,
+    )
     conn.row_factory = sqlite3.Row
-    try:
-        conn.execute("PRAGMA journal_mode=WAL")
-    except Exception:
-        pass
+    conn.execute(f"PRAGMA busy_timeout = {_SQLITE_TIMEOUT_SECONDS * 1000}")
     return conn
 
 
@@ -111,6 +116,12 @@ def init_db():
     """Create tables if they don't exist. Works for both PostgreSQL and SQLite."""
     conn = get_db()
     cur = _cursor(conn)
+
+    if not _use_postgres:
+        # Set journal mode during initialization only. Running this pragma on
+        # every connection can itself contend for an exclusive lock.
+        cur.execute("PRAGMA journal_mode=WAL")
+        cur.execute("PRAGMA synchronous=NORMAL")
 
     if _use_postgres:
         # PostgreSQL DDL
@@ -203,6 +214,7 @@ def init_db():
                 submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        cur.execute("ALTER TABLE exam_questions ADD COLUMN IF NOT EXISTS concept TEXT NOT NULL DEFAULT ''")
         cur.execute("ALTER TABLE sessions ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'open'")
     else:
         # SQLite DDL
@@ -292,6 +304,22 @@ def init_db():
         if "status" not in session_columns:
             conn.execute("ALTER TABLE sessions ADD COLUMN status TEXT NOT NULL DEFAULT 'open'")
 
+        question_columns = {row[1] for row in conn.execute("PRAGMA table_info(exam_questions)").fetchall()}
+        if "concept" not in question_columns:
+            conn.execute("ALTER TABLE exam_questions ADD COLUMN concept TEXT NOT NULL DEFAULT ''")
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS account_drafts (
+            user_id TEXT NOT NULL,
+            draft_key TEXT NOT NULL,
+            payload TEXT NOT NULL,
+            PRIMARY KEY (user_id, draft_key)
+        )
+    """)
+    cur.execute("""CREATE INDEX IF NOT EXISTS exam_submissions_results_idx
+                   ON exam_submissions(session_id, student_name, question_id, score DESC)""")
+    cur.execute("""CREATE INDEX IF NOT EXISTS exam_submissions_student_idx
+                   ON exam_submissions(student_name, session_id)""")
     cur.close()
     conn.commit()
     conn.close()
@@ -368,6 +396,33 @@ def create_user(uid: str, name: str, email: str, password: str, role: str) -> di
         conn.commit()
         conn.close()
     return {"id": uid, "name": name, "email": email, "role": role, "avatar": ""}
+
+
+def create_or_get_user(uid: str, name: str, email: str, password: str, role: str) -> dict:
+    """Atomically create a user or return the existing account for that email.
+
+    Google sign-in may retry the same first-login request while multiple
+    browser tabs or network retries are in flight. This makes account
+    provisioning idempotent without weakening normal password registration.
+    """
+    with _db_lock:
+        conn = get_db()
+        try:
+            _execute(
+                conn,
+                f"INSERT INTO users (id, name, email, password, role) VALUES ({_ph(5)}) ON CONFLICT(email) DO NOTHING",
+                (uid, name, email, password, role),
+            )
+            user = _fetchone(conn, f"SELECT * FROM users WHERE email = {_ph()}", (email,))
+            conn.commit()
+            if user is None:
+                raise RuntimeError("Account could not be created or loaded")
+            return user
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
 
 
 # ═══════════════════════════════════════════
@@ -552,6 +607,19 @@ def _generate_join_code():
     return code
 
 
+def _insert_exam_questions(conn, session_id, questions):
+    for position, question in enumerate(questions or []):
+        _execute(conn,
+            f"""INSERT INTO exam_questions
+               (id, session_id, title, statement, examples_json, starter_code,
+                test_cases_json, max_score, position, concept)
+               VALUES ({_ph(10)})""",
+            (str(uuid.uuid4()), session_id, question["title"], question["statement"],
+             json.dumps(question["examples"]), question["starter_code"],
+             json.dumps(question["test_cases"]), question["max_score"], position, question.get("concept", "")),
+        )
+
+
 def create_session(created_by: str, title: str = "Coding Session", questions: list = None) -> dict:
     """Create a professor-owned draft exam and its questions."""
     session_id = str(uuid.uuid4())
@@ -572,16 +640,7 @@ def create_session(created_by: str, title: str = "Coding Session", questions: li
             f"INSERT INTO session_members (session_id, user_name, role) VALUES ({_ph(3)})",
             (session_id, created_by, "professor"),
         )
-        for position, question in enumerate(questions or []):
-            _execute(conn,
-                f"""INSERT INTO exam_questions
-                   (id, session_id, title, statement, examples_json, starter_code,
-                    test_cases_json, max_score, position)
-                   VALUES ({_ph(9)})""",
-                (str(uuid.uuid4()), session_id, question["title"], question["statement"],
-                 json.dumps(question["examples"]), question["starter_code"],
-                 json.dumps(question["test_cases"]), question["max_score"], position),
-            )
+        _insert_exam_questions(conn, session_id, questions)
         conn.commit()
         conn.close()
 
@@ -728,10 +787,12 @@ def start_session(session_id: str, professor_name: str) -> bool:
         if not session or not question:
             conn.close()
             return False
-        _execute(conn, f"UPDATE sessions SET status = 'open' WHERE id = {_ph()}", (session_id,))
+        cursor = _execute(conn, f"UPDATE sessions SET status = 'open' WHERE id = {_ph()} AND status = 'draft'", (session_id,))
+        changed = cursor.rowcount == 1
+        cursor.close()
         conn.commit()
         conn.close()
-    return True
+    return changed
 
 
 def close_session(session_id: str, professor_name: str) -> bool:
@@ -836,23 +897,26 @@ def get_exam_leaderboard(session_id: str) -> list:
     return rows
 
 
-def get_exam_question_breakdown(session_id: str) -> list:
+def get_exam_question_breakdown(session_id: str, student_name: str | None = None) -> list:
     """Best recorded score and test outcomes for each student/question pair."""
     conn = get_db()
+    student_filter = f" AND student_name = {_ph()}" if student_name is not None else ""
+    params = (session_id, student_name) if student_name is not None else (session_id,)
     rows = _fetchall(conn,
-        f"""SELECT sub.student_name, q.id AS question_id, q.title AS question_title,
-                  q.max_score, sub.score, sub.passed_tests, sub.total_tests, sub.status
-           FROM exam_questions q
-           JOIN (
-               SELECT session_id, question_id, student_name, MAX(score) AS best_score
-               FROM exam_submissions GROUP BY session_id, question_id, student_name
-           ) best ON best.question_id = q.id AND best.session_id = q.session_id
-           JOIN exam_submissions sub ON sub.session_id = best.session_id
-                AND sub.question_id = best.question_id AND sub.student_name = best.student_name
-                AND sub.score = best.best_score
-           WHERE q.session_id = {_ph()}
-           ORDER BY sub.student_name, q.position""",
-        (session_id,),
+        f"""WITH ranked AS (
+               SELECT sub.*, COUNT(*) OVER (
+                   PARTITION BY student_name, question_id
+               ) AS attempts, ROW_NUMBER() OVER (
+                   PARTITION BY student_name, question_id
+                   ORDER BY score DESC, passed_tests DESC, submitted_at DESC, id DESC
+               ) AS result_order
+               FROM exam_submissions sub WHERE session_id = {_ph()}{student_filter}
+           )
+           SELECT sub.student_name, q.id AS question_id, q.title AS question_title,
+                  q.max_score, sub.score, sub.passed_tests, sub.total_tests, sub.status, sub.attempts
+           FROM ranked sub JOIN exam_questions q ON q.id = sub.question_id
+           WHERE sub.result_order = 1 ORDER BY sub.student_name, q.position""",
+        params,
     )
     conn.close()
     return rows
@@ -864,12 +928,13 @@ def get_student_exam_progress(student_name: str) -> dict:
         f"""SELECT s.id, s.title, s.status, s.created_by, s.created_at,
                   COUNT(DISTINCT q.id) AS questions_total,
                   COALESCE(SUM(best.score), 0) AS earned_score,
-                  COALESCE(SUM(q.max_score), 0) AS possible_score
+                  COALESCE(SUM(q.max_score), 0) AS possible_score,
+                  MAX(best.last_submitted_at) AS last_submitted_at
            FROM session_members sm
            JOIN sessions s ON s.id = sm.session_id
            LEFT JOIN exam_questions q ON q.session_id = s.id
            LEFT JOIN (
-               SELECT session_id, question_id, student_name, MAX(score) AS score
+               SELECT session_id, question_id, student_name, MAX(score) AS score, MAX(submitted_at) AS last_submitted_at
                FROM exam_submissions GROUP BY session_id, question_id, student_name
            ) best ON best.session_id = s.id AND best.question_id = q.id
                 AND best.student_name = sm.user_name
@@ -879,14 +944,19 @@ def get_student_exam_progress(student_name: str) -> dict:
         (student_name,),
     )
     submissions = _fetchall(conn,
-        f"""SELECT es.session_id, es.question_id, q.title AS question_title,
-                  MAX(es.score) AS score, MAX(es.passed_tests) AS passed_tests,
-                  MAX(es.total_tests) AS total_tests
-           FROM exam_submissions es
-           JOIN exam_questions q ON q.id = es.question_id
-           WHERE es.student_name = {_ph()}
-           GROUP BY es.session_id, es.question_id, q.title
-           ORDER BY es.session_id, q.position""",
+        f"""WITH ranked AS (
+               SELECT es.*, COUNT(*) OVER (
+                   PARTITION BY session_id, question_id
+               ) AS attempts, ROW_NUMBER() OVER (
+                   PARTITION BY session_id, question_id
+                   ORDER BY score DESC, passed_tests DESC, submitted_at DESC, id DESC
+               ) AS result_order
+               FROM exam_submissions es WHERE es.student_name = {_ph()}
+           )
+           SELECT es.session_id, es.question_id, q.title AS question_title, q.max_score,
+                  q.concept, es.score, es.passed_tests, es.total_tests, es.attempts, es.status
+           FROM ranked es JOIN exam_questions q ON q.id = es.question_id
+           WHERE es.result_order = 1 ORDER BY es.session_id, q.position""",
         (student_name,),
     )
     conn.close()
@@ -921,3 +991,61 @@ def get_all_sessions(created_by: str = None) -> list:
         result.append(session)
     conn.close()
     return result
+
+
+def get_recent_exam_submissions(session_id: str, student_name: str) -> list:
+    conn = get_db()
+    try:
+        return _fetchall(conn,
+            f"""SELECT id, question_id, score, passed_tests, total_tests, status, submitted_at
+                FROM exam_submissions WHERE session_id = {_ph()} AND student_name = {_ph()}
+                ORDER BY submitted_at DESC, id DESC LIMIT 20""",
+            (session_id, student_name),
+        )
+    finally:
+        conn.close()
+
+
+def get_account_draft(user_id: str, key: str):
+    conn = get_db()
+    try:
+        row = _fetchone(conn, f"SELECT payload FROM account_drafts WHERE user_id = {_ph()} AND draft_key = {_ph()}", (user_id, key))
+        return json.loads(row["payload"]) if row else None
+    finally:
+        conn.close()
+
+
+def save_account_draft(user_id: str, key: str, draft):
+    with _db_lock:
+        conn = get_db()
+        try:
+            if draft is None:
+                _execute(conn, f"DELETE FROM account_drafts WHERE user_id = {_ph()} AND draft_key = {_ph()}", (user_id, key)).close()
+            else:
+                _execute(conn, f"""INSERT INTO account_drafts (user_id, draft_key, payload) VALUES ({_ph(3)})
+                    ON CONFLICT (user_id, draft_key) DO UPDATE SET payload = excluded.payload""",
+                    (user_id, key, json.dumps(draft, ensure_ascii=False))).close()
+            conn.commit()
+        finally:
+            conn.close()
+
+
+def update_draft_exam(session_id, professor_name, title, questions):
+    """Replace a draft atomically, retaining the session and join code."""
+    with _db_lock:
+        conn = get_db()
+        try:
+            cursor = _execute(conn,
+                f"UPDATE sessions SET title = {_ph()} WHERE id = {_ph()} AND created_by = {_ph()} AND status = 'draft'",
+                (title, session_id, professor_name),
+            )
+            changed = cursor.rowcount == 1
+            cursor.close()
+            if not changed:
+                return False
+            _execute(conn, f"DELETE FROM exam_questions WHERE session_id = {_ph()}", (session_id,)).close()
+            _insert_exam_questions(conn, session_id, questions)
+            conn.commit()
+            return True
+        finally:
+            conn.close()

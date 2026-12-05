@@ -1,4 +1,4 @@
-"""Isolated source-code execution through a self-hosted Piston sandbox.
+"""Isolated source-code execution through Judge0 CE or self-hosted Piston.
 
 There is deliberately no local interpreter fallback: application processes must
 never execute student-controlled source code with their own operating-system
@@ -6,6 +6,9 @@ privileges.
 """
 
 import re
+import time
+import base64
+import binascii
 import requests
 from config import Config
 
@@ -24,13 +27,18 @@ def execute_code(source_code: str, language_id: int = 71, stdin: str = "",
         raise ValueError("Code cannot be empty")
     if len(source_code.encode("utf-8")) > MAX_SOURCE_BYTES:
         raise ValueError("Code is too large (maximum 64 KiB)")
-    if isinstance(language_id, bool) or language_id not in SUPPORTED_LANGUAGES:
+    if type(language_id) is not int or language_id not in SUPPORTED_LANGUAGES:
         raise ValueError("Unsupported language")
     if not isinstance(stdin, str) or len(stdin.encode("utf-8")) > 10_000:
         raise ValueError("Program input is too large")
     if expected_output is not None and (not isinstance(expected_output, str) or len(expected_output.encode("utf-8")) > 10_000):
         raise ValueError("Expected output is too large")
 
+    if Config.JUDGE0_URL:
+        return _execute_judge0(source_code, language_id, stdin)
+
+    if not isinstance(Config.PISTON_URL, str) or not Config.PISTON_URL.strip():
+        raise ExecutionUnavailable("Isolated code runner is not configured")
     base_url = Config.PISTON_URL.rstrip("/")
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
     if Config.PISTON_AUTH_HEADER and Config.PISTON_AUTH_TOKEN:
@@ -126,6 +134,71 @@ def execute_code(source_code: str, language_id: int = 71, stdin: str = "",
     }
 
 
+def _execute_judge0(source_code, language_id, stdin):
+    """Use the CE API; never pass expected answers or application credentials to code."""
+    url = Config.JUDGE0_URL.rstrip("/")
+    headers = {"Accept": "application/json", "Content-Type": "application/json"}
+    if Config.JUDGE0_AUTH_TOKEN:
+        headers[Config.JUDGE0_AUTH_HEADER] = Config.JUDGE0_AUTH_TOKEN
+    if Config.JUDGE0_API_HOST:
+        headers["X-RapidAPI-Host"] = Config.JUDGE0_API_HOST
+    encode = lambda value: base64.b64encode(value.encode("utf-8")).decode("ascii")
+    payload = {
+        "source_code": encode(source_code), "language_id": language_id,
+        "stdin": encode(stdin), "enable_network": False,
+        "cpu_time_limit": 2, "wall_time_limit": 5, "memory_limit": 256000,
+        "max_processes_and_or_threads": 60, "max_file_size": 1024,
+    }
+    fields = "token,status,stdout,stderr,compile_output,message,time,memory"
+    def checked(response):
+        if response.status_code not in (200, 201):
+            raise ExecutionUnavailable(f"Judge0 execution service returned HTTP {response.status_code}")
+        result = response.json()
+        if not isinstance(result, dict):
+            raise ExecutionUnavailable("Judge0 returned an invalid response")
+        return result
+    try:
+        result = checked(requests.post(url + "/submissions",
+            params={"base64_encoded": "true", "wait": "false", "fields": fields},
+            json=payload, headers=headers, timeout=(3, 12)))
+        token = result.get("token")
+        if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9-]{1,128}", token):
+            raise ExecutionUnavailable("Judge0 did not return a valid submission token")
+        deadline = time.monotonic() + 18
+        while time.monotonic() < deadline:
+            result = checked(requests.get(url + "/submissions/" + token,
+                params={"base64_encoded": "true", "fields": fields},
+                headers=headers, timeout=(3, 8)))
+            status_id = (result.get("status") or {}).get("id")
+            if status_id not in (1, 2):
+                break
+            time.sleep(0.35)
+        else:
+            raise ExecutionUnavailable("Judge0 submission queue timed out")
+    except (requests.RequestException, ValueError, AttributeError) as exc:
+        raise ExecutionUnavailable("Judge0 code execution service is unavailable") from exc
+    if status_id in (13, 14) or not isinstance(status_id, int) or status_id not in range(3, 13):
+        raise ExecutionUnavailable("Judge0 could not execute the submission")
+    def decode(field):
+        try:
+            return base64.b64decode(result.get(field) or "", validate=True).decode("utf-8", errors="replace")
+        except (ValueError, TypeError, binascii.Error) as exc:
+            raise ExecutionUnavailable("Judge0 returned invalid encoded output") from exc
+    stdout = decode("stdout")
+    stderr = "\n".join(x for x in (decode("compile_output"), decode("stderr"), decode("message")) if x)
+    status = {3: "Accepted", 4: "Wrong Answer", 5: "Time Limit Exceeded",
+              6: "Compilation Error", 7: "Runtime Error", 8: "Output Limit Exceeded",
+              9: "Runtime Error", 10: "Runtime Error", 11: "Runtime Error", 12: "Runtime Error"}[status_id]
+    error_type, error_summary = _error_details(status, stderr)
+    return {
+        "stdout": stdout[:MAX_STDOUT_BYTES], "stderr": stderr[:MAX_STDERR_BYTES],
+        "status": status, "language": {50:"c",54:"c++",62:"java",63:"javascript",71:"python"}[language_id],
+        "time": str(result.get("time") or 0), "memory": str(result.get("memory") or 0),
+        "error_type": error_type, "error_summary": error_summary,
+        "truncated": len(stdout) > MAX_STDOUT_BYTES or len(stderr) > MAX_STDERR_BYTES,
+    }
+
+
 def execute_code_cases(source_code: str, language_id: int,
                        cases: list[tuple[str, str]]) -> list[dict]:
     """Run a bounded list of test cases through Piston's isolated workers."""
@@ -136,7 +209,7 @@ def execute_code_cases(source_code: str, language_id: int,
     results = []
     for stdin, expected_output in cases:
         result = execute_code(source_code, language_id, stdin, expected_output)
-        if result["status"] == "Accepted" and result["stdout"].strip() != expected_output.strip():
+        if result["status"] == "Accepted" and (result.get("truncated") or result["stdout"].strip() != expected_output.strip()):
             result["status"] = "Wrong Answer"
             result["error_type"], result["error_summary"] = _error_details("Wrong Answer")
         results.append(result)
@@ -195,11 +268,7 @@ _ERROR_SUMMARIES = {
 
 
 def _error_details(status: str, stderr: str = "") -> tuple[str | None, str | None]:
-    """Classify common diagnostics across Python, JS, C/C++, and Java.
-
-    The sandbox/compiler remains authoritative for execution. These labels are
-    explanatory hints derived from its status and diagnostic text.
-    """
+    """Classify common diagnostics across Python, JS, C/C++, and Java."""
     normalized = (status or "").lower()
     error_text = (stderr or "").lower()
     if normalized == "accepted":
@@ -232,5 +301,5 @@ def _error_details(status: str, stderr: str = "") -> tuple[str | None, str | Non
 
 
 def _error_type(status: str, stderr: str = "") -> str | None:
-    """Backwards-compatible alias used by existing callers."""
+    """Backward-compatible classifier used by existing callers."""
     return _error_details(status, stderr)[0]

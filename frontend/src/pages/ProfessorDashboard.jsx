@@ -1,23 +1,44 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/auth';
-import { createSession, generateQuestionDraft, getDashboard, startExam, closeExam } from '../services/api';
+import { createSession, generateQuestionDraft, getProfessorExams, startExam, closeExam, professorDraftPath, getExamDraft, updateExamDraft } from '../services/api';
+import { emptyQuestion, serializeQuestion, restoreQuestion } from '../services/examAuthoring';
+import { draftStatus, examStatus } from '../services/studioStatus';
+import useAccountDraft from '../hooks/useAccountDraft';
+import { AssessmentShell, MetricStrip, StudioStatus } from '../components/assessment/AssessmentUI';
+import ExamCommandCenter from '../components/assessment/ExamCommandCenter';
 import './ExamPortal.css';
+import './AssessmentDashboard.css';
 
-const emptyQuestion = () => ({ idea: '', difficulty: 'intermediate', title: '', statement: '', exampleInput: '', exampleOutput: '', testCases: [{ stdin: '', expectedOutput: '' }], starterCode: '', maxScore: 100 });
 
 export default function ProfessorDashboard() {
   const { user, logout } = useAuth();
   const [data, setData] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [loadingDraft, setLoadingDraft] = useState(false);
   const [creating, setCreating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [generatingQuestion, setGeneratingQuestion] = useState(null);
   const [error, setError] = useState('');
-  const [title, setTitle] = useState('');
-  const [questions, setQuestions] = useState([emptyQuestion()]);
-  const [selectedStudent, setSelectedStudent] = useState(null);
+  const draft = useAccountDraft(user?.id, professorDraftPath);
+  const title = editing?.title ?? draft.draft?.title ?? '';
+  const questions = editing?.questions ?? draft.draft?.questions ?? [emptyQuestion()];
+  function updateForm(next) {
+    if (editing) setEditing({ ...editing, ...next });
+    else draft.update(next);
+  }
+  const setTitle = (next) => updateForm({ title: next, questions });
+  const setQuestions = (update) => updateForm({ title, questions: update(questions) });
+  const [examId, setExamId] = useState('');
+  const [liveSummary, setLiveSummary] = useState(null);
+  const receiveSummary = useCallback((id, summary) => setLiveSummary({ id, ...summary }), []);
+  const [authorQuestion, setAuthorQuestion] = useState(0);
+  const [filter, setFilter] = useState('all');
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const [changing, setChanging] = useState(false);
+  const [copiedCode, setCopiedCode] = useState('');
 
   const refresh = useCallback(async () => {
-    try { setData(await getDashboard()); } catch (err) { setError(err.message); }
+    try { setData(await getProfessorExams()); } catch (err) { setError(err.message); }
   }, []);
   useEffect(() => { refresh(); }, [refresh]);
 
@@ -30,6 +51,17 @@ export default function ProfessorDashboard() {
       ...question,
       testCases: question.testCases.map((testCase, testIndex) => testIndex === caseIndex ? { ...testCase, [field]: value } : testCase),
     }));
+  }
+
+  function moveQuestion(from, to) {
+    if (to < 0 || to >= questions.length) return;
+    setQuestions((current) => {
+      const reordered = [...current];
+      const [item] = reordered.splice(from, 1);
+      reordered.splice(to, 0, item);
+      return reordered;
+    });
+    setAuthorQuestion(to);
   }
 
   async function generateQuestion(index) {
@@ -63,75 +95,103 @@ export default function ProfessorDashboard() {
     event.preventDefault();
     setSaving(true);
     setError('');
-    const examQuestions = questions.map((question) => ({
-      title: question.title,
-      statement: question.statement,
-      starter_code: question.starterCode,
-      examples: [{ input: question.exampleInput, output: question.exampleOutput }],
-      test_cases: [
-        ...(question.exampleInput || question.exampleOutput ? [{ stdin: question.exampleInput, expected_output: question.exampleOutput, hidden: false }] : []),
-        ...question.testCases.map((testCase) => ({ stdin: testCase.stdin, expected_output: testCase.expectedOutput, hidden: true })),
-      ],
-      max_score: Number(question.maxScore),
-    }));
+    const examQuestions = questions.map(serializeQuestion);
+    const invalid = examQuestions.findIndex((item) => item.test_cases.length < 1 || item.test_cases.length > 10);
+    if (invalid !== -1) {
+      setAuthorQuestion(invalid);
+      setError('Each question needs between 1 and 10 public or hidden test cases.');
+      setSaving(false);
+      return;
+    }
     try {
-      await createSession(title, examQuestions);
+      const created = await (editing ? updateExamDraft(editing.id, title, examQuestions) : createSession(title, examQuestions));
+      setExamId(created.session_id);
+      setFilter('all');
       setCreating(false);
-      setTitle('');
-      setQuestions([emptyQuestion()]);
+      if (editing) setEditing(null);
+      else draft.update(null);
       await refresh();
     } catch (err) {
       setError(err.message);
     } finally { setSaving(false); }
   }
 
-  async function publishExam(sessionId) {
+  async function editExam(id) {
     setError('');
-    try { await startExam(sessionId); await refresh(); }
-    catch (err) { setError(err.message); }
+    setLoadingDraft(true);
+    try {
+      const saved = await getExamDraft(id);
+      setEditing({ id, title: saved.title, questions: saved.questions.map(restoreQuestion) });
+      setAuthorQuestion(0);
+      setCreating(true);
+      window.requestAnimationFrame(() => document.getElementById('exam-authoring')?.scrollIntoView());
+    } catch (err) { setError(err.message); }
+    finally { setLoadingDraft(false); }
   }
 
-  async function endExam(sessionId) {
+  async function changeStatus(session) {
+    if (session.status === 'open' && !window.confirm('Close this exam? Students will no longer be able to submit.')) return;
     setError('');
-    try { await closeExam(sessionId); await refresh(); }
-    catch (err) { setError(err.message); }
-  }
-
-  function exportSession(session, result) {
-    const columns = ['Student', 'Rank', 'Score', 'Possible points', 'Questions solved', 'Questions total'];
-    const lines = [columns, ...(result?.leaderboard || []).map((student) => [student.user_name, student.rank, student.score, student.max_score, student.questions_solved, student.questions_total])];
-    const csv = lines.map((row) => row.map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n');
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    link.download = `${session.title.replace(/[^a-z0-9-_]+/gi, '-').toLowerCase()}-results.csv`;
-    link.click();
-    URL.revokeObjectURL(link.href);
+    setChanging(true);
+    try {
+      await (session.status === 'draft' ? startExam(session.id) : closeExam(session.id));
+      await refresh();
+    } catch (err) { setError(err.message); }
+    finally { setChanging(false); }
   }
 
   const sessions = data?.sessions || [];
-  const students = data?.total_students || 0;
+  const activeCount = sessions.filter((session) => session.status === 'open').length;
+  const filtered = sessions.filter((session) => filter === 'all' || session.status === filter);
+  const selected = filtered.find((session) => session.id === examId)
+    || filtered.find((session) => session.status === 'open') || filtered[0];
+
+  const sync = draftStatus(draft.status, Boolean(draft.draft));
+  const stage = examStatus(selected?.status);
+  const currentSummary = liveSummary?.id === selected?.id ? liveSummary : null;
+
   return (
-    <main className="portal-shell">
-      <header className="portal-header">
-        <div className="portal-brand">TeamFit <span>Professor Console</span></div>
-        <div className="portal-account"><span>{user?.name}</span><button onClick={logout}>Log out</button></div>
-      </header>
-      <section className="portal-welcome">
-        <div><p className="portal-eyebrow">PRACTICAL EXAMS</p><h1>Class performance</h1><p>Create coding exams, publish them to students, and review session results.</p></div>
-        <button className="portal-button portal-button--primary" onClick={() => setCreating((value) => !value)}>{creating ? 'Close form' : '＋ Create practical exam'}</button>
+    <AssessmentShell role="Professor" user={user} logout={logout}
+      links={[['overview', 'Overview'], ['exam-sessions', 'Exam sessions'], ['exam-analysis', 'Leaderboard'], ['exam-reports', 'Reports']]}>
+      <section className="assessment-header" id="overview">
+        <div><h1>Assessment overview</h1><p>Publish practical exams and track performance as students submit.</p></div>
+        <button className="portal-button portal-button--primary" aria-expanded={creating} onClick={() => {
+          if (creating && editing && !window.confirm('Close the editor and discard unsaved changes?')) return;
+          if (creating) setEditing(null);
+          setAuthorQuestion(0);
+          setCreating(!creating);
+        }}>{creating ? 'Close form' : draft.draft ? 'Resume saved draft' : '＋ Create exam'}</button>
       </section>
-      {error && <div className="portal-alert">{error}</div>}
+      {error && <div className="portal-alert" role="alert">{error}</div>}
+      <MetricStrip items={[
+        ['Active exams', data ? activeCount : '—', 'Accepting submissions'],
+        ['Students', data ? data.total_students : '—', 'Unique participants across your exams'],
+        ['Average score', currentSummary?.average == null ? '—' : currentSummary.average + '%', 'Across everyone who joined'],
+        ['Awaiting submission', currentSummary?.awaiting ?? '—', 'For the selected exam'],
+      ]} />
 
-      <section className="portal-metrics">
-        <article><span>Exam sessions</span><strong>{data?.total_sessions || 0}</strong></article>
-        <article><span>Students across sessions</span><strong>{students}</strong></article>
-        <article><span>Open exams</span><strong>{sessions.filter((session) => session.status === 'open').length}</strong></article>
-      </section>
-
-      {creating && <form className="portal-panel portal-form" onSubmit={saveExam}>
-        <div className="portal-panel-heading"><div><p className="portal-eyebrow">NEW EXAM</p><h2>Set the practical</h2></div></div>
+      {!creating && draft.draft && <section className="portal-panel assessment-resume" aria-label="Unfinished exam draft">
+        <div><h2>Continue writing your exam</h2><p>{title || 'Untitled exam'} · {questions.length} {questions.length === 1 ? 'question' : 'questions'}</p></div>
+        <button className="portal-button portal-button--primary" onClick={() => setCreating(true)}>Resume saved draft</button>
+      </section>}
+      {creating && !draft.ready && !editing && <p role="status">{draft.status === 'load-error' ? <button className="portal-button" onClick={draft.retry}>Retry loading draft</button> : 'Loading your saved draft…'}</p>}
+      {creating && (draft.ready || editing) && <form id="exam-authoring" className="portal-panel portal-form" noValidate onSubmit={(event) => {
+        const invalid = [...event.currentTarget.elements].find((field) => field.willValidate && !field.validity.valid);
+        if (invalid) {
+          event.preventDefault();
+          const panel = invalid.closest('[data-question-index]');
+          if (panel) setAuthorQuestion(Number(panel.dataset.questionIndex));
+          window.requestAnimationFrame(() => invalid.reportValidity());
+          return;
+        }
+        saveExam(event);
+      }}>
+        <div className="portal-panel-heading"><div><p className="portal-eyebrow">NEW EXAM</p><h2>{editing ? 'Edit unpublished exam' : 'Set the practical'}</h2></div><StudioStatus announce tone={editing ? 'neutral' : sync.tone}>{editing ? 'Editing unpublished exam' : sync.label}</StudioStatus>{!editing && draft.status === 'save-error' && <button className="portal-button" type="button" onClick={draft.retry}>Retry sync</button>}</div>
+        <fieldset disabled={generatingQuestion !== null || saving} className="assessment-authoring-fields">
         <label>Exam title<input required maxLength={120} placeholder="e.g. Data structures practical" value={title} onChange={(event) => setTitle(event.target.value)} /></label>
-        {questions.map((question, index) => <fieldset className="portal-question-form" key={index}>
+        <div className="assessment-authoring-layout">
+        <div className="assessment-question-editors">
+        {questions.map((question, index) => <fieldset className="portal-question-form" key={index} data-question-index={index} hidden={index !== Math.min(authorQuestion, questions.length - 1)}>
           <legend>Question {index + 1}</legend>
           <div className="portal-ai-question">
             <div><strong>Draft this question with AI</strong><span>Describe the concept; AI will prepare an editable problem, example, starter code, and hidden tests.</span></div>
@@ -143,43 +203,73 @@ export default function ProfessorDashboard() {
             <small>Review the generated statement and hidden tests before saving the exam.</small>
           </div>
           <label>Question title<input required maxLength={160} value={question.title} onChange={(event) => updateQuestion(index, 'title', event.target.value)} placeholder="e.g. Pair Sum" /></label>
+          <label>Concept assessed <small>Optional · used in student feedback and reports</small><input maxLength={80} value={question.concept} onChange={(event) => updateQuestion(index, 'concept', event.target.value)} placeholder="e.g. Hash maps" /></label>
           <label>Problem description<textarea required maxLength={20000} rows={5} value={question.statement} onChange={(event) => updateQuestion(index, 'statement', event.target.value)} placeholder="Describe the problem, input, output, and constraints." /></label>
           <div className="portal-form-columns">
-            <label>Example input<textarea rows={3} value={question.exampleInput} onChange={(event) => updateQuestion(index, 'exampleInput', event.target.value)} /></label>
-            <label>Example output<textarea rows={3} value={question.exampleOutput} onChange={(event) => updateQuestion(index, 'exampleOutput', event.target.value)} /></label>
+            <label>Example input<textarea maxLength={10000} rows={3} value={question.exampleInput} onChange={(event) => updateQuestion(index, 'exampleInput', event.target.value)} /></label>
+            <label>Example output<textarea maxLength={10000} rows={3} value={question.exampleOutput} onChange={(event) => updateQuestion(index, 'exampleOutput', event.target.value)} /></label>
           </div>
           <div className="portal-test-cases"><div className="portal-test-cases-heading"><strong>Hidden test cases</strong><span>Inputs and expected output stay private from students.</span></div>
             {question.testCases.map((testCase, caseIndex) => <div className="portal-form-columns portal-test-case" key={caseIndex}>
-              <label>Input {caseIndex + 1}<textarea required rows={3} value={testCase.stdin} onChange={(event) => updateTestCase(index, caseIndex, 'stdin', event.target.value)} /></label>
-              <label>Expected output<textarea required rows={3} value={testCase.expectedOutput} onChange={(event) => updateTestCase(index, caseIndex, 'expectedOutput', event.target.value)} /></label>
+              <label>Input {caseIndex + 1}<textarea maxLength={10000} rows={3} value={testCase.stdin} onChange={(event) => updateTestCase(index, caseIndex, 'stdin', event.target.value)} /></label>
+              <label>Expected output<textarea maxLength={10000} rows={3} value={testCase.expectedOutput} onChange={(event) => updateTestCase(index, caseIndex, 'expectedOutput', event.target.value)} /></label>
               {question.testCases.length > 1 && <button className="portal-button portal-remove-test" type="button" onClick={() => updateQuestion(index, 'testCases', question.testCases.filter((_, i) => i !== caseIndex))}>Remove test case</button>}
             </div>)}
-            <button className="portal-button" type="button" onClick={() => updateQuestion(index, 'testCases', [...question.testCases, { stdin: '', expectedOutput: '' }])}>＋ Add hidden test case</button>
+            <button className="portal-button" type="button" disabled={serializeQuestion(question).test_cases.length >= 10} onClick={() => updateQuestion(index, 'testCases', [...question.testCases, { stdin: '', expectedOutput: '' }])}>＋ Add hidden test case</button>
           </div>
-          <label>Starter code<textarea rows={4} value={question.starterCode} onChange={(event) => updateQuestion(index, 'starterCode', event.target.value)} placeholder="Optional starter code shown in the editor." /></label>
+          <label>Starter code<textarea maxLength={16384} rows={4} value={question.starterCode} onChange={(event) => updateQuestion(index, 'starterCode', event.target.value)} placeholder="Optional starter code shown in the editor." /></label>
           <label>Points<input type="number" min="1" max="1000" required value={question.maxScore} onChange={(event) => updateQuestion(index, 'maxScore', event.target.value)} /></label>
         </fieldset>)}
-        <div className="portal-form-actions"><button className="portal-button" type="button" onClick={() => setQuestions((current) => [...current, emptyQuestion()])}>Add question</button><button className="portal-button portal-button--primary" disabled={saving}>{saving ? 'Saving…' : 'Save exam as draft'}</button></div>
+        </div>
+        <aside className="assessment-authoring-index" aria-label="Question list"><h3>Question list</h3>
+          <p className="assessment-note">{questions.length} questions · {questions.reduce((sum, item) => sum + (Number(item.maxScore) || 0), 0)} points</p>
+          {questions.map((item, index) => <button type="button" key={index} className="portal-button" aria-pressed={Math.min(authorQuestion, questions.length - 1) === index} onClick={() => setAuthorQuestion(index)}>{index + 1}. {item.title || 'Untitled question'}</button>)}
+          {questions.length > 1 && <div className="assessment-authoring-reorder">
+            <button type="button" className="portal-button" disabled={authorQuestion === 0} onClick={() => moveQuestion(authorQuestion, authorQuestion - 1)}>Move up</button>
+            <button type="button" className="portal-button" disabled={authorQuestion >= questions.length - 1} onClick={() => moveQuestion(authorQuestion, authorQuestion + 1)}>Move down</button>
+          </div>}
+          {questions.length > 1 && <button className="portal-button" type="button" onClick={() => {
+            const index = Math.min(authorQuestion, questions.length - 1);
+            if (!window.confirm('Remove this question from the draft?')) return;
+            setQuestions((current) => current.filter((_, i) => i !== index));
+            setAuthorQuestion(Math.max(0, index - 1));
+          }}>Remove current question</button>}
+          <button className="portal-button" type="button" disabled={questions.length >= 20} onClick={() => { setAuthorQuestion(questions.length); setQuestions((current) => [...current, emptyQuestion()]); }}>Add question</button>
+          <button className="portal-button portal-button--primary" disabled={saving}>{saving ? 'Saving…' : editing ? 'Save draft changes' : 'Save exam as draft'}</button>
+        </aside></div>
+        </fieldset>
       </form>}
 
-      <section className="portal-panel">
-        <div className="portal-panel-heading"><div><p className="portal-eyebrow">YOUR EXAMS</p><h2>Sessions and results</h2></div><button className="portal-button" onClick={refresh}>Refresh</button></div>
-        <div className="portal-list">
-          {sessions.map((session) => {
-            const result = data.session_results?.find((item) => item.session_id === session.id);
-            return <article className="portal-session-card" key={session.id}>
-              <div className="portal-row"><div><span className={`portal-status portal-status--${session.status}`}>{session.status}</span><h3>{session.title}</h3><p>{session.member_count} students · Code <strong>{session.join_code}</strong></p></div>
-                <div className="portal-form-actions">{session.status === 'draft' && <button className="portal-button portal-button--primary" onClick={() => publishExam(session.id)}>Publish exam</button>}{session.status === 'open' && <button className="portal-button" onClick={() => endExam(session.id)}>Close exam</button>}{result && <button className="portal-button" onClick={() => exportSession(session, result)}>Export CSV</button>}</div>
-              </div>
-              {result?.leaderboard?.length > 0 && <div className="portal-leaderboard"><h4>Student results · select a student for skill gaps</h4>{result.leaderboard.map((student) => <button className="portal-breakdown portal-student-result" key={student.user_name} onClick={() => setSelectedStudent({ sessionId: session.id, studentName: student.user_name })}><span>#{student.rank} {student.user_name}</span><span>{student.score}/{student.max_score} · {student.questions_solved}/{student.questions_total} solved</span></button>)}</div>}
-              {selectedStudent?.sessionId === session.id && <div className="portal-insight"><strong>{selectedStudent.studentName}: evidence-based skill gap review</strong>{(result.question_results || []).filter((item) => item.student_name === selectedStudent.studentName).map((item) => <p key={item.question_id}><b>{item.question_title}</b> — {item.score}/{item.max_score} points, {item.passed_tests}/{item.total_tests} tests passed. {item.passed_tests < item.total_tests ? 'Review the failing edge cases and expected output handling.' : 'All available tests passed.'}</p>)}{!(result.question_results || []).some((item) => item.student_name === selectedStudent.studentName) && <p>No submissions recorded yet. There is not enough evidence to infer a skill gap.</p>}</div>}
-              {result?.question_results?.length > 0 && <div className="portal-insight"><strong>Class insight</strong><p>{result.leaderboard.length} students have joined; {result.question_results.length} question submissions have been graded. Question-level outcomes are based on test cases passed. Download CSV to review ranked marks.</p></div>}
-            </article>;
-          })}
-          {!sessions.length && <p className="portal-empty">No exams created yet. Add a question and its hidden test cases to get started.</p>}
+      <section className="portal-panel assessment-exam-picker" id="exam-sessions">
+        <div className="portal-panel-heading"><h2>Exam sessions</h2><button className="portal-button" onClick={() => { setRefreshVersion((count) => count + 1); refresh(); }}>Refresh</button></div>
+        <div className="assessment-picker-controls">
+          <label>Status<select value={filter} onChange={(event) => setFilter(event.target.value)}>
+            <option value="all">All exams</option><option value="open">Open</option><option value="draft">Draft</option><option value="closed">Closed</option>
+          </select></label>
+          <label>Exam<select disabled={!filtered.length} value={selected?.id || ''} onChange={(event) => setExamId(event.target.value)}>
+            {!filtered.length && <option value="">No exams available</option>}
+            {filtered.map((session) => <option key={session.id} value={session.id}>{session.title} · {session.status}</option>)}
+          </select></label>
         </div>
+        {selected ? <div className="assessment-exam-actions">
+          <StudioStatus tone={stage.tone}>{stage.label}</StudioStatus>
+          <span>Join code <strong className="assessment-code">{selected.join_code}</strong></span>
+          <button className="portal-button" onClick={async () => {
+            try { await navigator.clipboard.writeText(selected.join_code); setCopiedCode(selected.join_code); }
+            catch { setError('Could not copy the join code. You can select and copy it above.'); }
+          }}>{copiedCode === selected.join_code ? 'Copied' : 'Copy join code'}</button>
+          {selected.status === 'open' && <button className="portal-button" onClick={async () => {
+            const url = new URL('/join/' + encodeURIComponent(selected.join_code), window.location.origin);
+            try { await navigator.clipboard.writeText(url.href); setCopiedCode(url.href); }
+            catch { setError('Could not copy the link. Share the join code instead.'); }
+          }}>{copiedCode.endsWith('/join/' + selected.join_code) ? 'Link copied' : 'Copy join link'}</button>}
+          {selected.status === 'draft' && <button className="portal-button" disabled={loadingDraft || changing || creating} onClick={() => editExam(selected.id)}>{loadingDraft ? 'Opening…' : 'Edit draft'}</button>}
+          {selected.status !== 'closed' && <button className={`portal-button ${selected.status === 'draft' ? 'portal-button--primary' : ''}`} disabled={changing || loadingDraft || Boolean(editing)} onClick={() => changeStatus(selected)}>
+            {changing ? 'Updating…' : selected.status === 'draft' ? 'Publish exam' : 'Close exam'}
+          </button>}
+        </div> : <p className="portal-empty">{data ? (sessions.length ? 'No exams match this status.' : 'Create an exam to start collecting results.') : error ? 'Exam sessions could not be loaded.' : 'Loading exam sessions…'}</p>}
       </section>
-      <section className="portal-panel portal-note"><h2>Grading and reports</h2><p>Marks are calculated from hidden test case outcomes, with each question weighted by its professor-assigned points. Student skill gap notes use recorded question results. CSV reports can be downloaded now; sending email reports needs a configured mail delivery service.</p></section>
-    </main>
+      {selected && <ExamCommandCenter key={selected.id} exam={selected} onSummary={receiveSummary} refreshVersion={refreshVersion} />}
+    </AssessmentShell>
   );
 }

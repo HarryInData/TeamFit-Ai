@@ -10,11 +10,9 @@ import { auth } from '../config/firebase';
  * ═══════════════════════════════════════════
  */
 
-// VITE_API_URL should be the backend root (e.g. https://teamfit-ai.onrender.com)
-// In dev, falls back to /api which is handled by Vite proxy.
-const API_BASE = import.meta.env.VITE_API_URL
-  ? import.meta.env.VITE_API_URL.replace(/\/+$/, '')  // strip trailing slash
-  : '/api';
+// Vercel proxies /api to Render; Vite proxies /api in development.
+// Keep requests same-origin on deployed sites to avoid preview-domain CORS failures.
+const API_BASE = import.meta.env.PROD ? '/api' : (import.meta.env.VITE_API_URL?.replace(/\/+$/, '') || '/api');
 
 function getToken() {
   return localStorage.getItem('teamfit_token') || '';
@@ -33,6 +31,7 @@ function authHeaders(extra = {}) {
  */
 async function apiFetch(url, options = {}) {
   const headers = options.headers || {};
+  const originalToken = getToken();
   const hasBearerToken = Boolean(headers.Authorization || headers.authorization || getToken());
   let res;
   try {
@@ -42,7 +41,8 @@ async function apiFetch(url, options = {}) {
   }
 
   if (res.status === 401 && hasBearerToken && !url.includes('/auth/')) {
-    const refreshedToken = await refreshBackendToken();
+    if (originalToken !== getToken()) throw new Error('Your sign-in changed. Please try again.');
+    const refreshedToken = await refreshBackendToken(originalToken);
     if (refreshedToken) {
       try {
         res = await fetch(url, {
@@ -53,7 +53,7 @@ async function apiFetch(url, options = {}) {
         throw new Error('Server unavailable. Please check your connection.');
       }
     } else {
-      clearExpiredSession();
+      if (originalToken === getToken()) clearExpiredSession();
       throw new Error('Your sign-in expired. Please sign in with Google again.');
     }
   }
@@ -87,10 +87,10 @@ async function waitForFirebaseUser() {
   });
 }
 
-async function refreshBackendToken() {
+async function refreshBackendToken(originalToken) {
   try {
     const firebaseUser = await waitForFirebaseUser();
-    if (!firebaseUser) return null;
+    if (!firebaseUser || originalToken !== getToken()) return null;
     const savedUser = JSON.parse(localStorage.getItem('teamfit_user') || 'null');
     if (!savedUser || !['student', 'professor'].includes(savedUser.role)) return null;
 
@@ -102,7 +102,8 @@ async function refreshBackendToken() {
     });
     if (!response.ok) return null;
     const data = await response.json();
-    if (!data?.token || !data?.user || data.user.role !== savedUser.role) return null;
+    if (!data?.token || data.user?.id !== savedUser.id || data.user.role !== savedUser.role
+        || originalToken !== getToken()) return null;
     localStorage.setItem('teamfit_user', JSON.stringify(data.user));
     localStorage.setItem('teamfit_token', data.token);
     return data.token;
@@ -287,4 +288,47 @@ export async function runExamQuestion(sessionId, questionId, code, languageId = 
 
 export async function getHealth() {
   return apiFetch(`${API_BASE}/health`);
+}
+
+export function getProfessorExams() {
+  return apiFetch(`${API_BASE}/dashboard/exams`, { headers: authHeaders(), cache: 'no-store' });
+}
+
+export function getExamAnalysis(id, signal) {
+  return apiFetch(`${API_BASE}/dashboard/exams/${encodeURIComponent(id)}`, {
+    headers: authHeaders(), cache: 'no-store', signal,
+  });
+}
+
+export function getStudentWorkspace(id, signal) {
+  return apiFetch(`${API_BASE}/session/${encodeURIComponent(id)}/workspace`, {
+    headers: authHeaders(), cache: 'no-store', signal,
+  });
+}
+
+export const professorDraftPath = '/account/exam-draft';
+export const studentDraftPath = (sessionId, questionId, languageId) =>
+  '/session/' + encodeURIComponent(sessionId) + '/question/' + encodeURIComponent(questionId) + '/draft/' + languageId;
+
+export function getAccountDraft(path, signal) {
+  return apiFetch(API_BASE + path, { headers: authHeaders(), cache: 'no-store', signal });
+}
+
+export function saveAccountDraft(path, draft) {
+  return apiFetch(API_BASE + path, {
+    method: 'PUT', headers: authHeaders(), body: JSON.stringify({ draft }), cache: 'no-store',
+  });
+}
+
+
+export function getExamDraft(id) {
+  return apiFetch(API_BASE + '/session/' + encodeURIComponent(id) + '/draft', {
+    headers: authHeaders(), cache: 'no-store',
+  });
+}
+
+export function updateExamDraft(id, title, questions) {
+  return apiFetch(API_BASE + '/session/' + encodeURIComponent(id) + '/draft', {
+    method: 'PUT', headers: authHeaders(), body: JSON.stringify({ title, questions }),
+  });
 }

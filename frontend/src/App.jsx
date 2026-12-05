@@ -1,10 +1,10 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { useAuth } from "./context/auth";
 import HeroSection from "./pages/HeroSection";
 import LoginPage from "./pages/LoginPage";
-import SessionLobby from "./pages/SessionLobby";
+
 import Workspace from "./pages/Workspace";
 import LandingPage from "./pages/LandingPage";
 import StudentDashboard from "./pages/StudentDashboard";
@@ -29,11 +29,24 @@ function ProtectedRoute({ children, allowedRole, requireSession = false }) {
   return children;
 }
 
+function JoinExamRoute() {
+  const { code } = useParams();
+  const { user } = useAuth();
+  const query = new URLSearchParams({ join: code });
+  if (!user) {
+    query.set("role", "student");
+    return <Navigate to={"/login?" + query} replace />;
+  }
+  return <Navigate to={user.role === "student" ? "/session?" + query : "/dashboard"} replace />;
+}
+
 function AppRoutes() {
   const { user, loading } = useAuth();
   const location = useLocation();
 
   if (loading) return null;
+  const joinCode = new URLSearchParams(location.search).get("join");
+  const studentHome = joinCode ? "/session?" + new URLSearchParams({ join: joinCode }) : "/session";
 
   return (
     <>
@@ -58,7 +71,7 @@ function AppRoutes() {
         element={
           user ? (
             <Navigate
-              to={user.role === "professor" ? "/dashboard" : "/session"}
+              to={user.role === "professor" ? "/dashboard" : studentHome}
               replace
             />
           ) : (
@@ -77,15 +90,7 @@ function AppRoutes() {
       />
       <Route
         path="/join/:code"
-        element={
-          user ? (
-            <ProtectedRoute allowedRole="student">
-              <SessionLobby />
-            </ProtectedRoute>
-          ) : (
-            <Navigate to="/login" replace />
-          )
-        }
+        element={<JoinExamRoute />}
       />
       <Route
         path="/workspace"

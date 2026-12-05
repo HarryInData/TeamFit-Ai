@@ -4,14 +4,15 @@ POST /api/auth/login   → returns JWT token
 POST /api/auth/register → creates user + returns JWT
 """
 
+import json
 import re
 import uuid
 import jwt
 import requests
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, g
 from werkzeug.security import check_password_hash, generate_password_hash
-from models.database import get_user_by_email, get_user_by_name, create_user, update_user_password
-from middleware.auth import create_token
+from models.database import get_user_by_email, get_user_by_name, create_user, create_or_get_user, update_user_password
+from middleware.auth import create_token, roles_required
 from config import Config
 
 auth_bp = Blueprint("auth", __name__)
@@ -203,7 +204,12 @@ def google_auth():
         # Google sign-in verifies the email with Firebase. Allow first-time
         # professor sign-in to provision the requested role; the role still
         # comes from this explicit auth flow, never from an untrusted token claim.
-        user = create_user(str(uuid.uuid4()), name, email, "!firebase", role)
+        user = create_or_get_user(str(uuid.uuid4()), name, email, "!firebase", role)
+
+    # Another first-time Google request may have created the account between
+    # the lookup above and our atomic insert. Preserve the selected role check.
+    if user["role"] != role:
+        return jsonify({"error": f"Account is not registered as {role}"}), 403
 
     token = create_token(user)
 
@@ -217,3 +223,30 @@ def google_auth():
             "avatar": user.get("avatar", ""),
         },
     })
+
+
+@auth_bp.route("/account/exam-draft", methods=["GET", "PUT"])
+@roles_required("professor")
+def professor_exam_draft():
+    from models.database import get_account_draft, save_account_draft
+
+    user_id = g.current_user["id"]
+    key = "professor:exam-editor"
+    if request.method == "GET":
+        return jsonify({"draft": get_account_draft(user_id, key)}), 200, {"Cache-Control": "no-store"}
+
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or "draft" not in payload:
+        return jsonify({"error": "Draft is required"}), 400
+    draft = payload["draft"]
+    if draft is not None and (
+        not isinstance(draft, dict) or not isinstance(draft.get("title"), str)
+        or len(draft["title"]) > 120 or not isinstance(draft.get("questions"), list)
+        or not 1 <= len(draft["questions"]) <= 20
+        or not all(isinstance(q, dict) and isinstance(q.get("testCases"), list)
+                   and all(isinstance(case, dict) for case in q["testCases"]) for q in draft["questions"])
+        or len(json.dumps(draft, ensure_ascii=False).encode()) > 110 * 1024
+    ):
+        return jsonify({"error": "Draft is invalid or too large"}), 400
+    save_account_draft(user_id, key, draft)
+    return jsonify({"saved": True}), 200, {"Cache-Control": "no-store"}

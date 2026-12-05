@@ -32,8 +32,14 @@ class Config:
     FIREBASE_PROJECT_ID = os.environ.get("FIREBASE_PROJECT_ID", "")
     FIREBASE_WEB_API_KEY = os.environ.get("FIREBASE_WEB_API_KEY", "")
 
+    # Judge0 CE (explicit opt-in; credentials remain on the server)
+    JUDGE0_URL = os.environ.get("JUDGE0_URL", "").strip()
+    JUDGE0_AUTH_HEADER = os.environ.get("JUDGE0_AUTH_HEADER", "X-Auth-Token")
+    JUDGE0_AUTH_TOKEN = os.environ.get("JUDGE0_AUTH_TOKEN", "")
+    JUDGE0_API_HOST = os.environ.get("JUDGE0_API_HOST", "")
+
     # ── Isolated code execution (self-hosted Piston) ──
-    PISTON_URL = os.environ.get("PISTON_URL", "http://127.0.0.1:2000")
+    PISTON_URL = os.environ.get("PISTON_URL", "")
     PISTON_AUTH_HEADER = os.environ.get("PISTON_AUTH_HEADER", "")
     PISTON_AUTH_TOKEN = os.environ.get("PISTON_AUTH_TOKEN", "")
 
@@ -60,9 +66,12 @@ class Config:
                 raise RuntimeError("Production CORS_ORIGINS must use HTTPS")
             if cls.FLASK_DEBUG:
                 raise RuntimeError("FLASK_DEBUG must be false in production")
-            if not cls.PISTON_URL.startswith("https://"):
-                raise RuntimeError("PISTON_URL must use HTTPS in production")
-            if not cls.PISTON_AUTH_HEADER or len(cls.PISTON_AUTH_TOKEN) < 32:
-                raise RuntimeError("Configure a strong PISTON_AUTH_TOKEN and PISTON_AUTH_HEADER in production")
+            if cls.JUDGE0_URL and not cls.JUDGE0_URL.startswith("https://"):
+                raise RuntimeError("Judge0 must use HTTPS in production")
+            if cls.PISTON_URL and not cls.JUDGE0_URL:
+                if not cls.PISTON_URL.startswith("https://"):
+                    raise RuntimeError("PISTON_URL must use HTTPS in production")
+                if not cls.PISTON_AUTH_HEADER or len(cls.PISTON_AUTH_TOKEN) < 32:
+                    raise RuntimeError("Configure a strong PISTON_AUTH_TOKEN and PISTON_AUTH_HEADER in production")
             if not cls.FIREBASE_PROJECT_ID or not cls.FIREBASE_WEB_API_KEY:
                 raise RuntimeError("FIREBASE_PROJECT_ID and FIREBASE_WEB_API_KEY must be configured in production")

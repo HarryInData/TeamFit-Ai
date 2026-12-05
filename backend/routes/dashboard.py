@@ -6,9 +6,10 @@ from flask import Blueprint, jsonify, g
 from datetime import datetime, timezone
 from models.database import (get_all_students, auto_idle_stale_students, get_all_sessions,
                              get_session_members, get_student_exam_progress, list_open_exams,
-                             get_exam_question_breakdown)
+                             get_exam_question_breakdown, get_session)
 from services.ai_summary import generate_ai_summary, generate_alerts
 from middleware.auth import roles_required
+from services.assessment import exam_analysis
 
 dashboard_bp = Blueprint("dashboard", __name__)
 
@@ -98,12 +99,33 @@ def get_dashboard():
     })
 
 
+@dashboard_bp.route("/dashboard/exams", methods=["GET"])
+@roles_required("professor")
+def professor_exams():
+    sessions = get_all_sessions(g.current_user["name"])
+    students = {name for session in sessions for name in session["members"]}
+    return jsonify({
+        "sessions": [{key: session[key] for key in ("id", "title", "status", "join_code", "member_count", "created_at")}
+                     for session in sessions],
+        "total_students": len(students),
+    }), 200, {"Cache-Control": "no-store"}
+
+
+@dashboard_bp.route("/dashboard/exams/<session_id>", methods=["GET"])
+@roles_required("professor")
+def professor_exam_analysis(session_id):
+    session = get_session(session_id)
+    if not session or session["created_by"] != g.current_user["name"]:
+        return jsonify({"error": "Exam not found"}), 404
+    return jsonify(exam_analysis(session)), 200, {"Cache-Control": "no-store"}
+
+
 @dashboard_bp.route("/student/dashboard", methods=["GET"])
 @roles_required("student")
 def student_dashboard():
     progress = get_student_exam_progress(g.current_user.get("name", ""))
     progress["open_exams"] = list_open_exams()
-    return jsonify(progress)
+    return jsonify(progress), 200, {"Cache-Control": "no-store"}
 
 
 @dashboard_bp.route("/dashboard/report", methods=["GET"])
