@@ -813,6 +813,15 @@ def close_session(session_id: str, professor_name: str) -> bool:
     return changed
 
 
+def _decode_exam_questions(rows, include_tests):
+    for row in rows:
+        row["examples"] = json.loads(row.pop("examples_json") or "[]")
+        test_cases = row.pop("test_cases_json", None)
+        if include_tests:
+            row["test_cases"] = json.loads(test_cases or "[]")
+    return rows
+
+
 def list_exam_questions(session_id: str, include_tests: bool = False) -> list:
     conn = get_db()
     rows = _fetchall(conn,
@@ -820,13 +829,7 @@ def list_exam_questions(session_id: str, include_tests: bool = False) -> list:
         (session_id,),
     )
     conn.close()
-    for row in rows:
-        row["examples"] = json.loads(row.pop("examples_json") or "[]")
-        if include_tests:
-            row["test_cases"] = json.loads(row.pop("test_cases_json") or "[]")
-        else:
-            row.pop("test_cases_json", None)
-    return rows
+    return _decode_exam_questions(rows, include_tests)
 
 
 def list_open_exams() -> list:
