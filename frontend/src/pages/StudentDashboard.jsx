@@ -38,12 +38,21 @@ export default function StudentDashboard() {
       const joined = await joinSession(codeOrId);
       if (inviteCode) setSearchParams({}, { replace: true });
       setSession(joined.session_id, joined.join_code);
-      navigate(questionId ? '/workspace?' + new URLSearchParams({ question: questionId }) : '/workspace');
+      navigate(workspaceLocation(questionId));
     } catch (err) {
       setError(err.message);
     } finally {
       setLoadingExam('');
     }
+  }
+
+  function workspaceLocation(questionId) {
+    return questionId ? '/workspace?' + new URLSearchParams({ question: questionId }) : '/workspace';
+  }
+
+  function reviewClosedExam(exam, questionId) {
+    setSession(exam.id, '');
+    navigate(workspaceLocation(questionId));
   }
 
   const exams = data?.exams || [];
@@ -104,7 +113,7 @@ export default function StudentDashboard() {
       <div className="portal-panel-heading"><h2>What to review</h2></div>
       {reviewQueue.length ? <ul className="assessment-review-queue">{reviewQueue.slice(0, 3).map((row) => <li key={row.question_id}>
         <strong>{row.concept || row.question_title}</strong><span>{row.question_title} · {row.passed_tests}/{row.total_tests} tests passed</span>
-        {selected?.status === 'open' && <button type="button" className="portal-button" disabled={Boolean(loadingExam)} onClick={() => enterExam(row.session_id, row.question_id)}>Open question</button>}
+        {selected && <button type="button" className="portal-button" disabled={Boolean(loadingExam)} onClick={() => selected.status === 'open' ? enterExam(row.session_id, row.question_id) : reviewClosedExam(selected, row.question_id)}>{selected.status === 'open' ? 'Open question' : 'Review question'}</button>}
       </li>)}</ul> : <p className="assessment-note">Your graded results will show which questions may need more practice.</p>}
       <a className="portal-button assessment-table-more assessment-link-button" href="#marks-report">Review marks</a>
     </section>
@@ -142,6 +151,7 @@ export default function StudentDashboard() {
           {exams.map((exam) => <option key={exam.id} value={exam.id}>{exam.title}</option>)}
         </select></label>
       </div>
+      {selected?.status === 'closed' && <button className="portal-button assessment-table-more" onClick={() => reviewClosedExam(selected)}>Open read-only workspace</button>}
       {selected && <p className="assessment-report-summary">
         {selected.status === 'open' ? 'In progress' : 'Closed'} · {selectedResults.length ? `${selected.earned_score} / ${selected.possible_score} points` : 'No graded submissions'}
       </p>}
