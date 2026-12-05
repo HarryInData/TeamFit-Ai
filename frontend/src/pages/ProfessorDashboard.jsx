@@ -34,6 +34,7 @@ export default function ProfessorDashboard() {
   const receiveSummary = useCallback((id, summary) => setLiveSummary({ id, ...summary }), []);
   const [authorQuestion, setAuthorQuestion] = useState(0);
   const [filter, setFilter] = useState('all');
+  const [query, setQuery] = useState('');
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [changing, setChanging] = useState(false);
   const [copiedCode, setCopiedCode] = useState('');
@@ -108,6 +109,7 @@ export default function ProfessorDashboard() {
       const created = await (editing ? updateExamDraft(editing.id, title, examQuestions) : createSession(title, examQuestions));
       setExamId(created.session_id);
       setFilter('all');
+      setQuery('');
       setCreating(false);
       if (editing) setEditing(null);
       else draft.update(null);
@@ -136,6 +138,7 @@ export default function ProfessorDashboard() {
     try {
       const copy = await duplicateExam(id);
       setFilter('draft');
+      setQuery('');
       setExamId(copy.session_id);
       await refresh();
     } catch (err) { setError(err.message); }
@@ -155,7 +158,8 @@ export default function ProfessorDashboard() {
 
   const sessions = data?.sessions || [];
   const activeCount = sessions.filter((session) => session.status === 'open').length;
-  const filtered = sessions.filter((session) => filter === 'all' || session.status === filter);
+  const filtered = sessions.filter((session) => (filter === 'all' || session.status === filter)
+    && session.title.toLowerCase().includes(query.trim().toLowerCase()));
   const selected = filtered.find((session) => session.id === examId)
     || filtered.find((session) => session.status === 'open') || filtered[0];
 
@@ -255,6 +259,7 @@ export default function ProfessorDashboard() {
 
       <section className="portal-panel assessment-exam-picker" id="exam-sessions">
         <div className="portal-panel-heading"><h2>Exam sessions</h2><button className="portal-button" onClick={() => { setRefreshVersion((count) => count + 1); refresh(); }}>Refresh</button></div>
+        {sessions.length > 1 && <label className="assessment-filter">Find an exam<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by title" /></label>}
         <div className="assessment-picker-controls">
           <label>Status<select value={filter} onChange={(event) => setFilter(event.target.value)}>
             <option value="all">All exams</option><option value="open">Open</option><option value="draft">Draft</option><option value="closed">Closed</option>
@@ -281,7 +286,7 @@ export default function ProfessorDashboard() {
           {selected.status !== 'closed' && <button className={`portal-button ${selected.status === 'draft' ? 'portal-button--primary' : ''}`} disabled={changing || loadingDraft || Boolean(editing)} onClick={() => changeStatus(selected)}>
             {changing ? 'Updating…' : selected.status === 'draft' ? 'Publish exam' : 'Close exam'}
           </button>}
-        </div> : <p className="portal-empty">{data ? (sessions.length ? 'No exams match this status.' : 'Create an exam to start collecting results.') : error ? 'Exam sessions could not be loaded.' : 'Loading exam sessions…'}</p>}
+        </div> : <p className="portal-empty">{data ? (sessions.length ? 'No exams match these filters.' : 'Create an exam to start collecting results.') : error ? 'Exam sessions could not be loaded.' : 'Loading exam sessions…'}</p>}
       </section>
       {selected && <ExamCommandCenter key={selected.id} exam={selected} onSummary={receiveSummary} refreshVersion={refreshVersion} />}
     </AssessmentShell>
