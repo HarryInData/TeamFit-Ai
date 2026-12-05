@@ -20,6 +20,7 @@ export default function ProfessorDashboard() {
   const [saving, setSaving] = useState(false);
   const [generatingQuestion, setGeneratingQuestion] = useState(null);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const draft = useAccountDraft(user?.id, professorDraftPath);
   const title = editing?.title ?? draft.draft?.title ?? '';
   const questions = editing?.questions ?? draft.draft?.questions ?? [emptyQuestion()];
@@ -111,6 +112,7 @@ export default function ProfessorDashboard() {
       setFilter('all');
       setQuery('');
       setCreating(false);
+      setNotice(editing ? 'Draft changes saved.' : 'Exam saved as a draft.');
       if (editing) setEditing(null);
       else draft.update(null);
       await refresh();
@@ -137,6 +139,7 @@ export default function ProfessorDashboard() {
     setCopying(true);
     try {
       const copy = await duplicateExam(id);
+      setNotice('Exam duplicated as a new draft.');
       setFilter('draft');
       setQuery('');
       setExamId(copy.session_id);
@@ -151,6 +154,7 @@ export default function ProfessorDashboard() {
     setChanging(true);
     try {
       await (session.status === 'draft' ? startExam(session.id) : closeExam(session.id));
+      setNotice(session.status === 'draft' ? 'Exam published. Students can now join.' : 'Exam closed. Final results are available.');
       await refresh();
     } catch (err) { setError(err.message); }
     finally { setChanging(false); }
@@ -179,6 +183,7 @@ export default function ProfessorDashboard() {
           setCreating(!creating);
         }}>{creating ? 'Close form' : draft.draft ? 'Resume saved draft' : '＋ Create exam'}</button>
       </section>
+      {notice && !error && <div className="assessment-notice" role="status">{notice}<button className="portal-button" onClick={() => setNotice('')}>Dismiss</button></div>}
       {error && <div className="portal-alert" role="alert">{error}</div>}
       <MetricStrip items={[
         ['Active exams', data ? activeCount : '—', 'Accepting submissions'],
