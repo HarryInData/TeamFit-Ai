@@ -10,7 +10,7 @@ export default function AssessmentReport({ snapshot, studentName, onStudentChang
   const report = makeReport(snapshot, studentName);
 
   const visibleMarks = report.marks.filter((row) => (marksFilter === 'all' || (row.at(-1) === 'No submission') === (marksFilter === 'pending'))
-    && row.slice(0, 2).some((field) => String(field).toLowerCase().includes(marksSearch.trim().toLowerCase())));
+    && (studentName ? row.slice(0, 2) : [row[1]]).some((field) => String(field).toLowerCase().includes(marksSearch.trim().toLowerCase())));
 
   async function download(format) {
     setDownloading(format);
