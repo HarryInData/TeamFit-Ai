@@ -687,6 +687,15 @@ def join_session(user_name: str, session_id: str = None, join_code: str = None) 
             conn.close()
             return None
 
+        if session["access_mode"] == "invite" and not join_code:
+            membership = _fetchone(conn,
+                f"SELECT 1 FROM session_members WHERE session_id = {_ph()} AND user_name = {_ph()} AND role != 'professor'",
+                (session["id"], user_name),
+            )
+            if not membership:
+                conn.close()
+                return None
+
         # Add member (skip if already joined)
         if _use_postgres:
             _execute(conn,
