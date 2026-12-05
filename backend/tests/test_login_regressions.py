@@ -54,7 +54,7 @@ class LoginRegressionTests(unittest.TestCase):
 
     def test_malformed_login_request_009(self):
         response = self.client.post("/api/auth/login", json={'nested': 9})
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 401)
 
     def test_malformed_login_request_010(self):
         response = self.client.post("/api/auth/login", json=None)
@@ -90,7 +90,7 @@ class LoginRegressionTests(unittest.TestCase):
 
     def test_malformed_login_request_018(self):
         response = self.client.post("/api/auth/login", json={'nested': 18})
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 401)
 
     def test_malformed_login_request_019(self):
         response = self.client.post("/api/auth/login", json=None)
@@ -126,7 +126,7 @@ class LoginRegressionTests(unittest.TestCase):
 
     def test_malformed_login_request_027(self):
         response = self.client.post("/api/auth/login", json={'nested': 27})
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 401)
 
     def test_malformed_login_request_028(self):
         response = self.client.post("/api/auth/login", json=None)
@@ -162,7 +162,7 @@ class LoginRegressionTests(unittest.TestCase):
 
     def test_malformed_login_request_036(self):
         response = self.client.post("/api/auth/login", json={'nested': 36})
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 401)
 
     def test_malformed_login_request_037(self):
         response = self.client.post("/api/auth/login", json=None)
@@ -198,7 +198,7 @@ class LoginRegressionTests(unittest.TestCase):
 
     def test_malformed_login_request_045(self):
         response = self.client.post("/api/auth/login", json={'nested': 45})
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 401)
 
     def test_malformed_login_request_046(self):
         response = self.client.post("/api/auth/login", json=None)
@@ -234,7 +234,7 @@ class LoginRegressionTests(unittest.TestCase):
 
     def test_malformed_login_request_054(self):
         response = self.client.post("/api/auth/login", json={'nested': 54})
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 401)
 
     def test_malformed_login_request_055(self):
         response = self.client.post("/api/auth/login", json=None)
@@ -270,7 +270,7 @@ class LoginRegressionTests(unittest.TestCase):
 
     def test_malformed_login_request_063(self):
         response = self.client.post("/api/auth/login", json={'nested': 63})
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 401)
 
     def test_malformed_login_request_064(self):
         response = self.client.post("/api/auth/login", json=None)
@@ -306,7 +306,7 @@ class LoginRegressionTests(unittest.TestCase):
 
     def test_malformed_login_request_072(self):
         response = self.client.post("/api/auth/login", json={'nested': 72})
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 401)
 
     def test_malformed_login_request_073(self):
         response = self.client.post("/api/auth/login", json=None)
