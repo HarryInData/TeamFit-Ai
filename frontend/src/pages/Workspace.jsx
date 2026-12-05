@@ -142,6 +142,9 @@ function ExamWorkspace({ sessionId }) {
     try {
       const result = await runExamQuestion(sessionId, active.id, code, language.id, submit);
       setResults((all) => ({ ...all, [resultKey]: result }));
+      if (!submit && result.test_results?.some((test) => test.stderr || (test.error_type && !test.passed))) {
+        setConsoleTab('errors');
+      }
       if (submit) {
         setSideTab('history');
         await reload.current?.();
