@@ -111,7 +111,7 @@ export default function ProfessorDashboard() {
       return;
     }
     try {
-      const created = await (editing ? updateExamDraft(editing.id, title, examQuestions) : createSession(title, examQuestions));
+      const created = await (editing ? updateExamDraft(editing.id, title, examQuestions, editing.version) : createSession(title, examQuestions));
       setExamId(created.session_id);
       setFilter('all');
       setQuery('');
@@ -130,7 +130,7 @@ export default function ProfessorDashboard() {
     setLoadingDraft(true);
     try {
       const saved = await getExamDraft(id);
-      setEditing({ id, title: saved.title, questions: saved.questions.map(restoreQuestion) });
+      setEditing({ id, title: saved.title, version: saved.version, questions: saved.questions.map(restoreQuestion) });
       setAuthorQuestion(0);
       setCreating(true);
       window.requestAnimationFrame(() => document.getElementById('exam-authoring')?.scrollIntoView());

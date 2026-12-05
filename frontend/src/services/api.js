@@ -330,9 +330,9 @@ export function getExamDraft(id) {
   });
 }
 
-export function updateExamDraft(id, title, questions) {
+export function updateExamDraft(id, title, questions, version) {
   return apiFetch(API_BASE + '/session/' + encodeURIComponent(id) + '/draft', {
-    method: 'PUT', headers: authHeaders(), body: JSON.stringify({ title, questions }),
+    method: 'PUT', headers: authHeaders(), body: JSON.stringify({ title, questions, version }),
   });
 }
 
