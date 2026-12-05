@@ -607,6 +607,19 @@ def _generate_join_code():
     return code
 
 
+def _insert_exam_questions(conn, session_id, questions):
+    for position, question in enumerate(questions or []):
+        _execute(conn,
+            f"""INSERT INTO exam_questions
+               (id, session_id, title, statement, examples_json, starter_code,
+                test_cases_json, max_score, position, concept)
+               VALUES ({_ph(10)})""",
+            (str(uuid.uuid4()), session_id, question["title"], question["statement"],
+             json.dumps(question["examples"]), question["starter_code"],
+             json.dumps(question["test_cases"]), question["max_score"], position, question.get("concept", "")),
+        )
+
+
 def create_session(created_by: str, title: str = "Coding Session", questions: list = None) -> dict:
     """Create a professor-owned draft exam and its questions."""
     session_id = str(uuid.uuid4())
@@ -627,16 +640,7 @@ def create_session(created_by: str, title: str = "Coding Session", questions: li
             f"INSERT INTO session_members (session_id, user_name, role) VALUES ({_ph(3)})",
             (session_id, created_by, "professor"),
         )
-        for position, question in enumerate(questions or []):
-            _execute(conn,
-                f"""INSERT INTO exam_questions
-                   (id, session_id, title, statement, examples_json, starter_code,
-                    test_cases_json, max_score, position, concept)
-                   VALUES ({_ph(10)})""",
-                (str(uuid.uuid4()), session_id, question["title"], question["statement"],
-                 json.dumps(question["examples"]), question["starter_code"],
-                 json.dumps(question["test_cases"]), question["max_score"], position, question.get("concept", "")),
-            )
+        _insert_exam_questions(conn, session_id, questions)
         conn.commit()
         conn.close()
 
