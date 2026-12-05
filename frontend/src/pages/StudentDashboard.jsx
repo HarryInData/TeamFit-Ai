@@ -165,7 +165,7 @@ export default function StudentDashboard() {
         {selected.questions_total > 0 && ` · ${selectedResults.length} of ${selected.questions_total} questions submitted`}
       </p>}
       {focus && reviewExam?.id === selected?.id && <div className="assessment-review"><h3>What to review</h3>
-        <p><strong>{focus.concept || focus.question_title}</strong> · {focus.passed_tests}/{focus.total_tests} tests passed for {focus.question_title}. Review the problem and rerun its examples.</p>
+        <p><strong>{focus.concept || focus.question_title}</strong> · {focus.passed_tests}/{focus.total_tests} tests passed for {focus.question_title}. {selected?.status === 'open' ? 'Review the problem and rerun its examples.' : 'Reopen the question to review the problem and examples.'}</p>
       </div>}
       {selectedResults.length > 0 && <label className="assessment-filter">Question results<select value={resultFilter} onChange={(event) => setResultFilter(event.target.value)}>
         <option value="all">All graded questions</option><option value="review">Needs practice</option><option value="solved">All tests passed</option>
