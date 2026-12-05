@@ -665,8 +665,9 @@ def create_session(created_by: str, title: str = "Coding Session", questions: li
 
 def join_session(user_name: str, session_id: str = None, join_code: str = None) -> dict:
     """Join a session by session_id or join_code."""
-    with _db_lock:
-        conn = get_db()
+    with _db_lock, closing(get_db()) as conn:
+        if not _use_postgres:
+            conn.execute("BEGIN IMMEDIATE")
 
         if join_code:
             session = _fetchone(conn,
@@ -677,20 +678,16 @@ def join_session(user_name: str, session_id: str = None, join_code: str = None) 
                 f"SELECT * FROM sessions WHERE id = {_ph()}", (session_id,)
             )
         else:
-            conn.close()
             return None
 
         if not session:
-            conn.close()
             return None
         if session.get("status") != "open":
-            conn.close()
             return None
         if _use_postgres:
             session = _fetchone(conn, f"SELECT * FROM sessions WHERE id = {_ph()} AND status = 'open' FOR UPDATE",
                                 (session["id"],))
             if not session:
-                conn.close()
                 return None
 
         if session["access_mode"] == "invite" and not join_code:
@@ -699,7 +696,6 @@ def join_session(user_name: str, session_id: str = None, join_code: str = None) 
                 (session["id"], user_name),
             )
             if not membership:
-                conn.close()
                 return None
 
         # Add member (skip if already joined)
@@ -723,7 +719,6 @@ def join_session(user_name: str, session_id: str = None, join_code: str = None) 
             )
 
         conn.commit()
-        conn.close()
 
     return session
 
