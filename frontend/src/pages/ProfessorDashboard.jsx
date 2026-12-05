@@ -212,6 +212,11 @@ export default function ProfessorDashboard() {
             try { await navigator.clipboard.writeText(selected.join_code); setCopiedCode(selected.join_code); }
             catch { setError('Could not copy the join code. You can select and copy it above.'); }
           }}>{copiedCode === selected.join_code ? 'Copied' : 'Copy join code'}</button>
+          {selected.status === 'open' && <button className="portal-button" onClick={async () => {
+            const url = new URL('/join/' + encodeURIComponent(selected.join_code), window.location.origin);
+            try { await navigator.clipboard.writeText(url.href); setCopiedCode(url.href); }
+            catch { setError('Could not copy the link. Share the join code instead.'); }
+          }}>{copiedCode.endsWith('/join/' + selected.join_code) ? 'Link copied' : 'Copy join link'}</button>}
           {selected.status !== 'closed' && <button className={`portal-button ${selected.status === 'draft' ? 'portal-button--primary' : ''}`} disabled={changing} onClick={() => changeStatus(selected)}>
             {changing ? 'Updating…' : selected.status === 'draft' ? 'Publish exam' : 'Close exam'}
           </button>}
