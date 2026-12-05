@@ -28,10 +28,10 @@ export default function StudentDashboard() {
 
   async function enterExam(codeOrId, questionId) {
     setLoadingExam(codeOrId);
-    if (inviteCode) setSearchParams({}, { replace: true });
     setError('');
     try {
       const joined = await joinSession(codeOrId);
+      if (inviteCode) setSearchParams({}, { replace: true });
       setSession(joined.session_id, joined.join_code);
       navigate(questionId ? '/workspace?' + new URLSearchParams({ question: questionId }) : '/workspace');
     } catch (err) {
