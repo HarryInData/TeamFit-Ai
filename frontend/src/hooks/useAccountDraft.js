@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getAccountDraft, saveAccountDraft } from '../services/api';
 
 const writes = new Map();
@@ -14,13 +14,14 @@ export default function useAccountDraft(userId, path, canSave = true) {
   const [dirty, setDirty] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [retry, setRetry] = useState(0);
+  const unsynced = useRef(null);
 
   useEffect(() => {
     if (!key) return;
     const controller = new AbortController();
     async function restore() {
       try {
-        const pending = readPending(key);
+        const pending = unsynced.current?.key === key ? unsynced.current.pending : readPending(key);
         const payload = pending || await getAccountDraft(path, controller.signal);
         if (controller.signal.aborted) return;
         setEntry({ key, draft: payload.draft });
@@ -41,6 +42,7 @@ export default function useAccountDraft(userId, path, canSave = true) {
     const next = previous.catch(() => {}).then(async () => {
       if (!token || localStorage.getItem('teamfit_token') !== token) throw new Error('Sign-in changed');
       await saveAccountDraft(path, pending.draft);
+      if (unsynced.current?.pending.revision === pending.revision) unsynced.current = null;
       try { if (readPending(key)?.revision === pending.revision) localStorage.removeItem(key); } catch { /* Account copy is already saved. */ }
     });
     writes.set(key, next);
@@ -73,6 +75,7 @@ export default function useAccountDraft(userId, path, canSave = true) {
   function update(draft) {
     const pending = { draft, revision: `${Date.now()}:${++draftRevision}` };
     try { localStorage.setItem(key, JSON.stringify(pending)); } catch { /* still try account storage */ }
+    unsynced.current = { key, pending };
     setEntry({ key, draft });
     setDirty({ key, pending });
     setFeedback(null);
