@@ -139,11 +139,23 @@ export default function ProfessorDashboard() {
         <button className="portal-button portal-button--primary" onClick={() => setCreating(true)}>Resume saved draft</button>
       </section>}
       {creating && !draft.ready && <p role="status">{draft.status === 'load-error' ? <button className="portal-button" onClick={draft.retry}>Retry loading draft</button> : 'Loading your saved draft…'}</p>}
-      {creating && draft.ready && <form id="exam-authoring" className="portal-panel portal-form" onSubmit={saveExam}>
+      {creating && draft.ready && <form id="exam-authoring" className="portal-panel portal-form" noValidate onSubmit={(event) => {
+        const invalid = [...event.currentTarget.elements].find((field) => field.willValidate && !field.validity.valid);
+        if (invalid) {
+          event.preventDefault();
+          const panel = invalid.closest('[data-question-index]');
+          if (panel) setAuthorQuestion(Number(panel.dataset.questionIndex));
+          window.requestAnimationFrame(() => invalid.reportValidity());
+          return;
+        }
+        saveExam(event);
+      }}>
         <div className="portal-panel-heading"><div><p className="portal-eyebrow">NEW EXAM</p><h2>Set the practical</h2></div><span className="assessment-live" role="status">{draft.status === 'save-error' ? 'Draft sync failed' : draft.status === 'saving' ? 'Syncing draft…' : draft.draft ? 'Draft saved to account' : 'Draft autosave is on'}</span>{draft.status === 'save-error' && <button className="portal-button" type="button" onClick={draft.retry}>Retry sync</button>}</div>
         <fieldset disabled={generatingQuestion !== null || saving} className="assessment-authoring-fields">
         <label>Exam title<input required maxLength={120} placeholder="e.g. Data structures practical" value={title} onChange={(event) => setTitle(event.target.value)} /></label>
-        {questions.map((question, index) => <fieldset className="portal-question-form" key={index}>
+        <div className="assessment-authoring-layout">
+        <div className="assessment-question-editors">
+        {questions.map((question, index) => <fieldset className="portal-question-form" key={index} data-question-index={index} hidden={index !== Math.min(authorQuestion, questions.length - 1)}>
           <legend>Question {index + 1}</legend>
           <div className="portal-ai-question">
             <div><strong>Draft this question with AI</strong><span>Describe the concept; AI will prepare an editable problem, example, starter code, and hidden tests.</span></div>
@@ -172,7 +184,13 @@ export default function ProfessorDashboard() {
           <label>Starter code<textarea rows={4} value={question.starterCode} onChange={(event) => updateQuestion(index, 'starterCode', event.target.value)} placeholder="Optional starter code shown in the editor." /></label>
           <label>Points<input type="number" min="1" max="1000" required value={question.maxScore} onChange={(event) => updateQuestion(index, 'maxScore', event.target.value)} /></label>
         </fieldset>)}
-        <div className="portal-form-actions"><button className="portal-button" type="button" disabled={questions.length >= 20} onClick={() => setQuestions((current) => [...current, emptyQuestion()])}>Add question</button><button className="portal-button portal-button--primary" disabled={saving}>{saving ? 'Saving…' : 'Save exam as draft'}</button></div>
+        </div>
+        <aside className="assessment-authoring-index" aria-label="Question list"><h3>Question list</h3>
+          <p className="assessment-note">{questions.length} questions · {questions.reduce((sum, item) => sum + (Number(item.maxScore) || 0), 0)} points</p>
+          {questions.map((item, index) => <button type="button" key={index} className="portal-button" aria-pressed={Math.min(authorQuestion, questions.length - 1) === index} onClick={() => setAuthorQuestion(index)}>{index + 1}. {item.title || 'Untitled question'}</button>)}
+          <button className="portal-button" type="button" disabled={questions.length >= 20} onClick={() => { setAuthorQuestion(questions.length); setQuestions((current) => [...current, emptyQuestion()]); }}>Add question</button>
+          <button className="portal-button portal-button--primary" disabled={saving}>{saving ? 'Saving…' : 'Save exam as draft'}</button>
+        </aside></div>
         </fieldset>
       </form>}
 
