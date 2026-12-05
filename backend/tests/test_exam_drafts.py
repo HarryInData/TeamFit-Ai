@@ -131,3 +131,18 @@ class ExamDraftTests(unittest.TestCase):
                 result = self.client.put(self.base + "/draft", headers=self.owner_headers,
                                          json={**self.payload, "version": version})
                 self.assertEqual(result.status_code, 400)
+
+    def test_closed_workspace_keeps_account_draft_and_rejects_new_writes(self):
+        student, headers = self.account("student")
+        database.start_session(self.exam["session_id"], self.owner["name"])
+        database.join_session(student["name"], session_id=self.exam["session_id"])
+        question_id = database.list_exam_questions(self.exam["session_id"])[0]["id"]
+        path = self.base + f"/question/{question_id}/draft/71"
+        self.assertEqual(self.client.put(path, headers=headers, json={"draft": "print(5)"}).status_code, 200)
+        database.close_session(self.exam["session_id"], self.owner["name"])
+        self.assertEqual(self.client.get(path, headers=headers).json["draft"], "print(5)")
+        self.assertEqual(self.client.put(path, headers=headers, json={"draft": "new"}).status_code, 409)
+        response = self.client.get(self.base + "/workspace", headers=headers)
+        self.assertEqual(response.json["status"], "closed")
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+        self.assertNotIn("test_cases", response.json["questions"][0])
