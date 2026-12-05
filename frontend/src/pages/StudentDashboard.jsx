@@ -148,7 +148,7 @@ export default function StudentDashboard() {
       </div>
     </section>
 
-    <section className="portal-panel" id="marks-report">
+    <section className="portal-panel" id="marks-report" aria-busy={refreshing}>
       <div className="portal-panel-heading"><h2>Marks and test results</h2></div>
       <div className="assessment-picker-controls">
         <label>Exam<select value={selected?.id || ''} disabled={!exams.length} onChange={(event) => setSearchParams((current) => {
@@ -162,6 +162,7 @@ export default function StudentDashboard() {
       {selected?.status === 'closed' && <button className="portal-button assessment-table-more" onClick={() => reviewClosedExam(selected)}>Open read-only workspace</button>}
       {selected && <p className="assessment-report-summary">
         {selected.status === 'open' ? 'In progress' : 'Closed'} · {selectedResults.length ? `${selected.earned_score} / ${selected.possible_score} points` : 'No graded submissions'}
+        {selected.questions_total > 0 && ` · ${selectedResults.length} of ${selected.questions_total} questions submitted`}
       </p>}
       {focus && reviewExam?.id === selected?.id && <div className="assessment-review"><h3>What to review</h3>
         <p><strong>{focus.concept || focus.question_title}</strong> · {focus.passed_tests}/{focus.total_tests} tests passed for {focus.question_title}. Review the problem and rerun its examples.</p>
