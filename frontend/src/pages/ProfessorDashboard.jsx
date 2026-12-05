@@ -79,10 +79,10 @@ export default function ProfessorDashboard() {
       setError('Add a short idea for the question you want AI to create.');
       return;
     }
+    if ((question.title || question.statement) && !window.confirm('Replace this question and its tests with a new AI draft?')) return;
     setGeneratingQuestion(index);
     setError('');
     try {
-      if ((question.title || question.statement) && !window.confirm('Replace this question and its tests with a new AI draft?')) return;
       const { question: draft } = await generateQuestionDraft(question.idea.trim(), question.difficulty || 'intermediate');
       setQuestions((current) => current.map((item, i) => i === index ? {
         ...item,
@@ -189,7 +189,7 @@ export default function ProfessorDashboard() {
       links={[['overview', 'Overview'], ['exam-sessions', 'Exam sessions'], ['exam-analysis', 'Leaderboard'], ['exam-reports', 'Reports']]}>
       <section className="assessment-header" id="overview">
         <div><h1>Assessment overview</h1><p>Publish practical exams and track performance as students submit.</p></div>
-        <button className="portal-button portal-button--primary" aria-expanded={creating} onClick={() => {
+        <button className="portal-button portal-button--primary" disabled={saving || generatingQuestion !== null || loadingDraft} aria-expanded={creating} onClick={() => {
           if (creating && editing && !window.confirm('Close the editor and discard unsaved changes?')) return;
           if (creating) setEditing(null);
           setAuthorQuestion(0);
