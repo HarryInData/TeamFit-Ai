@@ -19,20 +19,23 @@ export default function AssessmentReport({ snapshot, studentName, onStudentChang
   }
 
   return <div className="assessment-report">
+    <header className="assessment-report-heading">
+      <div><h3>{report.title}</h3><p>{report.subject}</p></div>
+      <span className="assessment-live">{report.status}</span>
+    </header>
+    <div className="assessment-report-toolbar">
     <div className="assessment-picker-controls">
       <label>Report scope<select value={studentName} onChange={(event) => onStudentChange(event.target.value)}>
         <option value="">Whole class</option>
         {snapshot.leaderboard.map((row) => <option key={row.user_name} value={row.user_name}>{row.user_name}</option>)}
       </select></label>
     </div>
-    <section className="assessment-report-header">
-      <div><h3>{report.title}</h3><p>{report.subject} · {report.status}</p></div>
       <div className="assessment-downloads" aria-label="Download report">
         {['PDF', 'DOCX', 'XLSX'].map((format) => <button key={format} type="button" className="portal-button" disabled={Boolean(downloading)} onClick={() => download(format)}>
           {downloading === format ? 'Preparing…' : 'Download ' + format}
         </button>)}
       </div>
-    </section>
+    </div>
     {error && <p className="portal-alert" role="alert">{error}</p>}
     <p className="assessment-report-summary">{report.summary.join(' · ')}</p>
     <h3>Performance by question</h3>

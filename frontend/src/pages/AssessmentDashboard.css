@@ -179,3 +179,8 @@
 .assessment-link-button { display: inline-flex; align-items: center; text-decoration: none; }
 
 .assessment-filter { display: grid; gap: 6px; margin: 4px 0 12px; max-width: 360px; font-size: 13px; font-weight: 650; }
+
+.assessment-report-heading,.assessment-report-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 15px; }
+.assessment-report-heading h3 { margin: 0; font-size: clamp(21px, 3vw, 32px); letter-spacing: -.025em; }
+.assessment-report-heading p { margin: 5px 0 0; color: var(--portal-muted); }
+.assessment-report-toolbar { padding: 14px; border: 1px solid var(--portal-line); border-radius: 10px; }
