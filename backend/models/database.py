@@ -917,13 +917,14 @@ def get_exam_leaderboard(session_id: str, *, connection=None) -> list:
                LEFT JOIN exam_questions q ON q.session_id = sm.session_id
                LEFT JOIN (
                    SELECT session_id, question_id, student_name, MAX(score) AS score
-                   FROM exam_submissions GROUP BY session_id, question_id, student_name
+                   FROM exam_submissions WHERE session_id = {_ph()}
+                   GROUP BY session_id, question_id, student_name
                ) best ON best.session_id = sm.session_id AND best.question_id = q.id
                     AND best.student_name = sm.user_name
                WHERE sm.session_id = {_ph()} AND sm.role != 'professor'
                GROUP BY sm.user_name
                ORDER BY score DESC, sm.user_name ASC""",
-            (session_id,),
+            (session_id, session_id),
         )
     for index, row in enumerate(rows, start=1):
         row["rank"] = index
