@@ -214,8 +214,8 @@
 .assessment-question-preview {
   min-width: 0;
   padding: 12px 14px;
-  background: var(--portal-bg);
-  border: 1px solid var(--portal-border);
+  background: var(--assessment-tint);
+  border: 1px solid var(--portal-line);
   border-radius: 12px;
 }
 .assessment-question-preview summary { cursor: pointer; font-weight: 650; }
@@ -226,6 +226,6 @@
   margin-block: 4px 8px;
   padding: 8px;
   overflow: auto;
-  background: var(--portal-surface);
+  background: var(--assessment-card);
   border-radius: 6px;
 }
