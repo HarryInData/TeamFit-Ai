@@ -305,6 +305,7 @@ export default function ProfessorDashboard() {
         </div>
         {selected ? <div className="assessment-exam-actions">
           <StudioStatus tone={stage.tone}>{stage.label}</StudioStatus>
+          <StudioStatus tone="neutral">{selected.access_mode === 'invite' ? 'Invite only' : 'Listed'}</StudioStatus>
           <span>Join code <strong className="assessment-code">{selected.join_code}</strong></span>
           <button className="portal-button" onClick={async () => {
             try { await navigator.clipboard.writeText(selected.join_code); setCopiedCode(selected.join_code); }
