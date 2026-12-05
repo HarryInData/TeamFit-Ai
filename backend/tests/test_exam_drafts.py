@@ -1,0 +1,55 @@
+"""Regression coverage for unpublished exam editing and copying."""
+import sys
+import tempfile
+import unittest
+import uuid
+from copy import deepcopy
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from app import create_app
+from middleware.auth import create_token
+from models import database
+
+
+class ExamDraftTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temporary = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.temporary.cleanup)
+        cls.addClassCleanup(setattr, database, "_SQLITE_PATH", database._SQLITE_PATH)
+        database._SQLITE_PATH = str(Path(cls.temporary.name) / "drafts.sqlite")
+        cls.app = create_app()
+        cls.app.config["TESTING"] = True
+
+    def setUp(self):
+        self.client = self.app.test_client()
+        self.owner, self.owner_headers = self.account("professor")
+        self.question = {
+            "title": "Pair Sum", "statement": "Print the sum of the input.",
+            "examples": [{"input": "2 3", "output": "5"}],
+            "test_cases": [
+                {"stdin": "2 3", "expected_output": "5", "hidden": False},
+                {"stdin": "-2 3", "expected_output": "1", "hidden": True},
+            ],
+            "max_score": 25, "concept": "Arithmetic", "starter_code": "# Solution",
+        }
+        self.exam = self.client.post("/api/session/create", headers=self.owner_headers,
+                                     json={"title": "Original exam", "questions": [self.question]}).json
+        self.base = f"/api/session/{self.exam['session_id']}"
+        self.payload = {"title": "Updated exam", "questions": [self.question], "version": 0}
+
+    @staticmethod
+    def account(role):
+        identity = str(uuid.uuid4())
+        user = {"id": identity, "name": identity, "email": identity + "@example.test", "role": role}
+        return user, {"Authorization": "Bearer " + create_token(user)}
+
+    def test_owner_reads_draft_metadata_and_test_visibility(self):
+        response = self.client.get(self.base + "/draft", headers=self.owner_headers)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+        self.assertEqual(response.json["version"], 0)
+        self.assertEqual(response.json["questions"][0]["test_cases"], self.question["test_cases"])
