@@ -16,6 +16,7 @@ export default function ProfessorDashboard() {
   const [editing, setEditing] = useState(null);
   const [copying, setCopying] = useState(false);
   const [loadingDraft, setLoadingDraft] = useState(false);
+  const [editConflict, setEditConflict] = useState(false);
   const [creating, setCreating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [generatingQuestion, setGeneratingQuestion] = useState(null);
@@ -121,6 +122,7 @@ export default function ProfessorDashboard() {
       else draft.update(null);
       await refresh();
     } catch (err) {
+      setEditConflict(err.code === 'draft_changed' || err.code === 'exam_locked');
       setError(err.message);
     } finally { setSaving(false); }
   }
@@ -130,6 +132,7 @@ export default function ProfessorDashboard() {
     setLoadingDraft(true);
     try {
       const saved = await getExamDraft(id);
+      setEditConflict(false);
       setEditing({ id, title: saved.title, version: saved.version, questions: saved.questions.map(restoreQuestion) });
       setAuthorQuestion(0);
       setCreating(true);
@@ -261,7 +264,10 @@ export default function ProfessorDashboard() {
             setAuthorQuestion(Math.max(0, index - 1));
           }}>Remove current question</button>}
           <button className="portal-button" type="button" disabled={questions.length >= 20} onClick={() => { setAuthorQuestion(questions.length); setQuestions((current) => [...current, emptyQuestion()]); }}>Add question</button>
-          <button className="portal-button portal-button--primary" disabled={saving}>{saving ? 'Saving…' : editing ? 'Save draft changes' : 'Save exam as draft'}</button>
+          {editing && editConflict && <button className="portal-button" type="button" disabled={loadingDraft} onClick={() => {
+            if (window.confirm('Replace these unsaved changes with the latest draft?')) editExam(editing.id);
+          }}>{loadingDraft ? 'Loading…' : 'Load latest draft'}</button>}
+          <button className="portal-button portal-button--primary" disabled={saving || (Boolean(editing) && editConflict)}>{saving ? 'Saving…' : editing ? 'Save draft changes' : 'Save exam as draft'}</button>
         </aside></div>
         </fieldset>
       </form>}
