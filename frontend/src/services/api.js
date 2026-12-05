@@ -286,3 +286,19 @@ export async function runExamQuestion(sessionId, questionId, code, languageId = 
 export async function getHealth() {
   return apiFetch(`${API_BASE}/health`);
 }
+
+export function getProfessorExams() {
+  return apiFetch(`${API_BASE}/dashboard/exams`, { headers: authHeaders(), cache: 'no-store' });
+}
+
+export function getExamAnalysis(id, signal) {
+  return apiFetch(`${API_BASE}/dashboard/exams/${encodeURIComponent(id)}`, {
+    headers: authHeaders(), cache: 'no-store', signal,
+  });
+}
+
+export function getStudentWorkspace(id, signal) {
+  return apiFetch(`${API_BASE}/session/${encodeURIComponent(id)}/workspace`, {
+    headers: authHeaders(), cache: 'no-store', signal,
+  });
+}

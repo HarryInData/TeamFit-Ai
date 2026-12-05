@@ -7,7 +7,8 @@ from models.database import (
     create_session, join_session, get_session_members,
     get_session_by_code, get_all_sessions, get_session, list_exam_questions,
     list_open_exams, start_session, close_session, auto_idle_stale_students,
-    get_exam_question, store_exam_submission, get_exam_leaderboard
+    get_exam_question, store_exam_submission, get_exam_leaderboard,
+    get_recent_exam_submissions, get_exam_question_breakdown
 )
 from services.judge0 import execute_code_cases, ExecutionUnavailable, SUPPORTED_LANGUAGES, MAX_SOURCE_BYTES
 from services.ai_summary import generate_ai_summary
@@ -45,6 +46,9 @@ def create():
         examples = question.get("examples", [])
         test_cases = question.get("test_cases")
         max_score = question.get("max_score", 100)
+        concept = question.get("concept", "")
+        if not isinstance(concept, str) or len(concept) > 80:
+            return jsonify({"error": f"Question {position + 1} concept must be at most 80 characters"}), 400
         if not isinstance(q_title, str) or not q_title.strip() or len(q_title) > 160:
             return jsonify({"error": f"Question {position + 1} needs a title (maximum 160 characters)"}), 400
         if not isinstance(statement, str) or not statement.strip() or len(statement) > 20000:
@@ -76,7 +80,7 @@ def create():
         clean_questions.append({
             "title": q_title.strip(), "statement": statement.strip(),
             "starter_code": starter_code, "examples": clean_examples,
-            "test_cases": normalized_tests, "max_score": max_score,
+            "test_cases": normalized_tests, "max_score": max_score, "concept": concept.strip(),
         })
 
     session = create_session(created_by=user_name, title=title, questions=clean_questions)
@@ -246,6 +250,27 @@ def leaderboard(session_id):
     if not any(member["user_name"] == g.current_user.get("name") for member in get_session_members(session_id)):
         return jsonify({"error": "Join the exam to view the leaderboard"}), 403
     return jsonify({"session_id": session_id, "leaderboard": get_exam_leaderboard(session_id)})
+
+
+@session_bp.route("/session/<session_id>/workspace", methods=["GET"])
+@roles_required("student")
+def student_workspace(session_id):
+    session = get_session(session_id)
+    if not session:
+        return jsonify({"error": "Exam not found"}), 404
+    student = g.current_user["name"]
+    if not any(member["user_name"] == student for member in get_session_members(session_id)):
+        return jsonify({"error": "Join the exam before opening the workspace"}), 403
+    return jsonify({
+        "title": session["title"],
+        "status": session["status"],
+        "questions": list_exam_questions(session_id),
+        "leaderboard": get_exam_leaderboard(session_id),
+        "question_scores": {
+            row["question_id"]: row["score"] for row in get_exam_question_breakdown(session_id, student)
+        },
+        "submissions": get_recent_exam_submissions(session_id, student),
+    }), 200, {"Cache-Control": "no-store"}
 
 
 @session_bp.route("/session/<session_id>/question/<question_id>/run", methods=["POST"])

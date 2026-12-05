@@ -1,0 +1,85 @@
+import { useEffect, useState } from 'react';
+import { getExamAnalysis } from '../../services/api';
+import { MetricStrip, ScoreChart } from './AssessmentUI';
+
+import AssessmentReport from './AssessmentReport';
+import { percent, questionChart } from '../../services/assessmentReport';
+const tabs = [['standings', 'Leaderboard'], ['overview', 'Overview analysis'], ['reports', 'Reports']];
+
+export default function ExamCommandCenter({ exam }) {
+  const [snapshot, setSnapshot] = useState(null);
+  const [updated, setUpdated] = useState(null);
+  const [problem, setProblem] = useState('');
+  const [tab, setTab] = useState(exam.status === 'open' ? 'standings' : 'overview');
+  const [search, setSearch] = useState('');
+  const [studentName, setStudentName] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let timer;
+    async function requestSnapshot() {
+      try {
+        const data = await getExamAnalysis(exam.id, controller.signal);
+        if (controller.signal.aborted) return;
+        setSnapshot(data);
+        setUpdated(new Date());
+        setProblem('');
+      } catch (error) {
+        if (!controller.signal.aborted) setProblem(error.message);
+      } finally {
+        if (exam.status === 'open' && !controller.signal.aborted) {
+          timer = window.setTimeout(tick, 5000);
+        }
+      }
+    }
+    function tick() {
+      if (document.hidden) timer = window.setTimeout(tick, 5000);
+      else requestSnapshot();
+    }
+    requestSnapshot();
+    return () => { controller.abort(); window.clearTimeout(timer); };
+  }, [exam.id, exam.status]);
+
+  const board = snapshot?.leaderboard ?? [];
+  const results = snapshot?.question_results ?? [];
+  const participants = new Set(results.map((result) => result.student_name));
+  const questionRows = questionChart(snapshot?.questions ?? [], results, board.length);
+  const visible = board.filter((student) => student.user_name.toLowerCase().includes(search.trim().toLowerCase()));
+
+  return <section className="portal-panel assessment-analysis" id="exam-analysis">
+    <div className="portal-panel-heading">
+      <div><p className="portal-eyebrow">EXAM RESULTS</p><h2>{exam.title}</h2></div>
+      <div className="assessment-live" data-live={exam.status === 'open' && !problem && Boolean(updated)}>
+        {exam.status === 'open' ? (problem ? 'Refresh interrupted' : updated ? 'Live · every 5s' : 'Connecting…') : exam.status === 'draft' ? 'Draft' : 'Final results'}
+      </div>
+    </div>
+    <div className="assessment-tabs" aria-label="Exam results views">
+      {tabs.map(([id, label]) => <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}
+    </div>
+    {problem && <div className="portal-alert" role="alert">{problem}</div>}
+    {!snapshot && !problem && <p className="portal-empty" role="status">Loading exam results…</p>}
+    {snapshot && (tab === 'reports' ? <AssessmentReport snapshot={snapshot} studentName={studentName} onStudentChange={setStudentName} /> : tab === 'standings' ? <>
+      <div className="assessment-table-tools">
+        <label>Find a student<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name" /></label>
+        <span>{board.length} joined · {participants.size} submitted</span>
+      </div>
+      <div className="assessment-table-wrap"><table className="assessment-table">
+        <thead><tr><th>Rank</th><th>Student</th><th>Points</th><th>Solved</th><th>Status</th><th>Report</th></tr></thead>
+        <tbody>{visible.map((row) => <tr key={row.user_name}>
+          <td>#{row.rank}</td><th scope="row">{row.user_name}</th><td>{row.score} / {row.max_score}</td>
+          <td>{row.questions_solved} / {row.questions_total}</td><td>{participants.has(row.user_name) ? 'Submitted' : 'Awaiting submission'}</td>
+          <td><button className="portal-button" aria-label={`View report for ${row.user_name}`} onClick={() => { setStudentName(row.user_name); setTab('reports'); }}>View report</button></td>
+        </tr>)}</tbody>
+      </table></div>
+      {!visible.length && <p className="portal-empty">{board.length ? 'No students match this search.' : 'Students will appear here as they join.'}</p>}
+    </> : <>
+      <MetricStrip items={[
+        ['Participation', board.length ? `${participants.size} / ${board.length}` : '—', 'Students with graded submissions'],
+        ['Average score', participants.size ? percent(board.reduce((sum, row) => sum + row.score, 0), board.reduce((sum, row) => sum + row.max_score, 0)) + '%' : '—', 'Across everyone who joined'],
+        ['Graded attempts', results.reduce((sum, result) => sum + result.attempts, 0), 'Recorded submissions'],
+      ]} />
+      <h3>Performance by question</h3>
+      <ScoreChart rows={questionRows} />
+    </>)}
+  </section>;
+}

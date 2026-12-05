@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/auth';
-import { createSession, generateQuestionDraft, getDashboard, startExam, closeExam } from '../services/api';
+import { createSession, generateQuestionDraft, getProfessorExams, startExam, closeExam } from '../services/api';
+import { AssessmentShell, MetricStrip } from '../components/assessment/AssessmentUI';
+import ExamCommandCenter from '../components/assessment/ExamCommandCenter';
 import './ExamPortal.css';
+import './AssessmentDashboard.css';
 
-const emptyQuestion = () => ({ idea: '', difficulty: 'intermediate', title: '', statement: '', exampleInput: '', exampleOutput: '', testCases: [{ stdin: '', expectedOutput: '' }], starterCode: '', maxScore: 100 });
+const emptyQuestion = () => ({ idea: '', concept: '', difficulty: 'intermediate', title: '', statement: '', exampleInput: '', exampleOutput: '', testCases: [{ stdin: '', expectedOutput: '' }], starterCode: '', maxScore: 100 });
 
 export default function ProfessorDashboard() {
   const { user, logout } = useAuth();
@@ -14,10 +17,12 @@ export default function ProfessorDashboard() {
   const [error, setError] = useState('');
   const [title, setTitle] = useState('');
   const [questions, setQuestions] = useState([emptyQuestion()]);
-  const [selectedStudent, setSelectedStudent] = useState(null);
+  const [examId, setExamId] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [changing, setChanging] = useState(false);
 
   const refresh = useCallback(async () => {
-    try { setData(await getDashboard()); } catch (err) { setError(err.message); }
+    try { setData(await getProfessorExams()); } catch (err) { setError(err.message); }
   }, []);
   useEffect(() => { refresh(); }, [refresh]);
 
@@ -65,6 +70,7 @@ export default function ProfessorDashboard() {
     setError('');
     const examQuestions = questions.map((question) => ({
       title: question.title,
+      concept: question.concept,
       statement: question.statement,
       starter_code: question.starterCode,
       examples: [{ input: question.exampleInput, output: question.exampleOutput }],
@@ -75,7 +81,9 @@ export default function ProfessorDashboard() {
       max_score: Number(question.maxScore),
     }));
     try {
-      await createSession(title, examQuestions);
+      const created = await createSession(title, examQuestions);
+      setExamId(created.session_id);
+      setFilter('all');
       setCreating(false);
       setTitle('');
       setQuestions([emptyQuestion()]);
@@ -85,48 +93,36 @@ export default function ProfessorDashboard() {
     } finally { setSaving(false); }
   }
 
-  async function publishExam(sessionId) {
+  async function changeStatus(session) {
+    if (session.status === 'open' && !window.confirm('Close this exam? Students will no longer be able to submit.')) return;
     setError('');
-    try { await startExam(sessionId); await refresh(); }
-    catch (err) { setError(err.message); }
-  }
-
-  async function endExam(sessionId) {
-    setError('');
-    try { await closeExam(sessionId); await refresh(); }
-    catch (err) { setError(err.message); }
-  }
-
-  function exportSession(session, result) {
-    const columns = ['Student', 'Rank', 'Score', 'Possible points', 'Questions solved', 'Questions total'];
-    const lines = [columns, ...(result?.leaderboard || []).map((student) => [student.user_name, student.rank, student.score, student.max_score, student.questions_solved, student.questions_total])];
-    const csv = lines.map((row) => row.map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n');
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    link.download = `${session.title.replace(/[^a-z0-9-_]+/gi, '-').toLowerCase()}-results.csv`;
-    link.click();
-    URL.revokeObjectURL(link.href);
+    setChanging(true);
+    try {
+      await (session.status === 'draft' ? startExam(session.id) : closeExam(session.id));
+      await refresh();
+    } catch (err) { setError(err.message); }
+    finally { setChanging(false); }
   }
 
   const sessions = data?.sessions || [];
-  const students = data?.total_students || 0;
-  return (
-    <main className="portal-shell studio-portal"><aside className="studio-sidebar"><a className="studio-side-brand" href="#overview"><span>T</span>teamfit.</a><p>ACADEMIC WORKSPACE</p><nav aria-label="Professor navigation"><a href="#overview">Overview</a><a href="#exam-sessions">Exam sessions</a><button type="button" onClick={() => { setCreating(true); window.requestAnimationFrame(() => document.getElementById('exam-authoring')?.scrollIntoView({behavior:'smooth'})); }}>Create exam</button><a href="#exam-sessions">Student results</a></nav><div className="studio-side-account"><span className="studio-account-avatar">{(user?.name || 'P').slice(0,2).toUpperCase()}</span><div><strong>{user?.name}</strong><small>Professor</small></div></div><button className="studio-side-logout" onClick={logout}>Log out</button></aside>
-      <header className="portal-header">
-        <div className="portal-brand">TeamFit <span>Professor Console</span></div>
-        <div className="portal-account"><span>{user?.name}</span><button onClick={logout}>Log out</button></div>
-      </header>
-      <section className="portal-welcome" id="overview">
-        <div><p className="portal-eyebrow">PRACTICAL EXAMS</p><h1>Class performance</h1><p>Create coding exams, publish them to students, and review session results.</p></div>
-        <button className="portal-button portal-button--primary" onClick={() => setCreating((value) => !value)}>{creating ? 'Close form' : '＋ Create practical exam'}</button>
-      </section>
-      {error && <div className="portal-alert">{error}</div>}
+  const activeCount = sessions.filter((session) => session.status === 'open').length;
+  const filtered = sessions.filter((session) => filter === 'all' || session.status === filter);
+  const selected = filtered.find((session) => session.id === examId)
+    || filtered.find((session) => session.status === 'open') || filtered[0];
 
-      <section className="portal-metrics">
-        <article><span>Exam sessions</span><strong>{data?.total_sessions || 0}</strong></article>
-        <article><span>Students across sessions</span><strong>{students}</strong></article>
-        <article><span>Open exams</span><strong>{sessions.filter((session) => session.status === 'open').length}</strong></article>
+  return (
+    <AssessmentShell role="Professor" user={user} logout={logout}
+      links={[['overview', 'Overview'], ['exam-sessions', 'Exam sessions'], ['exam-analysis', 'Exam results']]}>
+      <section className="assessment-hero" id="overview">
+        <div><p className="portal-eyebrow">PROFESSOR WORKSPACE</p><h1>Assessment overview</h1><p>Publish practical exams and track performance as students submit.</p></div>
+        <button className="portal-button portal-button--primary" aria-expanded={creating} onClick={() => setCreating((value) => !value)}>{creating ? 'Close form' : '＋ Create exam'}</button>
       </section>
+      {error && <div className="portal-alert" role="alert">{error}</div>}
+      <MetricStrip items={[
+        ['Active exams', data ? activeCount : '—', 'Accepting submissions'],
+        ['Students', data ? data.total_students : '—', 'Unique participants across your exams'],
+        ['Total exams', data ? sessions.length : '—', 'Draft, open, and closed'],
+      ]} />
 
       {creating && <form id="exam-authoring" className="portal-panel portal-form" onSubmit={saveExam}>
         <div className="portal-panel-heading"><div><p className="portal-eyebrow">NEW EXAM</p><h2>Set the practical</h2></div></div>
@@ -143,6 +139,7 @@ export default function ProfessorDashboard() {
             <small>Review the generated statement and hidden tests before saving the exam.</small>
           </div>
           <label>Question title<input required maxLength={160} value={question.title} onChange={(event) => updateQuestion(index, 'title', event.target.value)} placeholder="e.g. Pair Sum" /></label>
+          <label>Concept assessed <small>Optional · used in student feedback and reports</small><input maxLength={80} value={question.concept} onChange={(event) => updateQuestion(index, 'concept', event.target.value)} placeholder="e.g. Hash maps" /></label>
           <label>Problem description<textarea required maxLength={20000} rows={5} value={question.statement} onChange={(event) => updateQuestion(index, 'statement', event.target.value)} placeholder="Describe the problem, input, output, and constraints." /></label>
           <div className="portal-form-columns">
             <label>Example input<textarea rows={3} value={question.exampleInput} onChange={(event) => updateQuestion(index, 'exampleInput', event.target.value)} /></label>
@@ -162,24 +159,25 @@ export default function ProfessorDashboard() {
         <div className="portal-form-actions"><button className="portal-button" type="button" onClick={() => setQuestions((current) => [...current, emptyQuestion()])}>Add question</button><button className="portal-button portal-button--primary" disabled={saving}>{saving ? 'Saving…' : 'Save exam as draft'}</button></div>
       </form>}
 
-      <section className="portal-panel" id="exam-sessions">
-        <div className="portal-panel-heading"><div><p className="portal-eyebrow">YOUR EXAMS</p><h2>Sessions and results</h2></div><button className="portal-button" onClick={refresh}>Refresh</button></div>
-        <div className="portal-list">
-          {sessions.map((session) => {
-            const result = data.session_results?.find((item) => item.session_id === session.id);
-            return <article className="portal-session-card" key={session.id}>
-              <div className="portal-row"><div><span className={`portal-status portal-status--${session.status}`}>{session.status}</span><h3>{session.title}</h3><p>{session.member_count} students · Code <strong>{session.join_code}</strong></p></div>
-                <div className="portal-form-actions">{session.status === 'draft' && <button className="portal-button portal-button--primary" onClick={() => publishExam(session.id)}>Publish exam</button>}{session.status === 'open' && <button className="portal-button" onClick={() => endExam(session.id)}>Close exam</button>}{result && <button className="portal-button" onClick={() => exportSession(session, result)}>Export CSV</button>}</div>
-              </div>
-              {result?.leaderboard?.length > 0 && <div className="portal-leaderboard"><h4>Student results · select a student for skill gaps</h4>{result.leaderboard.map((student) => <button className="portal-breakdown portal-student-result" key={student.user_name} onClick={() => setSelectedStudent({ sessionId: session.id, studentName: student.user_name })}><span>#{student.rank} {student.user_name}</span><span>{student.score}/{student.max_score} · {student.questions_solved}/{student.questions_total} solved</span></button>)}</div>}
-              {selectedStudent?.sessionId === session.id && <div className="portal-insight"><strong>{selectedStudent.studentName}: evidence-based skill gap review</strong>{(result.question_results || []).filter((item) => item.student_name === selectedStudent.studentName).map((item) => <p key={item.question_id}><b>{item.question_title}</b> — {item.score}/{item.max_score} points, {item.passed_tests}/{item.total_tests} tests passed. {item.passed_tests < item.total_tests ? 'Review the failing edge cases and expected output handling.' : 'All available tests passed.'}</p>)}{!(result.question_results || []).some((item) => item.student_name === selectedStudent.studentName) && <p>No submissions recorded yet. There is not enough evidence to infer a skill gap.</p>}</div>}
-              {result?.question_results?.length > 0 && <div className="portal-insight"><strong>Class insight</strong><p>{result.leaderboard.length} students have joined; {result.question_results.length} question submissions have been graded. Question-level outcomes are based on test cases passed. Download CSV to review ranked marks.</p></div>}
-            </article>;
-          })}
-          {!sessions.length && <p className="portal-empty">No exams created yet. Add a question and its hidden test cases to get started.</p>}
+      <section className="portal-panel assessment-exam-picker" id="exam-sessions">
+        <div className="portal-panel-heading"><h2>Exam sessions</h2><button className="portal-button" onClick={refresh}>Refresh</button></div>
+        <div className="assessment-picker-controls">
+          <label>Status<select value={filter} onChange={(event) => setFilter(event.target.value)}>
+            <option value="all">All exams</option><option value="open">Open</option><option value="draft">Draft</option><option value="closed">Closed</option>
+          </select></label>
+          <label>Exam<select disabled={!filtered.length} value={selected?.id || ''} onChange={(event) => setExamId(event.target.value)}>
+            {!filtered.length && <option value="">No exams available</option>}
+            {filtered.map((session) => <option key={session.id} value={session.id}>{session.title} · {session.status}</option>)}
+          </select></label>
         </div>
+        {selected ? <div className="assessment-exam-actions">
+          <span>Join code <strong className="assessment-code">{selected.join_code}</strong></span>
+          {selected.status !== 'closed' && <button className={`portal-button ${selected.status === 'draft' ? 'portal-button--primary' : ''}`} disabled={changing} onClick={() => changeStatus(selected)}>
+            {changing ? 'Updating…' : selected.status === 'draft' ? 'Publish exam' : 'Close exam'}
+          </button>}
+        </div> : <p className="portal-empty">{data ? (sessions.length ? 'No exams match this status.' : 'Create an exam to start collecting results.') : error ? 'Exam sessions could not be loaded.' : 'Loading exam sessions…'}</p>}
       </section>
-      <section className="portal-panel portal-note"><h2>Grading and reports</h2><p>Marks are calculated from hidden test case outcomes, with each question weighted by its professor-assigned points. Student skill gap notes use recorded question results. CSV reports can be downloaded now; sending email reports needs a configured mail delivery service.</p></section>
-    </main>
+      {selected && <ExamCommandCenter key={selected.id} exam={selected} />}
+    </AssessmentShell>
   );
 }
