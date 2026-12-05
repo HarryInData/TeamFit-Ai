@@ -8,7 +8,11 @@ export function AssessmentShell({ role, user, logout, links, displayTools, child
   const [density, setDensity] = useState(() => {
     try { return normalizeDashboardDensity(localStorage.getItem(dashboardDensityKey(role))); } catch { return 'comfortable'; }
   });
+  useEffect(() => {
+    try { localStorage.setItem(dashboardDensityKey(role), density); } catch { /* storage is optional */ }
+  }, [density, role]);
   const current = hash.slice(1) || 'overview';
+  const tools = displayTools ? cloneElement(displayTools, { density, onDensityChange: setDensity }) : null;
   return <main className="assessment-shell" data-density={density}>
     <aside className="assessment-sidebar">
       <a href="#overview" className="assessment-brand"><b>TF</b> TeamFit</a>
