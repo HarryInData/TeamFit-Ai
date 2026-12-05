@@ -82,6 +82,7 @@ export default function ProfessorDashboard() {
     setGeneratingQuestion(index);
     setError('');
     try {
+      if ((question.title || question.statement) && !window.confirm('Replace this question and its tests with a new AI draft?')) return;
       const { question: draft } = await generateQuestionDraft(question.idea.trim(), question.difficulty || 'intermediate');
       setQuestions((current) => current.map((item, i) => i === index ? {
         ...item,
