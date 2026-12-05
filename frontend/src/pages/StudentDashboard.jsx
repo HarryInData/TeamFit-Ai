@@ -48,6 +48,7 @@ export default function StudentDashboard() {
   const recentMark = mostRecentGraded ? percent(mostRecentGraded.earned_score, mostRecentGraded.possible_score) : null;
   const resumable = exams.find((exam) => exam.status === 'open' && exam.id === sessionId) || exams.find((exam) => exam.status === 'open');
   const focus = submissions.find((row) => row.session_id === selected?.id && row.passed_tests < row.total_tests);
+  const completedInOpen = submissions.filter((row) => row.session_id === resumable?.id && row.score === row.max_score).length;
   const selectedResults = submissions.filter((row) => row.session_id === selected?.id);
 
   return <AssessmentShell role="Student" user={user} logout={logout}
@@ -60,7 +61,7 @@ export default function StudentDashboard() {
     {error && <div className="portal-alert" role="alert">{error}</div>}
     {resumable && <section className="portal-panel assessment-resume">
       <div><p className="portal-eyebrow">CONTINUE AN OPEN EXAM</p><h2>{resumable.title}</h2>
-        <p>Pick up your saved code and view your submissions.</p></div>
+        <p>{completedInOpen} of {resumable.questions_total} questions solved · Reopen your saved code</p></div>
       <button className="portal-button portal-button--primary" disabled={Boolean(loadingExam)} onClick={() => enterExam(resumable.id)}>
         {loadingExam === resumable.id ? 'Opening…' : 'Resume coding →'}
       </button>
