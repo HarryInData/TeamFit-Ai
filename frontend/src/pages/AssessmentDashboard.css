@@ -147,3 +147,7 @@
 .assessment-shell .portal-button { border-radius: 8px; }
 :root[data-theme="dark"] .assessment-shell .portal-button:not(.portal-button--primary) { background: #192936; }
 :root[data-theme="dark"] .assessment-shell .portal-button:not(.portal-button--primary):hover { background: #254052; }
+
+.assessment-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin: 0 0 21px; }
+.assessment-header h1 { margin: 0; font-size: clamp(26px, 4vw, 39px); letter-spacing: -.035em; line-height: 1.1; }
+.assessment-header p { margin: 7px 0 0; color: var(--portal-muted); }
