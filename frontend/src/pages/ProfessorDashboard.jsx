@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/auth';
 import { createSession, generateQuestionDraft, getProfessorExams, startExam, closeExam, professorDraftPath } from '../services/api';
+import { emptyQuestion, serializeQuestion } from '../services/examAuthoring';
 import useAccountDraft from '../hooks/useAccountDraft';
 import { AssessmentShell, MetricStrip } from '../components/assessment/AssessmentUI';
 import ExamCommandCenter from '../components/assessment/ExamCommandCenter';
 import './ExamPortal.css';
 import './AssessmentDashboard.css';
 
-const emptyQuestion = () => ({ idea: '', concept: '', difficulty: 'intermediate', title: '', statement: '', exampleInput: '', exampleOutput: '', testCases: [{ stdin: '', expectedOutput: '' }], starterCode: '', maxScore: 100 });
 
 export default function ProfessorDashboard() {
   const { user, logout } = useAuth();
@@ -77,18 +77,7 @@ export default function ProfessorDashboard() {
     event.preventDefault();
     setSaving(true);
     setError('');
-    const examQuestions = questions.map((question) => ({
-      title: question.title,
-      concept: question.concept,
-      statement: question.statement,
-      starter_code: question.starterCode,
-      examples: [{ input: question.exampleInput, output: question.exampleOutput }],
-      test_cases: [
-        ...(question.exampleInput || question.exampleOutput ? [{ stdin: question.exampleInput, expected_output: question.exampleOutput, hidden: false }] : []),
-        ...question.testCases.map((testCase) => ({ stdin: testCase.stdin, expected_output: testCase.expectedOutput, hidden: true })),
-      ],
-      max_score: Number(question.maxScore),
-    }));
+    const examQuestions = questions.map(serializeQuestion);
     try {
       const created = await createSession(title, examQuestions);
       setExamId(created.session_id);
