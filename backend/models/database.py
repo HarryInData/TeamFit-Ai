@@ -13,6 +13,7 @@ import uuid
 import secrets
 import string
 import json
+from contextlib import closing, contextmanager, nullcontext
 from datetime import datetime, timezone
 from werkzeug.security import generate_password_hash
 
@@ -216,6 +217,8 @@ def init_db():
         """)
         cur.execute("ALTER TABLE exam_questions ADD COLUMN IF NOT EXISTS concept TEXT NOT NULL DEFAULT ''")
         cur.execute("ALTER TABLE sessions ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'open'")
+        cur.execute("ALTER TABLE sessions ADD COLUMN IF NOT EXISTS draft_version INTEGER NOT NULL DEFAULT 0")
+        cur.execute("ALTER TABLE sessions ADD COLUMN IF NOT EXISTS access_mode TEXT NOT NULL DEFAULT 'listed'")
     else:
         # SQLite DDL
         cur.executescript("""
@@ -304,6 +307,12 @@ def init_db():
         if "status" not in session_columns:
             conn.execute("ALTER TABLE sessions ADD COLUMN status TEXT NOT NULL DEFAULT 'open'")
 
+        if "draft_version" not in session_columns:
+            conn.execute("ALTER TABLE sessions ADD COLUMN draft_version INTEGER NOT NULL DEFAULT 0")
+
+        if "access_mode" not in session_columns:
+            conn.execute("ALTER TABLE sessions ADD COLUMN access_mode TEXT NOT NULL DEFAULT 'listed'")
+
         question_columns = {row[1] for row in conn.execute("PRAGMA table_info(exam_questions)").fetchall()}
         if "concept" not in question_columns:
             conn.execute("ALTER TABLE exam_questions ADD COLUMN concept TEXT NOT NULL DEFAULT ''")
@@ -316,6 +325,8 @@ def init_db():
             PRIMARY KEY (user_id, draft_key)
         )
     """)
+    cur.execute("""CREATE INDEX IF NOT EXISTS exam_questions_position_idx
+                   ON exam_questions(session_id, position)""")
     cur.execute("""CREATE INDEX IF NOT EXISTS exam_submissions_results_idx
                    ON exam_submissions(session_id, student_name, question_id, score DESC)""")
     cur.execute("""CREATE INDEX IF NOT EXISTS exam_submissions_student_idx
@@ -617,23 +628,22 @@ def _insert_exam_questions(conn, session_id, questions):
             (str(uuid.uuid4()), session_id, question["title"], question["statement"],
              json.dumps(question["examples"]), question["starter_code"],
              json.dumps(question["test_cases"]), question["max_score"], position, question.get("concept", "")),
-        )
+        ).close()
 
 
-def create_session(created_by: str, title: str = "Coding Session", questions: list = None) -> dict:
+def create_session(created_by: str, title: str = "Coding Session", questions: list = None, access_mode: str = "listed") -> dict:
     """Create a professor-owned draft exam and its questions."""
     session_id = str(uuid.uuid4())
     join_code = _generate_join_code()
 
-    with _db_lock:
-        conn = get_db()
+    with _db_lock, closing(get_db()) as conn:
         # Ensure unique join_code
         while _fetchone(conn, f"SELECT id FROM sessions WHERE join_code = {_ph()}", (join_code,)):
             join_code = _generate_join_code()
 
         _execute(conn,
-            f"INSERT INTO sessions (id, join_code, title, created_by, status) VALUES ({_ph(5)})",
-            (session_id, join_code, title, created_by, "draft"),
+            f"INSERT INTO sessions (id, join_code, title, created_by, status, access_mode) VALUES ({_ph(6)})",
+            (session_id, join_code, title, created_by, "draft", access_mode),
         )
         # Auto-add creator as member
         _execute(conn,
@@ -642,7 +652,6 @@ def create_session(created_by: str, title: str = "Coding Session", questions: li
         )
         _insert_exam_questions(conn, session_id, questions)
         conn.commit()
-        conn.close()
 
     return {
         "session_id": session_id,
@@ -650,13 +659,15 @@ def create_session(created_by: str, title: str = "Coding Session", questions: li
         "title": title,
         "created_by": created_by,
         "status": "draft",
+        "access_mode": access_mode,
     }
 
 
 def join_session(user_name: str, session_id: str = None, join_code: str = None) -> dict:
     """Join a session by session_id or join_code."""
-    with _db_lock:
-        conn = get_db()
+    with _db_lock, closing(get_db()) as conn:
+        if not _use_postgres:
+            conn.execute("BEGIN IMMEDIATE")
 
         if join_code:
             session = _fetchone(conn,
@@ -667,15 +678,25 @@ def join_session(user_name: str, session_id: str = None, join_code: str = None) 
                 f"SELECT * FROM sessions WHERE id = {_ph()}", (session_id,)
             )
         else:
-            conn.close()
             return None
 
         if not session:
-            conn.close()
             return None
         if session.get("status") != "open":
-            conn.close()
             return None
+        if _use_postgres:
+            session = _fetchone(conn, f"SELECT * FROM sessions WHERE id = {_ph()} AND status = 'open' FOR UPDATE",
+                                (session["id"],))
+            if not session:
+                return None
+
+        if session["access_mode"] == "invite" and not join_code:
+            membership = _fetchone(conn,
+                f"SELECT 1 FROM session_members WHERE session_id = {_ph()} AND user_name = {_ph()} AND role != 'professor'",
+                (session["id"], user_name),
+            )
+            if not membership:
+                return None
 
         # Add member (skip if already joined)
         if _use_postgres:
@@ -698,7 +719,6 @@ def join_session(user_name: str, session_id: str = None, join_code: str = None) 
             )
 
         conn.commit()
-        conn.close()
 
     return session
 
@@ -767,11 +787,9 @@ def get_session_by_code(join_code: str) -> dict:
     return row
 
 
-def get_session(session_id: str) -> dict:
-    conn = get_db()
-    row = _fetchone(conn, f"SELECT * FROM sessions WHERE id = {_ph()}", (session_id,))
-    conn.close()
-    return row
+def get_session(session_id: str, *, connection=None) -> dict:
+    with nullcontext(connection) if connection is not None else closing(get_db()) as conn:
+        return _fetchone(conn, f"SELECT * FROM sessions WHERE id = {_ph()}", (session_id,))
 
 
 def start_session(session_id: str, professor_name: str) -> bool:
@@ -808,29 +826,35 @@ def close_session(session_id: str, professor_name: str) -> bool:
     return changed
 
 
-def list_exam_questions(session_id: str, include_tests: bool = False) -> list:
-    conn = get_db()
-    rows = _fetchall(conn,
-        f"SELECT * FROM exam_questions WHERE session_id = {_ph()} ORDER BY position ASC",
-        (session_id,),
-    )
-    conn.close()
+def _decode_exam_questions(rows, include_tests):
     for row in rows:
         row["examples"] = json.loads(row.pop("examples_json") or "[]")
+        test_cases = row.pop("test_cases_json", None)
         if include_tests:
-            row["test_cases"] = json.loads(row.pop("test_cases_json") or "[]")
-        else:
-            row.pop("test_cases_json", None)
+            row["test_cases"] = json.loads(test_cases or "[]")
     return rows
 
 
-def list_open_exams() -> list:
+def list_exam_questions(session_id: str, include_tests: bool = False, *, connection=None) -> list:
+    with nullcontext(connection) if connection is not None else closing(get_db()) as conn:
+        rows = _fetchall(conn,
+            f"SELECT * FROM exam_questions WHERE session_id = {_ph()} ORDER BY position ASC",
+            (session_id,),
+        )
+    return _decode_exam_questions(rows, include_tests)
+
+
+def list_open_exams(student_name=None) -> list:
     conn = get_db()
     rows = _fetchall(conn,
-        """SELECT id, title, join_code, created_by, created_at FROM sessions s
+        f"""SELECT id, title, created_by, created_at, access_mode FROM sessions s
            WHERE status = 'open' AND EXISTS (
              SELECT 1 FROM exam_questions q WHERE q.session_id = s.id
-           ) ORDER BY created_at DESC"""
+           ) AND (access_mode = 'listed' OR EXISTS (
+             SELECT 1 FROM session_members sm WHERE sm.session_id = s.id AND sm.user_name = {_ph()}
+               AND sm.role != 'professor'
+           )) ORDER BY created_at DESC, id""",
+        (student_name,),
     )
     for row in rows:
         count = _fetchone(conn,
@@ -857,68 +881,72 @@ def get_exam_question(question_id: str, session_id: str) -> dict:
 def store_exam_submission(session_id: str, question_id: str, student_name: str,
                           score: int, passed_tests: int, total_tests: int, status: str) -> dict:
     submission_id = str(uuid.uuid4())
-    with _db_lock:
-        conn = get_db()
+    with _db_lock, closing(get_db()) as conn:
+        if _use_postgres:
+            session = _fetchone(conn, f"SELECT status FROM sessions WHERE id = {_ph()} FOR UPDATE", (session_id,))
+        else:
+            conn.execute("BEGIN IMMEDIATE")
+            session = _fetchone(conn, f"SELECT status FROM sessions WHERE id = {_ph()}", (session_id,))
+        if not session or session["status"] != "open":
+            return None
         _execute(conn,
             f"""INSERT INTO exam_submissions
                (id, session_id, question_id, student_name, score, passed_tests, total_tests, status)
                VALUES ({_ph(8)})""",
             (submission_id, session_id, question_id, student_name, score, passed_tests, total_tests, status),
-        )
+        ).close()
         conn.commit()
-        conn.close()
     return {"id": submission_id, "score": score, "passed_tests": passed_tests,
             "total_tests": total_tests, "status": status}
 
 
-def get_exam_leaderboard(session_id: str) -> list:
-    conn = get_db()
-    rows = _fetchall(conn,
-        f"""SELECT sm.user_name,
-                  COALESCE(SUM(best.score), 0) AS score,
-                  COALESCE(SUM(q.max_score), 0) AS max_score,
-                  COUNT(DISTINCT q.id) AS questions_total,
-                  COUNT(DISTINCT CASE WHEN best.score = q.max_score THEN q.id END) AS questions_solved
-           FROM session_members sm
-           LEFT JOIN exam_questions q ON q.session_id = sm.session_id
-           LEFT JOIN (
-               SELECT session_id, question_id, student_name, MAX(score) AS score
-               FROM exam_submissions GROUP BY session_id, question_id, student_name
-           ) best ON best.session_id = sm.session_id AND best.question_id = q.id
-                AND best.student_name = sm.user_name
-           WHERE sm.session_id = {_ph()} AND sm.role != 'professor'
-           GROUP BY sm.user_name
-           ORDER BY score DESC, sm.user_name ASC""",
-        (session_id,),
-    )
-    conn.close()
+def get_exam_leaderboard(session_id: str, *, connection=None) -> list:
+    with nullcontext(connection) if connection is not None else closing(get_db()) as conn:
+        rows = _fetchall(conn,
+            f"""SELECT sm.user_name,
+                      COALESCE(SUM(best.score), 0) AS score,
+                      COALESCE(SUM(q.max_score), 0) AS max_score,
+                      COUNT(DISTINCT q.id) AS questions_total,
+                      COUNT(DISTINCT CASE WHEN best.score = q.max_score THEN q.id END) AS questions_solved
+               FROM session_members sm
+               LEFT JOIN exam_questions q ON q.session_id = sm.session_id
+               LEFT JOIN (
+                   SELECT session_id, question_id, student_name, MAX(score) AS score
+                   FROM exam_submissions WHERE session_id = {_ph()}
+                   GROUP BY session_id, question_id, student_name
+               ) best ON best.session_id = sm.session_id AND best.question_id = q.id
+                    AND best.student_name = sm.user_name
+               WHERE sm.session_id = {_ph()} AND sm.role != 'professor'
+               GROUP BY sm.user_name
+               ORDER BY score DESC, sm.user_name ASC""",
+            (session_id, session_id),
+        )
     for index, row in enumerate(rows, start=1):
         row["rank"] = index
     return rows
 
 
-def get_exam_question_breakdown(session_id: str, student_name: str | None = None) -> list:
+def get_exam_question_breakdown(session_id: str, student_name: str | None = None, *, connection=None) -> list:
     """Best recorded score and test outcomes for each student/question pair."""
-    conn = get_db()
     student_filter = f" AND student_name = {_ph()}" if student_name is not None else ""
     params = (session_id, student_name) if student_name is not None else (session_id,)
-    rows = _fetchall(conn,
-        f"""WITH ranked AS (
-               SELECT sub.*, COUNT(*) OVER (
-                   PARTITION BY student_name, question_id
-               ) AS attempts, ROW_NUMBER() OVER (
-                   PARTITION BY student_name, question_id
-                   ORDER BY score DESC, passed_tests DESC, submitted_at DESC, id DESC
-               ) AS result_order
-               FROM exam_submissions sub WHERE session_id = {_ph()}{student_filter}
-           )
-           SELECT sub.student_name, q.id AS question_id, q.title AS question_title,
-                  q.max_score, sub.score, sub.passed_tests, sub.total_tests, sub.status, sub.attempts
-           FROM ranked sub JOIN exam_questions q ON q.id = sub.question_id
-           WHERE sub.result_order = 1 ORDER BY sub.student_name, q.position""",
-        params,
-    )
-    conn.close()
+    with nullcontext(connection) if connection is not None else closing(get_db()) as conn:
+        rows = _fetchall(conn,
+            f"""WITH ranked AS (
+                   SELECT sub.*, COUNT(*) OVER (
+                       PARTITION BY student_name, question_id
+                   ) AS attempts, ROW_NUMBER() OVER (
+                       PARTITION BY student_name, question_id
+                       ORDER BY score DESC, passed_tests DESC, submitted_at DESC, id DESC
+                   ) AS result_order
+                   FROM exam_submissions sub WHERE session_id = {_ph()}{student_filter}
+               )
+               SELECT sub.student_name, q.id AS question_id, q.title AS question_title,
+                      q.max_score, sub.score, sub.passed_tests, sub.total_tests, sub.status, sub.attempts
+               FROM ranked sub JOIN exam_questions q ON q.id = sub.question_id
+               WHERE sub.result_order = 1 ORDER BY sub.student_name, q.position""",
+            params,
+        )
     return rows
 
 
@@ -1030,15 +1058,15 @@ def save_account_draft(user_id: str, key: str, draft):
             conn.close()
 
 
-def update_draft_exam(session_id, professor_name, title, questions):
+def update_draft_exam(session_id, professor_name, title, questions, version, access_mode=None):
     """Replace a draft atomically, retaining the session and join code."""
     with _db_lock:
         conn = get_db()
         try:
-            cursor = _execute(conn,
-                f"UPDATE sessions SET title = {_ph()} WHERE id = {_ph()} AND created_by = {_ph()} AND status = 'draft'",
-                (title, session_id, professor_name),
-            )
+            sql = f"""UPDATE sessions SET title = {_ph()}, access_mode = COALESCE({_ph()}, access_mode),
+                      draft_version = draft_version + 1
+                      WHERE id = {_ph()} AND created_by = {_ph()} AND status = 'draft' AND draft_version = {_ph()}"""
+            cursor = _execute(conn, sql, (title, access_mode, session_id, professor_name, version))
             changed = cursor.rowcount == 1
             cursor.close()
             if not changed:
@@ -1049,3 +1077,35 @@ def update_draft_exam(session_id, professor_name, title, questions):
             return True
         finally:
             conn.close()
+
+
+def get_owned_exam_content(session_id, professor_name):
+    """Read the exam metadata and questions at the same database snapshot."""
+    with closing(get_db()) as conn:
+        rows = _fetchall(conn,
+            f"""SELECT s.title AS exam_title, s.status AS exam_status, s.draft_version, s.access_mode, q.*
+                FROM sessions s LEFT JOIN exam_questions q ON q.session_id = s.id
+                WHERE s.id = {_ph()} AND s.created_by = {_ph()} ORDER BY q.position""",
+            (session_id, professor_name),
+        )
+    if not rows:
+        return None
+    first = rows[0]
+    exam = {"title": first["exam_title"], "status": first["exam_status"], "version": first["draft_version"],
+            "access_mode": first["access_mode"]}
+    for row in rows:
+        for field in ("exam_title", "exam_status", "draft_version", "access_mode"):
+            del row[field]
+    exam["questions"] = _decode_exam_questions([row for row in rows if row["id"] is not None], True)
+    return exam
+
+
+@contextmanager
+def assessment_snapshot():
+    """Keep roster, questions, and marks on one read-only database snapshot."""
+    with closing(get_db()) as conn:
+        if _use_postgres:
+            conn.set_session(isolation_level="REPEATABLE READ", readonly=True)
+        else:
+            conn.execute("BEGIN")
+        yield conn

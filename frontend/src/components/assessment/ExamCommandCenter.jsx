@@ -4,7 +4,7 @@ import { getExamAnalysis } from '../../services/api';
 import { MetricStrip, ScoreChart, StudioStatus } from './AssessmentUI';
 
 import AssessmentReport from './AssessmentReport';
-import { questionChart } from '../../services/assessmentReport';
+import { questionChart, questionParticipation, scoreDistribution } from '../../services/assessmentReport';
 import { summarizeExam } from '../../services/studioMetrics';
 
 const tabs = [['standings', 'Leaderboard'], ['overview', 'Overview analysis'], ['reports', 'Reports']];
@@ -22,6 +22,7 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
     navigate({ pathname, search: urlSearch, hash: '#' + anchor }, { replace: true, preventScrollReset: true });
   }
   const [search, setSearch] = useState('');
+  const [chartView, setChartView] = useState('marks');
   const analysisPanel = useRef(null);
   const standingsPanel = useRef(null);
   const [studentName, setStudentName] = useState('');
@@ -34,7 +35,7 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
         const data = await getExamAnalysis(exam.id, controller.signal);
         if (controller.signal.aborted) return;
         setSnapshot(data);
-        setUpdated(new Date());
+        setUpdated(new Date(data.captured_at || Date.now()));
         setProblem('');
       } catch (error) {
         if (!controller.signal.aborted) setProblem(error.message);
@@ -116,8 +117,15 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
         ['Average score', summary.average == null ? '—' : summary.average + '%', 'Across everyone who joined'],
         ['Graded attempts', summary.attempts, 'Recorded submissions'],
       ]} />}
-      <p className="assessment-note">Average marks by question</p>
-      <ScoreChart rows={questionRows} />
+      <label className="assessment-filter">Question analysis<select value={chartView} onChange={(event) => setChartView(event.target.value)}>
+        <option value="marks">Average marks among submissions</option><option value="participation">Participation among joined students</option>
+      </select></label>
+      <ScoreChart rows={chartView === 'marks' ? questionRows : questionParticipation(snapshot.questions, results, board.length)} />
+      {tab === 'overview' && <section aria-label="Score distribution">
+        <h3>Score distribution</h3>
+        <p className="assessment-note">Percentage of graded students in each score band.</p>
+        <ScoreChart rows={scoreDistribution(board, participants)} empty="Score bands appear after the first graded submission." />
+      </section>}
       {weakest && <div className="assessment-review"><h3>Review next</h3><p>{weakest.label} has the lowest average among submissions ({weakest.value}%).</p></div>}
       <button className="portal-button assessment-table-more" onClick={() => { setStudentName(''); setTab('reports'); }}>Open class report</button>
       </section>

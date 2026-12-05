@@ -102,3 +102,28 @@ database on a mounted data directory. Back up and migrate existing data before
 switching databases or moving the SQLite file. On Render's free web service, a
 SQLite file in the service filesystem can be lost when the service restarts,
 redeploys, or spins down.
+
+
+### Authoring and reviewing assessments
+
+Professors can update unpublished exams or duplicate an exam into a fresh draft
+with a new join code. Duplicating copies questions and test cases. The roster
+and grades belong to the original session. If someone has saved a newer
+revision, the editor keeps the unsaved form visible and offers to load the
+latest revision.
+
+Students can filter their marks by graded question outcome and open any graded
+question directly. Closed exams open in read-only mode for joined students.
+Only the latest successfully synced draft is available across devices.
+
+In professor overview analysis, average marks use graded submissions for each
+question. Participation uses everyone who joined. Score distribution uses
+students with graded submissions, including students who scored zero. Class
+PDF and Word downloads include that distribution and the complete marksheet.
+
+
+Professors can also publish invite-only exams. Students first join with the
+code or link from the professor, then resume the open exam from their
+dashboard. Existing exams use listed access. Report previews and all export
+formats include when results were captured. A runner result that arrives after
+an exam closes cannot modify final marks.

@@ -34,6 +34,7 @@ export function makeReport(snapshot, studentName = '') {
     subject: student ? student.user_name + ' · ' + exam.title : exam.title,
     status: exam.status === 'closed' ? 'Final results' : 'Provisional results',
     generatedAt: new Date(),
+    capturedAt: snapshot.captured_at ? new Date(snapshot.captured_at) : null,
     chart: student ? details : questionChart(questions, results, leaderboard.length),
     filename: [exam.title, student ? student.user_name : 'class', 'results'].join('-')
       .replace(/[^a-z0-9_-]+/gi, '-').slice(0, 110),
@@ -65,6 +66,7 @@ export function makeReport(snapshot, studentName = '') {
   return {
     ...report,
     marksTitle: 'Class marksheet',
+    distribution: scoreDistribution(leaderboard, graded),
     questionRows: results.map((row) => [row.student_name, row.question_title, row.score, row.max_score,
       row.passed_tests, row.total_tests, row.attempts, row.status]),
     metrics: [
@@ -82,4 +84,38 @@ export function makeReport(snapshot, studentName = '') {
       .map((row) => `${row.label} averaged ${row.value}% among students who submitted. Consider reviewing this problem with the class.`),
     insightNote: 'Question averages only include students who submitted that question. The marksheet includes everyone who joined.',
   };
+}
+
+
+export function questionParticipation(questions, results, rosterSize) {
+  const counts = new Map();
+  for (const row of results) {
+    counts.set(row.question_id, (counts.get(row.question_id) ?? 0) + 1);
+  }
+  return questions.map((question) => {
+    const submitted = counts.get(question.id) ?? 0;
+    return {
+      id: question.id, label: question.title,
+      value: percent(submitted, rosterSize),
+      detail: rosterSize ? `${submitted} of ${rosterSize} submitted` : 'Waiting for students to join',
+    };
+  });
+}
+
+
+export function scoreDistribution(leaderboard, graded) {
+  const bands = [
+    { label: '0–24%', count: 0 },
+    { label: '25–49%', count: 0 },
+    { label: '50–74%', count: 0 },
+    { label: '75–100%', count: 0 },
+  ];
+  for (const row of leaderboard) {
+    if (!graded.has(row.user_name) || row.max_score <= 0) continue;
+    const score = Math.round(100 * row.score / row.max_score);
+    bands[Math.min(3, Math.max(0, Math.floor(score / 25)))].count += 1;
+  }
+  const count = bands.reduce((total, row) => total + row.count, 0);
+  return count ? bands.map((row) => ({ id: row.label, label: row.label, value: percent(row.count, count),
+    detail: `${row.count} of ${count} graded students` })) : [];
 }

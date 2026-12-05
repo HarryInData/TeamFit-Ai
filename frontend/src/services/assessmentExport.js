@@ -13,6 +13,10 @@ function reportDate(report) {
   return report.generatedAt.toLocaleDateString(undefined, { dateStyle: 'long' });
 }
 
+function snapshotLine(report) {
+  return report.capturedAt ? 'Results as of ' + report.capturedAt.toLocaleString() : '';
+}
+
 // Draw the same report chart for PDF and Word. Keep the full question labels
 // in the marksheet and shorten chart labels to fit on the page.
 function drawChart(rows) {
@@ -68,11 +72,17 @@ async function createPdf(report) {
           { text: report.title, style: 'title' },
           { text: report.subject, bold: true },
           { text: report.status + ' · ' + reportDate(report), margin: [0, 4, 0, 8] },
+          ...(snapshotLine(report) ? [{ text: snapshotLine(report), fontSize: 9 }] : []),
           { text: report.summary.join(' · '), fillColor: '#e7f4f0', margin: [0, 4, 0, 6] },
           { text: 'Performance by question', style: 'heading' },
           ...(report.chart.length ? chartsFor(report).map((chart) => ({
             image: chart.data, width: 500, margin: [0, 0, 0, 8],
           })) : ['No question results available.']),
+          ...(report.distribution?.length ? [
+            { text: 'Score distribution', style: 'heading' },
+            { image: drawChart(report.distribution).data, width: 500, margin: [0, 0, 0, 8] },
+            { text: report.distribution.map((row) => row.label + ' · ' + row.detail).join('   |   '), fontSize: 9 },
+          ] : []),
           { text: 'Areas to review', style: 'heading' },
           { text: report.insightNote, margin: [0, 0, 0, 6] },
           ...(report.insights.length ? [{ ul: report.insights }] : []),
@@ -108,6 +118,7 @@ async function createWord(report) {
     new Paragraph({ text: report.title, heading: HeadingLevel.TITLE }),
     paragraph(report.subject),
     paragraph(report.status + ' · ' + reportDate(report)),
+    ...(snapshotLine(report) ? [paragraph(snapshotLine(report))] : []),
     paragraph(report.summary.join(' · ')),
     heading('Performance by question'),
     ...chartsFor(report).map((chart) => new Paragraph({ children: [
@@ -115,6 +126,14 @@ async function createWord(report) {
         altText: { title: 'Question scores', description: 'Bar chart showing percentage scores by question.', name: 'Scores' } }),
     ], spacing: { after: 120 } })),
     ...(!report.chart.length ? [paragraph('No question results available.')] : []),
+    ...(report.distribution?.length ? [
+      heading('Score distribution'),
+      ...[drawChart(report.distribution)].map((chart) => new Paragraph({ children: [
+        new ImageRun({ type: 'png', data: chart.data, transformation: { width: 500, height: chart.height },
+          altText: { title: 'Score distribution', description: 'Class score bands by share of graded students.', name: 'Distribution' } }),
+      ] })),
+      ...report.distribution.map((row) => paragraph(row.label + ' · ' + row.detail)),
+    ] : []),
     heading('Areas to review'), paragraph(report.insightNote),
     ...report.insights.map((line) => new Paragraph({ text: line, bullet: { level: 0 } })),
     heading(report.marksTitle),
@@ -131,7 +150,8 @@ async function createExcel(report) {
   const sheets = [{ sheet: 'Marksheet', data: marksheet,
     columns: report.headers.map((header) => ({ width: ['Student', 'Question', 'Concept', 'Outcome'].includes(header) ? 30 : 14 })) }];
   sheets.push({ sheet: 'Assessment', data: [['Field', 'Value'], ['Report', report.title], ['Scope', report.subject],
-    ['Status', report.status], ['Generated', reportDate(report)]], columns: [{ width: 18 }, { width: 42 }] });
+    ['Status', report.status], ['Generated', reportDate(report)],
+    ...(report.capturedAt ? [['Results captured', report.capturedAt.toISOString()]] : [])], columns: [{ width: 18 }, { width: 42 }] });
   if (report.questionRows?.length) sheets.push({ sheet: 'Question results', data: [
     ['Student', 'Question', 'Points', 'Max', 'Tests passed', 'Test cases', 'Attempts', 'Outcome'], ...report.questionRows,
   ], columns: [{width: 24}, {width: 32}] });

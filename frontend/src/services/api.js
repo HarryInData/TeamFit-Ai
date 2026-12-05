@@ -32,7 +32,8 @@ function authHeaders(extra = {}) {
 async function apiFetch(url, options = {}) {
   const headers = options.headers || {};
   const originalToken = getToken();
-  const hasBearerToken = Boolean(headers.Authorization || headers.authorization || getToken());
+  const sentAuthorization = headers.Authorization || headers.authorization;
+  const hasBearerToken = sentAuthorization === 'Bearer ' + originalToken && Boolean(originalToken);
   let res;
   try {
     res = await fetch(url, options);
@@ -63,7 +64,10 @@ async function apiFetch(url, options = {}) {
   catch { throw new Error(res.ok ? 'Unexpected server response' : `Server error (${res.status})`); }
 
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    const error = new Error(data.error || `Request failed (${res.status})`);
+    error.code = data.code;
+    error.status = res.status;
+    throw error;
   }
 
   return data;
@@ -87,7 +91,16 @@ async function waitForFirebaseUser() {
   });
 }
 
-async function refreshBackendToken(originalToken) {
+const tokenRefreshes = new Map();
+
+function refreshBackendToken(originalToken) {
+  if (tokenRefreshes.has(originalToken)) return tokenRefreshes.get(originalToken);
+  const request = requestBackendToken(originalToken).finally(() => tokenRefreshes.delete(originalToken));
+  tokenRefreshes.set(originalToken, request);
+  return request;
+}
+
+async function requestBackendToken(originalToken) {
   try {
     const firebaseUser = await waitForFirebaseUser();
     if (!firebaseUser || originalToken !== getToken()) return null;
@@ -95,6 +108,7 @@ async function refreshBackendToken(originalToken) {
     if (!savedUser || !['student', 'professor'].includes(savedUser.role)) return null;
 
     const idToken = await firebaseUser.getIdToken(true);
+    if (originalToken !== getToken()) return null;
     const response = await fetch(`${API_BASE}/auth/google`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -217,11 +231,11 @@ export async function generateQuestionDraft(description, difficulty = 'intermedi
 
 /* ── Sessions ── */
 
-export async function createSession(title = 'Practical Exam', questions = []) {
+export async function createSession(title = 'Practical Exam', questions = [], accessMode = 'listed') {
   return apiFetch(`${API_BASE}/session/create`, {
     method: 'POST',
     headers: authHeaders(),
-    body: JSON.stringify({ title, questions }),
+    body: JSON.stringify({ title, questions, access_mode: accessMode }),
   });
 }
 
@@ -327,8 +341,15 @@ export function getExamDraft(id) {
   });
 }
 
-export function updateExamDraft(id, title, questions) {
+export function updateExamDraft(id, title, questions, version, accessMode) {
   return apiFetch(API_BASE + '/session/' + encodeURIComponent(id) + '/draft', {
-    method: 'PUT', headers: authHeaders(), body: JSON.stringify({ title, questions }),
+    method: 'PUT', headers: authHeaders(), body: JSON.stringify({ title, questions, version, access_mode: accessMode }),
+  });
+}
+
+
+export function duplicateExam(id) {
+  return apiFetch(API_BASE + '/session/' + encodeURIComponent(id) + '/duplicate', {
+    method: 'POST', headers: authHeaders(),
   });
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getAccountDraft, saveAccountDraft } from '../services/api';
 
 const writes = new Map();
@@ -14,18 +14,19 @@ export default function useAccountDraft(userId, path, canSave = true) {
   const [dirty, setDirty] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [retry, setRetry] = useState(0);
+  const unsynced = useRef(null);
 
   useEffect(() => {
     if (!key) return;
     const controller = new AbortController();
     async function restore() {
       try {
-        const pending = readPending(key);
+        const pending = unsynced.current?.key === key ? unsynced.current.pending : readPending(key);
         const payload = pending || await getAccountDraft(path, controller.signal);
         if (controller.signal.aborted) return;
         setEntry({ key, draft: payload.draft });
         if (pending && canSave) setDirty({ key, pending });
-        setFeedback(null);
+        setFeedback(pending && !canSave ? { key, status: 'local-only' } : null);
       } catch {
         if (!controller.signal.aborted) setFeedback({ key, status: 'load-error' });
       }
@@ -37,17 +38,18 @@ export default function useAccountDraft(userId, path, canSave = true) {
   const send = useCallback((pending) => {
     // Serialize writes to a given draft, including across mounts in this tab.
     const previous = writes.get(key) || Promise.resolve();
-    const token = localStorage.getItem('teamfit_token');
     const next = previous.catch(() => {}).then(async () => {
-      if (!token || localStorage.getItem('teamfit_token') !== token) throw new Error('Sign-in changed');
+      const account = JSON.parse(localStorage.getItem('teamfit_user') || 'null');
+      if (account?.id !== userId) throw new Error('Sign-in changed');
       await saveAccountDraft(path, pending.draft);
+      if (unsynced.current?.pending.revision === pending.revision) unsynced.current = null;
       try { if (readPending(key)?.revision === pending.revision) localStorage.removeItem(key); } catch { /* Account copy is already saved. */ }
     });
     writes.set(key, next);
     const clear = () => { if (writes.get(key) === next) writes.delete(key); };
     next.then(clear, clear);
     return next;
-  }, [key, path]);
+  }, [key, path, userId]);
 
   useEffect(() => {
     if (!key || dirty?.key !== key || !canSave) return;
@@ -66,13 +68,23 @@ export default function useAccountDraft(userId, path, canSave = true) {
     return () => {
       active = false;
       window.clearTimeout(timer);
-      if (!started && readPending(key)?.revision === pending.revision) flush();
+      const currentRevision = unsynced.current?.key === key ? unsynced.current.pending.revision : readPending(key)?.revision;
+      if (!started && currentRevision === pending.revision) flush();
     };
   }, [canSave, dirty, key, send]);
 
+  useEffect(() => {
+    if (!canSave || feedback?.key !== key || feedback.status !== 'save-error') return;
+    const retryOnConnect = () => setRetry((count) => count + 1);
+    window.addEventListener('online', retryOnConnect);
+    return () => window.removeEventListener('online', retryOnConnect);
+  }, [canSave, feedback, key]);
+
   function update(draft) {
+    if (!key || !canSave) return;
     const pending = { draft, revision: `${Date.now()}:${++draftRevision}` };
     try { localStorage.setItem(key, JSON.stringify(pending)); } catch { /* still try account storage */ }
+    unsynced.current = { key, pending };
     setEntry({ key, draft });
     setDirty({ key, pending });
     setFeedback(null);

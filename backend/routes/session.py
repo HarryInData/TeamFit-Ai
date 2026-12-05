@@ -8,11 +8,11 @@ from models.database import (
     get_session_by_code, get_all_sessions, get_session, list_exam_questions,
     list_open_exams, start_session, close_session, auto_idle_stale_students,
     get_exam_question, store_exam_submission, get_exam_leaderboard,
-    get_recent_exam_submissions, get_exam_question_breakdown, update_draft_exam
+    get_recent_exam_submissions, get_exam_question_breakdown, update_draft_exam, get_owned_exam_content
 )
 from services.judge0 import execute_code_cases, ExecutionUnavailable, SUPPORTED_LANGUAGES, MAX_SOURCE_BYTES
 from services.ai_summary import generate_ai_summary
-from services.exam_authoring import validate_exam
+from services.exam_authoring import MAX_EXAM_TITLE, validate_exam, validate_access_mode
 from middleware.auth import jwt_required, roles_required
 
 session_bp = Blueprint("session", __name__)
@@ -28,10 +28,11 @@ def create():
         data = {}
     try:
         title, clean_questions = validate_exam(data)
+        access_mode = validate_access_mode(data)
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
     user_name = g.current_user["name"]
-    session = create_session(created_by=user_name, title=title, questions=clean_questions)
+    session = create_session(created_by=user_name, title=title, questions=clean_questions, access_mode=access_mode)
 
     return jsonify({
         "session_id": session["session_id"],
@@ -40,29 +41,53 @@ def create():
         "title": session["title"],
         "created_by": session["created_by"],
         "status": session["status"],
+        "access_mode": session["access_mode"],
     }), 201
 
 
 @session_bp.route("/session/<session_id>/draft", methods=["GET", "PUT"])
 @roles_required("professor")
 def exam_draft(session_id):
-    session = get_session(session_id)
     professor = g.current_user["name"]
-    if not session or session["created_by"] != professor:
+    session = get_owned_exam_content(session_id, professor)
+    if not session:
         return jsonify({"error": "Exam not found"}), 404
     if session["status"] != "draft":
-        return jsonify({"error": "Only unpublished drafts can be edited"}), 409
+        return jsonify({"error": "Only unpublished drafts can be edited", "code": "exam_locked"}), 409
 
     if request.method == "GET":
-        return jsonify({"title": session["title"], "questions": list_exam_questions(session_id, include_tests=True)}), 200, {"Cache-Control": "no-store"}
+        return jsonify(session), 200, {"Cache-Control": "no-store"}
 
+    data = request.get_json(silent=True)
     try:
-        title, questions = validate_exam(request.get_json(silent=True))
+        title, questions = validate_exam(data, require_title=True)
+        access_mode = validate_access_mode(data, default=session["access_mode"])
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
-    if not update_draft_exam(session_id, professor, title, questions):
-        return jsonify({"error": "This exam is no longer a draft"}), 409
+    version = data.get("version")
+    if type(version) is not int or not 0 <= version <= 2_147_483_646:
+        return jsonify({"error": "Reload the exam draft before saving"}), 400
+    if not update_draft_exam(session_id, professor, title, questions, version, access_mode):
+        return jsonify({"error": "Another save or publish changed this exam. Load the latest draft before editing again.",
+                        "code": "draft_changed"}), 409
     return jsonify({"session_id": session_id, "status": "draft", "title": title})
+
+
+@session_bp.route("/session/<session_id>/duplicate", methods=["POST"])
+@roles_required("professor")
+def duplicate_exam(session_id):
+    professor = g.current_user["name"]
+    source = get_owned_exam_content(session_id, professor)
+    if not source:
+        return jsonify({"error": "Exam not found"}), 404
+
+    questions = source["questions"]
+    if not questions:
+        return jsonify({"error": "There are no questions to duplicate"}), 409
+    suffix = " (copy)"
+    title = source["title"][:MAX_EXAM_TITLE - len(suffix)].rstrip() + suffix
+    session = create_session(professor, title, questions, source["access_mode"])
+    return jsonify(session), 201
 
 
 @session_bp.route("/session/join", methods=["POST"])
@@ -83,6 +108,8 @@ def join():
 
     if not session_id and not join_code:
         return jsonify({"error": "session_id or join_code required"}), 400
+    if session_id and not isinstance(session_id, str):
+        return jsonify({"error": "Invalid exam ID"}), 400
 
     session = join_session(
         user_name=user_name,
@@ -177,7 +204,7 @@ def list_sessions():
 @session_bp.route("/sessions/open", methods=["GET"])
 @roles_required("student")
 def open_sessions():
-    return jsonify({"sessions": list_open_exams()})
+    return jsonify({"sessions": list_open_exams(g.current_user["name"])}), 200, {"Cache-Control": "no-store"}
 
 
 @session_bp.route("/session/<session_id>/questions", methods=["GET"])
@@ -345,8 +372,8 @@ def run_question(session_id, question_id):
         f"[Test case {result['case']} · {result.get('error_type') or result.get('status')}]\n{result['stderr']}"
         for result in visible_results if result.get("stderr")
     )
-    if submit:
-        store_exam_submission(session_id, question_id, student_name, score, passed, total, overall_status)
+    if submit and not store_exam_submission(session_id, question_id, student_name, score, passed, total, overall_status):
+        return jsonify({"error": "This exam closed before the grade could be recorded", "code": "exam_closed"}), 409
     return jsonify({
         "status": overall_status,
         "score": score,

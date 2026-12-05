@@ -199,3 +199,33 @@
 .assessment-review-queue .portal-button { margin-top: 7px; }
 
 .assessment-check { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: var(--portal-muted); font-size: 13px; }
+
+.assessment-notice { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; margin-bottom: 14px; background: var(--assessment-tint); border-radius: 8px; color: var(--portal-blue); }
+
+
+.portal-form .assessment-inline-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.assessment-inline-check input { width: auto; }
+
+
+.assessment-question-preview {
+  min-width: 0;
+  padding: 12px 14px;
+  background: var(--assessment-tint);
+  border: 1px solid var(--portal-line);
+  border-radius: 12px;
+}
+.assessment-question-preview summary { cursor: pointer; font-weight: 650; }
+.assessment-question-preview h3 { margin: 16px 0 4px; }
+.assessment-preview-statement { white-space: pre-wrap; overflow-wrap: anywhere; }
+.assessment-preview-example { display: grid; gap: 7px; margin-block: 12px; }
+.assessment-preview-example pre,.assessment-preview-code pre {
+  margin-block: 4px 8px;
+  padding: 8px;
+  overflow: auto;
+  background: var(--assessment-card);
+  border-radius: 6px;
+}

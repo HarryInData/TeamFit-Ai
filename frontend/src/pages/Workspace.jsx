@@ -47,8 +47,8 @@ function ConsoleResult({ result, tab, running }) {
 }
 
 export default function Workspace() {
-  const { sessionId } = useAuth();
-  return <ExamWorkspace key={sessionId} sessionId={sessionId} />;
+  const { sessionId, user } = useAuth();
+  return <ExamWorkspace key={user?.id + ':' + sessionId} sessionId={sessionId} />;
 }
 
 function ExamWorkspace({ sessionId }) {
@@ -63,11 +63,12 @@ function ExamWorkspace({ sessionId }) {
   const [language, setLanguage] = useState(() => LANGUAGES.find(({ id }) => id === initialPosition.languageId) || LANGUAGES[0]);
   const [mobilePane, setMobilePane] = useState('problem');
   const [consoleTab, setConsoleTab] = useState('tests');
-  const [wrapCode, setWrapCode] = useState(false);
-  const [consoleOpen, setConsoleOpen] = useState(true);
+  const [editorFontSize, setEditorFontSize] = useState([12, 14, 16, 18].includes(initialPosition.editorFontSize) ? initialPosition.editorFontSize : 14);
+  const [wrapCode, setWrapCode] = useState(initialPosition.wrapCode === true);
+  const [consoleOpen, setConsoleOpen] = useState(initialPosition.consoleOpen !== false);
   const [submissionScope, setSubmissionScope] = useState('all');
   const [sideTab, setSideTab] = useState('rank');
-  const [hideStandings, setHideStandings] = useState(false);
+  const [hideStandings, setHideStandings] = useState(initialPosition.hideStandings === true);
   const [running, setRunning] = useState('');
   const [results, setResults] = useState({});
   const runLock = useRef(false);
@@ -114,8 +115,10 @@ function ExamWorkspace({ sessionId }) {
   const maxPoints = questions.reduce((sum, q) => sum + q.max_score, 0);
   const index = questions.indexOf(active);
   useEffect(() => {
-    if (active?.id && user?.id) saveWorkspacePosition(user.id, sessionId, { questionId: active.id, languageId: language.id });
-  }, [active?.id, language.id, user?.id, sessionId]);
+    if (active?.id && user?.id) saveWorkspacePosition(user.id, sessionId, {
+      questionId: active.id, languageId: language.id, wrapCode, consoleOpen, hideStandings, editorFontSize,
+    });
+  }, [active?.id, language.id, user?.id, sessionId, wrapCode, consoleOpen, hideStandings, editorFontSize]);
   const resultKey = active?.id + ':' + language.id;
   const draft = useAccountDraft(user?.id, active ? studentDraftPath(sessionId, active.id, language.id) : '', enabled);
   const starter = language.id === LANGUAGES[0].id ? active?.starter_code || '' : '';
@@ -139,12 +142,16 @@ function ExamWorkspace({ sessionId }) {
     try {
       const result = await runExamQuestion(sessionId, active.id, code, language.id, submit);
       setResults((all) => ({ ...all, [resultKey]: result }));
+      if (!submit && result.test_results?.some((test) => test.stderr || (test.error_type && !test.passed))) {
+        setConsoleTab('errors');
+      }
       if (submit) {
         setSideTab('history');
         await reload.current?.();
       }
     } catch (error) {
       setResults((all) => ({ ...all, [resultKey]: { error: error.message } }));
+      if (error.code === 'exam_closed') await reload.current?.();
     } finally {
       runLock.current = false;
       setRunning('');
@@ -170,7 +177,10 @@ function ExamWorkspace({ sessionId }) {
       <nav aria-label="Exam questions">
         {questions.map((q, i) => <button key={q.id} className="bench-question" aria-pressed={active?.id === q.id}
           disabled={Boolean(running)} onClick={() => { setQuestionId(q.id); setConsoleTab('tests'); }}>
-          <span>{i + 1} · {q.title}</span><small>{snapshot.question_scores[q.id] ?? '—'} / {q.max_score}</small>
+          <span>{i + 1} · {q.title}</span><small>
+            {snapshot.question_scores[q.id] === q.max_score && <span aria-label="Full marks">✓ </span>}
+            {snapshot.question_scores[q.id] ?? '—'} / {q.max_score}
+          </small>
         </button>)}
       </nav>
       <span className="bench-score">Score <strong>{me?.score ?? '—'} / {maxPoints}</strong></span>
@@ -209,6 +219,9 @@ function ExamWorkspace({ sessionId }) {
           <label><span className="bench-sr">Language</span><select value={language.id} disabled={Boolean(running)} onChange={(event) => setLanguage(LANGUAGES.find((item) => item.id === Number(event.target.value)))}>
             {LANGUAGES.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select></label>
+          <label><span className="bench-sr">Editor font size</span><select value={editorFontSize} onChange={(event) => setEditorFontSize(Number(event.target.value))}>
+            {[12, 14, 16, 18].map((size) => <option key={size} value={size}>{size} px</option>)}
+          </select></label>
           <button className="bench-button" aria-pressed={wrapCode} onClick={() => setWrapCode((value) => !value)}>Wrap lines</button>
           <button className="bench-button" disabled={!active || !draft.ready || Boolean(running) || !enabled} onClick={() => {
             if (window.confirm('Replace this draft with the starter code?')) {
@@ -220,7 +233,7 @@ function ExamWorkspace({ sessionId }) {
         <div className="bench-monaco">{active && !draft.ready ? <div className="bench-scroll">{draft.status === 'load-error' ? <button className="bench-button" onClick={draft.retry}>Retry loading saved code</button> : 'Loading saved code…'}</div> : active && <Editor key={resultKey} height="100%" language={language.monaco}
           value={code} theme={theme === 'dark' ? 'vs-dark' : 'vs'} onChange={(value) => draft.update(value ?? '')}
           onMount={(editor, monaco) => editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => command.current?.())}
-          options={{ ariaLabel: 'Solution code', readOnly: !enabled || Boolean(running), fontSize: 14, minimap: { enabled: false }, wordWrap: wrapCode ? 'on' : 'off', scrollBeyondLastLine: false, padding: { top: 14 }, automaticLayout: true }} />}</div>
+          options={{ ariaLabel: 'Solution code', readOnly: !enabled || Boolean(running), fontSize: editorFontSize, minimap: { enabled: false }, wordWrap: wrapCode ? 'on' : 'off', scrollBeyondLastLine: false, padding: { top: 14 }, automaticLayout: true }} />}</div>
         <section className="bench-console" data-collapsed={!consoleOpen} aria-label="Execution results">
           <div className="bench-tabs">{resultTabs.map(([id, label]) => <button key={id} aria-pressed={consoleTab === id} onClick={() => { setConsoleTab(id); setConsoleOpen(true); }}>{label}</button>)}
 

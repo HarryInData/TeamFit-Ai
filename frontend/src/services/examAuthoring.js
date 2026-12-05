@@ -1,14 +1,13 @@
 export function emptyQuestion() {
   return { idea: '', concept: '', difficulty: 'intermediate', title: '', statement: '',
-    exampleInput: '', exampleOutput: '', testCases: [{ stdin: '', expectedOutput: '' }],
+    exampleInput: '', exampleOutput: '', testCases: [],
     starterCode: '', maxScore: 100 };
 }
 
 export function serializeQuestion(question) {
-  const hasExample = Boolean(question.exampleInput || question.exampleOutput);
-  const originalSample = question.sampleTest;
+  const hasExample = question.includeExample === true || Boolean(question.exampleInput || question.exampleOutput);
   const publicTests = question.publicTests ?? [];
-  const sample = hasExample && (originalSample || question.publicTests === undefined)
+  const sample = hasExample && (question.useExampleAsTest ?? question.publicTests === undefined)
     ? [{ stdin: question.exampleInput, expected_output: question.exampleOutput, hidden: false }]
     : [];
   return {
@@ -34,7 +33,8 @@ export function restoreQuestion(source) {
     title: source.title, statement: source.statement, concept: source.concept ?? '',
     starterCode: source.starter_code, maxScore: source.max_score,
     exampleInput: example?.input ?? '', exampleOutput: example?.output ?? '',
-    extraExamples, sampleTest,
+    includeExample: Boolean(example),
+    extraExamples, useExampleAsTest: Boolean(sampleTest),
     publicTests: publicTests.filter((_, position) => position !== index),
     testCases: tests.filter((item) => item.hidden).map(({ stdin, expected_output }) => ({ stdin, expectedOutput: expected_output })),
   };
