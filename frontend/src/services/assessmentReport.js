@@ -59,6 +59,8 @@ export function makeReport(snapshot, studentName = '') {
   return {
     ...report,
     marksTitle: 'Class marksheet',
+    questionRows: results.map((row) => [row.student_name, row.question_title, row.score, row.max_score,
+      row.passed_tests, row.total_tests, row.attempts, row.status]),
     summary: [`${leaderboard.length} joined`, `${graded.size} submitted`,
       `Average score ${graded.size && total ? percent(earned, total) + '%' : '—'} across joined students`],
     headers: ['Rank', 'Student', 'Points', 'Max', 'Solved', 'Questions', 'Outcome'],

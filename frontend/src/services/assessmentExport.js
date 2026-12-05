@@ -124,11 +124,21 @@ async function createWord(report) {
 
 async function createExcel(report) {
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
-  return writeXlsxFile(
-    [report.headers.map((header) => ({ value: header, fontWeight: 'bold' })),
-      ...report.marks.map((row) => row.map((value) => value === '' ? null : value))],
-    { sheet: 'Marksheet', columns: report.headers.map((header) => ({ width: ['Student', 'Question', 'Concept', 'Outcome'].includes(header) ? 30 : 14 })) },
-  ).toBlob();
+  function sheet(name, headers, rows) {
+    return {
+      sheet: name,
+      data: [headers.map((header) => ({ value: header, fontWeight: 'bold' })),
+        ...rows.map((row) => row.map((value) => value === '' ? null : value))],
+      columns: headers.map((header) => ({ width: ['Student', 'Question', 'Concept', 'Outcome', 'Value'].includes(header) ? 30 : 14 })),
+    };
+  }
+  const sheets = [
+    sheet('Marksheet', report.headers, report.marks),
+    sheet('Assessment', ['Field', 'Value'], [['Scope', report.subject], ['Status', report.status], ['Date', reportDate(report)]]),
+  ];
+  if (report.questionRows?.length) sheets.push(sheet('Question results',
+    ['Student', 'Question', 'Points', 'Max', 'Tests passed', 'Test cases', 'Attempts', 'Outcome'], report.questionRows));
+  return writeXlsxFile(sheets).toBlob();
 }
 
 export async function exportAssessment(report, format) {
