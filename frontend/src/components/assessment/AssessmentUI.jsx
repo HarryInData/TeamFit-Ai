@@ -1,11 +1,11 @@
 import { useLocation } from 'react-router-dom';
-import { useState } from 'react';
+import { cloneElement, useEffect, useState } from 'react';
 import { dashboardDensityKey, normalizeDashboardDensity } from '../../services/dashboardDisplay';
 import './StudioStatus.css';
 
 export function AssessmentShell({ role, user, logout, links, displayTools, children }) {
   const { hash } = useLocation();
-  const [density] = useState(() => {
+  const [density, setDensity] = useState(() => {
     try { return normalizeDashboardDensity(localStorage.getItem(dashboardDensityKey(role))); } catch { return 'comfortable'; }
   });
   const current = hash.slice(1) || 'overview';
@@ -22,7 +22,7 @@ export function AssessmentShell({ role, user, logout, links, displayTools, child
         <button type="button" onClick={logout}>Log out</button>
       </div>
     </aside>
-    <div className="assessment-main">{displayTools}{children}</div>
+    <div className="assessment-main">{tools}{children}</div>
   </main>;
 }
 
