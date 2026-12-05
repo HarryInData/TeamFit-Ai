@@ -223,6 +223,7 @@ function ExamWorkspace({ sessionId }) {
         <div className="bench-scroll">
           {sideTab === 'rank' ? <>
             <p className="bench-muted">{syncError ? 'Showing last available scores' : enabled ? 'Updates every 5 seconds' : 'Saved scores'}</p>
+            {me && <p className="bench-own-score"><strong>Your rank #{me.rank}</strong><span>{me.score} / {me.max_score} points</span></p>}
             {leaderboard.length ? <ol className="bench-ranks">{leaderboard.map((student) => <li key={student.user_name} data-self={student.user_name === user?.name}>
               <span>#{student.rank}</span><strong>{student.user_name}{student.user_name === user?.name && <small> You</small>}</strong><b>{student.score}</b>
             </li>)}</ol> : <p className="bench-muted">No students in the standings yet.</p>}
