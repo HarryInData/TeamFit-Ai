@@ -263,8 +263,8 @@ export default function ProfessorDashboard() {
             try { await navigator.clipboard.writeText(url.href); setCopiedCode(url.href); }
             catch { setError('Could not copy the link. Share the join code instead.'); }
           }}>{copiedCode.endsWith('/join/' + selected.join_code) ? 'Link copied' : 'Copy join link'}</button>}
-          {selected.status === 'draft' && <button className="portal-button" disabled={loadingDraft || creating} onClick={() => editExam(selected.id)}>{loadingDraft ? 'Opening…' : 'Edit draft'}</button>}
-          {selected.status !== 'closed' && <button className={`portal-button ${selected.status === 'draft' ? 'portal-button--primary' : ''}`} disabled={changing || Boolean(editing)} onClick={() => changeStatus(selected)}>
+          {selected.status === 'draft' && <button className="portal-button" disabled={loadingDraft || changing || creating} onClick={() => editExam(selected.id)}>{loadingDraft ? 'Opening…' : 'Edit draft'}</button>}
+          {selected.status !== 'closed' && <button className={`portal-button ${selected.status === 'draft' ? 'portal-button--primary' : ''}`} disabled={changing || loadingDraft || Boolean(editing)} onClick={() => changeStatus(selected)}>
             {changing ? 'Updating…' : selected.status === 'draft' ? 'Publish exam' : 'Close exam'}
           </button>}
         </div> : <p className="portal-empty">{data ? (sessions.length ? 'No exams match this status.' : 'Create an exam to start collecting results.') : error ? 'Exam sessions could not be loaded.' : 'Loading exam sessions…'}</p>}
