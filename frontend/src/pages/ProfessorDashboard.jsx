@@ -5,6 +5,7 @@ import { emptyQuestion, serializeQuestion, restoreQuestion } from '../services/e
 import { draftStatus, examStatus } from '../services/studioStatus';
 import useAccountDraft from '../hooks/useAccountDraft';
 import { AssessmentShell, MetricStrip, StudioStatus } from '../components/assessment/AssessmentUI';
+import QuestionPreview from '../components/assessment/QuestionPreview';
 import ExamCommandCenter from '../components/assessment/ExamCommandCenter';
 import './ExamPortal.css';
 import './AssessmentDashboard.css';
@@ -254,6 +255,7 @@ export default function ProfessorDashboard() {
             {!question.testCases.length && <p className="assessment-note">No hidden cases added.</p>}
             <button className="portal-button" type="button" disabled={serializeQuestion(question).test_cases.length >= 10} onClick={() => updateQuestion(index, 'testCases', [...question.testCases, { stdin: '', expectedOutput: '' }])}>＋ Add hidden test case</button>
           </div>
+          <QuestionPreview question={question} />
           <label>Starter code<textarea maxLength={16384} rows={4} value={question.starterCode} onChange={(event) => updateQuestion(index, 'starterCode', event.target.value)} placeholder="Optional starter code shown in the editor." /></label>
           <label>Points<input type="number" min="1" max="1000" required value={question.maxScore} onChange={(event) => updateQuestion(index, 'maxScore', event.target.value)} /></label>
         </fieldset>)}
