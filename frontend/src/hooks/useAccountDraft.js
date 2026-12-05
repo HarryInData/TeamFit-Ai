@@ -38,9 +38,9 @@ export default function useAccountDraft(userId, path, canSave = true) {
   const send = useCallback((pending) => {
     // Serialize writes to a given draft, including across mounts in this tab.
     const previous = writes.get(key) || Promise.resolve();
-    const token = localStorage.getItem('teamfit_token');
     const next = previous.catch(() => {}).then(async () => {
-      if (!token || localStorage.getItem('teamfit_token') !== token) throw new Error('Sign-in changed');
+      const account = JSON.parse(localStorage.getItem('teamfit_user') || 'null');
+      if (account?.id !== userId) throw new Error('Sign-in changed');
       await saveAccountDraft(path, pending.draft);
       if (unsynced.current?.pending.revision === pending.revision) unsynced.current = null;
       try { if (readPending(key)?.revision === pending.revision) localStorage.removeItem(key); } catch { /* Account copy is already saved. */ }
@@ -49,7 +49,7 @@ export default function useAccountDraft(userId, path, canSave = true) {
     const clear = () => { if (writes.get(key) === next) writes.delete(key); };
     next.then(clear, clear);
     return next;
-  }, [key, path]);
+  }, [key, path, userId]);
 
   useEffect(() => {
     if (!key || dirty?.key !== key || !canSave) return;
