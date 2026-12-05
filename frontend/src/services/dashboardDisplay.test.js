@@ -993,3 +993,7 @@ test('dashboard display case 245 handles numeric density', () => {
 test('dashboard display case 246 handles numeric density', () => {
   assert.equal(normalizeDashboardDensity(46), 'comfortable');
 });
+
+test('dashboard display case 247 handles numeric density', () => {
+  assert.equal(normalizeDashboardDensity(47), 'comfortable');
+});
