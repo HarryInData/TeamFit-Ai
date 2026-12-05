@@ -73,6 +73,13 @@ export default function useAccountDraft(userId, path, canSave = true) {
     };
   }, [canSave, dirty, key, send]);
 
+  useEffect(() => {
+    if (!canSave || feedback?.key !== key || feedback.status !== 'save-error') return;
+    const retryOnConnect = () => setRetry((count) => count + 1);
+    window.addEventListener('online', retryOnConnect);
+    return () => window.removeEventListener('online', retryOnConnect);
+  }, [canSave, feedback, key]);
+
   function update(draft) {
     const pending = { draft, revision: `${Date.now()}:${++draftRevision}` };
     try { localStorage.setItem(key, JSON.stringify(pending)); } catch { /* still try account storage */ }
