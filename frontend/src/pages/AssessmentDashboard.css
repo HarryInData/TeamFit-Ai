@@ -14,13 +14,13 @@
   font-family: Inter, system-ui, sans-serif;
 }
 :root[data-theme="dark"] .assessment-shell {
-  --portal-ink: #e9f3f6;
-  --portal-muted: #abc0c9;
-  --portal-line: #32444e;
-  --portal-blue: #6bdac4;
-  --assessment-bg: #111b23;
-  --assessment-card: #1a2832;
-  --assessment-tint: #203d3d;
+  --portal-ink: #f1f8fa;
+  --portal-muted: #aabfcb;
+  --portal-line: #2a3c49;
+  --portal-blue: #99e9c9;
+  --assessment-bg: #0c141c;
+  --assessment-card: #121e29;
+  --assessment-tint: #153834;
 }
 .assessment-sidebar {
   position: sticky;
@@ -117,3 +117,25 @@
 .assessment-report-summary,.assessment-review { margin: 14px 0; padding: 14px; background: var(--assessment-tint); border-radius: 8px; }
 .assessment-review li { margin-top: 6px; font-size: 13px; }
 .assessment-report .assessment-picker-controls { grid-template-columns: minmax(0, 320px); }
+.assessment-authoring-fields {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.assessment-resume {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.assessment-resume h2 { margin: 0; font-size: 21px; }
+.assessment-resume p { margin: 5px 0 0; color: var(--portal-muted); }
+.assessment-hero a.portal-button { display: inline-flex; align-items: center; text-decoration: none; }
+
+:root[data-theme="dark"] .assessment-sidebar { background: #121e29; border-right: 1px solid #2a3c49; }
+:root[data-theme="dark"] .assessment-hero { background: radial-gradient(ellipse at 90% 0%, #19453e, transparent 65%), #121e29; }
+:root[data-theme="dark"] .assessment-shell .portal-button--primary { background: #99e9c9; border-color: #99e9c9; color: #102d26; }

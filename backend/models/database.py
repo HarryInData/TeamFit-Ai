@@ -30,7 +30,7 @@ _db_lock = threading.Lock()
 _SQLITE_TIMEOUT_SECONDS = 30
 
 # SQLite path (fallback)
-_SQLITE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "teamfit.db")
+_SQLITE_PATH = os.environ.get("SQLITE_PATH") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "teamfit.db")
 
 
 def _ph(n=1):
@@ -308,6 +308,14 @@ def init_db():
         if "concept" not in question_columns:
             conn.execute("ALTER TABLE exam_questions ADD COLUMN concept TEXT NOT NULL DEFAULT ''")
 
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS account_drafts (
+            user_id TEXT NOT NULL,
+            draft_key TEXT NOT NULL,
+            payload TEXT NOT NULL,
+            PRIMARY KEY (user_id, draft_key)
+        )
+    """)
     cur.execute("""CREATE INDEX IF NOT EXISTS exam_submissions_results_idx
                    ON exam_submissions(session_id, student_name, question_id, score DESC)""")
     cur.execute("""CREATE INDEX IF NOT EXISTS exam_submissions_student_idx
@@ -989,3 +997,27 @@ def get_recent_exam_submissions(session_id: str, student_name: str) -> list:
         )
     finally:
         conn.close()
+
+
+def get_account_draft(user_id: str, key: str):
+    conn = get_db()
+    try:
+        row = _fetchone(conn, f"SELECT payload FROM account_drafts WHERE user_id = {_ph()} AND draft_key = {_ph()}", (user_id, key))
+        return json.loads(row["payload"]) if row else None
+    finally:
+        conn.close()
+
+
+def save_account_draft(user_id: str, key: str, draft):
+    with _db_lock:
+        conn = get_db()
+        try:
+            if draft is None:
+                _execute(conn, f"DELETE FROM account_drafts WHERE user_id = {_ph()} AND draft_key = {_ph()}", (user_id, key)).close()
+            else:
+                _execute(conn, f"""INSERT INTO account_drafts (user_id, draft_key, payload) VALUES ({_ph(3)})
+                    ON CONFLICT (user_id, draft_key) DO UPDATE SET payload = excluded.payload""",
+                    (user_id, key, json.dumps(draft, ensure_ascii=False))).close()
+            conn.commit()
+        finally:
+            conn.close()
