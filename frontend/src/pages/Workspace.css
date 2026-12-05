@@ -135,3 +135,6 @@
 
 .bench-monaco { margin: 8px 10px 0; border: 1px solid var(--bench-line); border-radius: 8px; }
 .bench-console { margin-top: 10px; }
+
+.bench-console[data-collapsed='true'] { height: auto; }
+.bench-console-toggle { margin-left: auto; }

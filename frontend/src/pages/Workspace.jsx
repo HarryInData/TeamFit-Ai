@@ -64,6 +64,7 @@ function ExamWorkspace({ sessionId }) {
   const [mobilePane, setMobilePane] = useState('problem');
   const [consoleTab, setConsoleTab] = useState('tests');
   const [wrapCode, setWrapCode] = useState(false);
+  const [consoleOpen, setConsoleOpen] = useState(true);
   const [submissionScope, setSubmissionScope] = useState('all');
   const [sideTab, setSideTab] = useState('rank');
   const [hideStandings, setHideStandings] = useState(false);
@@ -127,6 +128,7 @@ function ExamWorkspace({ sessionId }) {
   async function run(submit) {
     if (!active || !enabled || !draft.ready || runLock.current) return;
     setConsoleTab('tests');
+    setConsoleOpen(true);
     setMobilePane('editor');
     if (!code.trim()) {
       setResults((all) => ({ ...all, [resultKey]: { error: 'Write your solution first.' } }));
@@ -219,12 +221,13 @@ function ExamWorkspace({ sessionId }) {
           value={code} theme={theme === 'dark' ? 'vs-dark' : 'vs'} onChange={(value) => draft.update(value ?? '')}
           onMount={(editor, monaco) => editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => command.current?.())}
           options={{ ariaLabel: 'Solution code', readOnly: !enabled || Boolean(running), fontSize: 14, minimap: { enabled: false }, wordWrap: wrapCode ? 'on' : 'off', scrollBeyondLastLine: false, padding: { top: 14 }, automaticLayout: true }} />}</div>
-        <section className="bench-console" aria-label="Execution results">
-          <div className="bench-tabs">{resultTabs.map(([id, label]) => <button key={id} aria-pressed={consoleTab === id} onClick={() => setConsoleTab(id)}>{label}</button>)}
+        <section className="bench-console" data-collapsed={!consoleOpen} aria-label="Execution results">
+          <div className="bench-tabs">{resultTabs.map(([id, label]) => <button key={id} aria-pressed={consoleTab === id} onClick={() => { setConsoleTab(id); setConsoleOpen(true); }}>{label}</button>)}
 
             {draft.status === 'save-error' && <button onClick={draft.retry}>Retry sync</button>}
+            <button className="bench-console-toggle" onClick={() => setConsoleOpen((value) => !value)} aria-expanded={consoleOpen}>{consoleOpen ? 'Collapse' : 'Expand'}</button>
           </div>
-          <div className="bench-scroll" aria-live="polite"><ConsoleResult result={output} tab={consoleTab} running={running} /></div>
+          {consoleOpen && <div className="bench-scroll" aria-live="polite"><ConsoleResult result={output} tab={consoleTab} running={running} /></div>}
         </section>
       </section>
 
