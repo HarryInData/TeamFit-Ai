@@ -13,6 +13,7 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
   const [snapshot, setSnapshot] = useState(null);
   const [updated, setUpdated] = useState(null);
   const [problem, setProblem] = useState('');
+  const [retryVersion, setRetryVersion] = useState(0);
   const { pathname, search: urlSearch, hash } = useLocation();
   const navigate = useNavigate();
   const tab = hash === '#exam-reports' ? 'reports' : hash === '#exam-overview' || (!hash && exam.status !== 'open') ? 'overview' : 'standings';
@@ -49,7 +50,7 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
     }
     requestSnapshot();
     return () => { controller.abort(); window.clearTimeout(timer); };
-  }, [exam.id, exam.status, refreshVersion]);
+  }, [exam.id, exam.status, refreshVersion, retryVersion]);
 
   const board = snapshot?.leaderboard ?? [];
   const results = snapshot?.question_results ?? [];
@@ -81,7 +82,7 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
         if (tab !== 'reports') (id === 'overview' ? analysisPanel : id === 'standings' ? standingsPanel : null)?.current?.focus({ preventScroll: false });
       }}>{label}</button>)}
     </div>
-    {problem && <div className="portal-alert" role="alert">{problem}</div>}
+    {problem && <div className="portal-alert" role="alert">{problem} <button className="portal-button" onClick={() => setRetryVersion((value) => value + 1)}>Retry results</button></div>}
     {!snapshot && !problem && <p className="portal-empty" role="status">Loading exam results…</p>}
     {snapshot && (tab === 'reports' ? <AssessmentReport snapshot={snapshot} studentName={studentName} onStudentChange={setStudentName} /> : <div className="assessment-split">
       <section aria-label="Leaderboard" ref={standingsPanel} tabIndex={-1}>
