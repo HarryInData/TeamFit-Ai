@@ -209,3 +209,23 @@
   gap: 8px;
 }
 .assessment-inline-check input { width: auto; }
+
+
+.assessment-question-preview {
+  min-width: 0;
+  padding: 12px 14px;
+  background: var(--portal-bg);
+  border: 1px solid var(--portal-border);
+  border-radius: 12px;
+}
+.assessment-question-preview summary { cursor: pointer; font-weight: 650; }
+.assessment-question-preview h3 { margin: 16px 0 4px; }
+.assessment-preview-statement { white-space: pre-wrap; overflow-wrap: anywhere; }
+.assessment-preview-example { display: grid; gap: 7px; margin-block: 12px; }
+.assessment-preview-example pre,.assessment-preview-code pre {
+  margin-block: 4px 8px;
+  padding: 8px;
+  overflow: auto;
+  background: var(--portal-surface);
+  border-radius: 6px;
+}
