@@ -75,3 +75,11 @@ class ExamDraftTests(unittest.TestCase):
         saved = self.client.get(self.base + "/draft", headers=self.owner_headers).json
         self.assertEqual(saved["version"], 1)
         self.assertEqual([question["title"] for question in saved["questions"]], ["Loops", "Pair Sum"])
+
+    def test_stale_revision_cannot_overwrite_the_latest_draft(self):
+        self.assertEqual(self.client.put(self.base + "/draft", headers=self.owner_headers, json=self.payload).status_code, 200)
+        stale = self.client.put(self.base + "/draft", headers=self.owner_headers,
+                                json={**self.payload, "title": "Stale edit"})
+        self.assertEqual((stale.status_code, stale.json["code"]), (409, "draft_changed"))
+        latest = self.client.get(self.base + "/draft", headers=self.owner_headers).json
+        self.assertEqual((latest["title"], latest["version"]), ("Updated exam", 1))
