@@ -38,11 +38,12 @@ export default function AssessmentReport({ snapshot, studentName, onStudentChang
     </div>
     {error && <p className="portal-alert" role="alert">{error}</p>}
     <MetricStrip items={report.metrics} />
-    <h3>Performance by question</h3>
-    <ScoreChart rows={report.chart} />
-    <div className="assessment-review"><h3>Areas to review</h3><p>{report.insightNote}</p>
+    <div className="assessment-split">
+    <section className="assessment-analysis-card"><h3>Performance by question</h3>
+    <ScoreChart rows={report.chart} /></section>
+    <section className="assessment-analysis-card"><h3>Areas to review</h3><p>{report.insightNote}</p>
       {report.insights.length > 0 && <ul>{report.insights.map((line) => <li key={line}>{line}</li>)}</ul>}
-    </div>
+    </section></div>
     <h3>{report.marksTitle}</h3>
     <div className="assessment-table-wrap"><table className="assessment-table">
       <thead><tr>{report.headers.map((header) => <th key={header} scope="col">{header}</th>)}</tr></thead>
