@@ -1,0 +1,34 @@
+export function AssessmentShell({ role, user, logout, links, children }) {
+  return <main className="assessment-shell">
+    <aside className="assessment-sidebar">
+      <a href="#overview" className="assessment-brand"><b>TF</b> TeamFit</a>
+      <nav aria-label={role + ' dashboard'}>
+        {links.map(([id, label]) => <a key={id} href={'#' + id}>{label}</a>)}
+      </nav>
+      <div className="assessment-account">
+        <span className="assessment-avatar" aria-hidden="true">{user?.name?.slice(0, 2).toUpperCase() || 'TF'}</span>
+        <div><strong>{user?.name}</strong><small>{role}</small></div>
+        <button type="button" onClick={logout}>Log out</button>
+      </div>
+    </aside>
+    <div className="assessment-main">{children}</div>
+  </main>;
+}
+
+export function MetricStrip({ items }) {
+  return <dl className="assessment-metrics">{items.map(([label, value, detail]) =>
+    <div key={label}><dt>{label}</dt><dd>{value}</dd>{detail && <small>{detail}</small>}</div>
+  )}</dl>;
+}
+
+export function ScoreChart({ rows, empty = 'Scores will appear here after grading.' }) {
+  if (!rows.length) return <p className="portal-empty">{empty}</p>;
+  return <ul className="assessment-chart">{rows.map(({ id, label, value, detail }) =>
+    <li key={id}>
+      <div><span>{label}</span><strong>{value == null ? 'No grade' : value + '%'}</strong></div>
+      <div className="assessment-track" aria-hidden="true"><i style={{ width: `${value ?? 0}%` }} /></div>
+      {detail && <small>{detail}</small>}
+    </li>
+  )}</ul>;
+}
+

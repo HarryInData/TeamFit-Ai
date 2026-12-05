@@ -214,6 +214,7 @@ def init_db():
                 submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
+        cur.execute("ALTER TABLE exam_questions ADD COLUMN IF NOT EXISTS concept TEXT NOT NULL DEFAULT ''")
         cur.execute("ALTER TABLE sessions ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'open'")
     else:
         # SQLite DDL
@@ -303,6 +304,14 @@ def init_db():
         if "status" not in session_columns:
             conn.execute("ALTER TABLE sessions ADD COLUMN status TEXT NOT NULL DEFAULT 'open'")
 
+        question_columns = {row[1] for row in conn.execute("PRAGMA table_info(exam_questions)").fetchall()}
+        if "concept" not in question_columns:
+            conn.execute("ALTER TABLE exam_questions ADD COLUMN concept TEXT NOT NULL DEFAULT ''")
+
+    cur.execute("""CREATE INDEX IF NOT EXISTS exam_submissions_results_idx
+                   ON exam_submissions(session_id, student_name, question_id, score DESC)""")
+    cur.execute("""CREATE INDEX IF NOT EXISTS exam_submissions_student_idx
+                   ON exam_submissions(student_name, session_id)""")
     cur.close()
     conn.commit()
     conn.close()
@@ -614,11 +623,11 @@ def create_session(created_by: str, title: str = "Coding Session", questions: li
             _execute(conn,
                 f"""INSERT INTO exam_questions
                    (id, session_id, title, statement, examples_json, starter_code,
-                    test_cases_json, max_score, position)
-                   VALUES ({_ph(9)})""",
+                    test_cases_json, max_score, position, concept)
+                   VALUES ({_ph(10)})""",
                 (str(uuid.uuid4()), session_id, question["title"], question["statement"],
                  json.dumps(question["examples"]), question["starter_code"],
-                 json.dumps(question["test_cases"]), question["max_score"], position),
+                 json.dumps(question["test_cases"]), question["max_score"], position, question.get("concept", "")),
             )
         conn.commit()
         conn.close()
@@ -878,18 +887,19 @@ def get_exam_question_breakdown(session_id: str) -> list:
     """Best recorded score and test outcomes for each student/question pair."""
     conn = get_db()
     rows = _fetchall(conn,
-        f"""SELECT sub.student_name, q.id AS question_id, q.title AS question_title,
-                  q.max_score, sub.score, sub.passed_tests, sub.total_tests, sub.status
-           FROM exam_questions q
-           JOIN (
-               SELECT session_id, question_id, student_name, MAX(score) AS best_score
-               FROM exam_submissions GROUP BY session_id, question_id, student_name
-           ) best ON best.question_id = q.id AND best.session_id = q.session_id
-           JOIN exam_submissions sub ON sub.session_id = best.session_id
-                AND sub.question_id = best.question_id AND sub.student_name = best.student_name
-                AND sub.score = best.best_score
-           WHERE q.session_id = {_ph()}
-           ORDER BY sub.student_name, q.position""",
+        f"""WITH ranked AS (
+               SELECT sub.*, COUNT(*) OVER (
+                   PARTITION BY student_name, question_id
+               ) AS attempts, ROW_NUMBER() OVER (
+                   PARTITION BY student_name, question_id
+                   ORDER BY score DESC, passed_tests DESC, submitted_at DESC, id DESC
+               ) AS result_order
+               FROM exam_submissions sub WHERE session_id = {_ph()}
+           )
+           SELECT sub.student_name, q.id AS question_id, q.title AS question_title,
+                  q.max_score, sub.score, sub.passed_tests, sub.total_tests, sub.status, sub.attempts
+           FROM ranked sub JOIN exam_questions q ON q.id = sub.question_id
+           WHERE sub.result_order = 1 ORDER BY sub.student_name, q.position""",
         (session_id,),
     )
     conn.close()

@@ -45,6 +45,9 @@ def create():
         examples = question.get("examples", [])
         test_cases = question.get("test_cases")
         max_score = question.get("max_score", 100)
+        concept = question.get("concept", "")
+        if not isinstance(concept, str) or len(concept) > 80:
+            return jsonify({"error": f"Question {position + 1} concept must be at most 80 characters"}), 400
         if not isinstance(q_title, str) or not q_title.strip() or len(q_title) > 160:
             return jsonify({"error": f"Question {position + 1} needs a title (maximum 160 characters)"}), 400
         if not isinstance(statement, str) or not statement.strip() or len(statement) > 20000:
@@ -76,7 +79,7 @@ def create():
         clean_questions.append({
             "title": q_title.strip(), "statement": statement.strip(),
             "starter_code": starter_code, "examples": clean_examples,
-            "test_cases": normalized_tests, "max_score": max_score,
+            "test_cases": normalized_tests, "max_score": max_score, "concept": concept.strip(),
         })
 
     session = create_session(created_by=user_name, title=title, questions=clean_questions)
