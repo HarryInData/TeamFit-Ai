@@ -7,7 +7,7 @@
   --assessment-card: #fff;
   --assessment-tint: #e7f4f0;
   display: grid;
-  grid-template-columns: 226px minmax(0, 1fr);
+  grid-template-columns: 214px minmax(0, 1fr);
   min-height: 100dvh;
   background: var(--assessment-bg);
   color: var(--portal-ink);
@@ -28,8 +28,8 @@
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  gap: 36px;
-  padding: 29px 18px;
+  gap: 23px;
+  padding: 22px;
   color: #e7f2f4;
   background: #112632;
 }
@@ -46,7 +46,7 @@
 .assessment-account strong { display: block; overflow-wrap: anywhere; }
 .assessment-account small { display: block; color: #b2cad4; }
 .assessment-account button { background: transparent; color: #dcebef; border: 1px solid #526a75; border-radius: 8px; padding: 7px 12px; }
-.assessment-main { padding: clamp(18px, 4vw, 48px) clamp(14px, 4vw, 54px) 88px; width: min(100%, 1440px); margin-inline: auto; }
+.assessment-main { padding: 30px clamp(16px, 2.3vw, 30px) 88px; width: min(100%, 1440px); margin-inline: auto; }
 .assessment-main [id] { scroll-margin-top: 18px; }
 .assessment-hero {
   display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 22px;
