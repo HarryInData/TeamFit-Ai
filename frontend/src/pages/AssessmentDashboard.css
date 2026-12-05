@@ -154,3 +154,11 @@
 
 .assessment-metrics[data-columns='4'] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 1000px) { .assessment-metrics[data-columns='4'] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.assessment-split { display: grid; grid-template-columns: minmax(0, 1.47fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.assessment-split > * { min-width: 0; }
+@media (max-width: 1060px) { .assessment-split { grid-template-columns: minmax(0, 1fr); } }
+
+.assessment-analysis-card { padding: 16px; border: 1px solid var(--portal-line); border-radius: 12px; }
+.assessment-analysis-card h3 { font-size: 17px; margin: 0 0 8px; }
+.assessment-note { color: var(--portal-muted); font-size: 13px; margin: 0; }

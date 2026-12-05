@@ -62,7 +62,8 @@ export default function ExamCommandCenter({ exam, onSummary }) {
     </div>
     {problem && <div className="portal-alert" role="alert">{problem}</div>}
     {!snapshot && !problem && <p className="portal-empty" role="status">Loading exam results…</p>}
-    {snapshot && (tab === 'reports' ? <AssessmentReport snapshot={snapshot} studentName={studentName} onStudentChange={setStudentName} /> : tab === 'standings' ? <>
+    {snapshot && (tab === 'reports' ? <AssessmentReport snapshot={snapshot} studentName={studentName} onStudentChange={setStudentName} /> : <div className="assessment-split">
+      <section aria-label="Leaderboard">
       <div className="assessment-table-tools">
         <label>Find a student<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name" /></label>
         <span>{board.length} joined · {participants.size} submitted</span>
@@ -76,14 +77,17 @@ export default function ExamCommandCenter({ exam, onSummary }) {
         </tr>)}</tbody>
       </table></div>
       {!visible.length && <p className="portal-empty">{board.length ? 'No students match this search.' : 'Students will appear here as they join.'}</p>}
-    </> : <>
-      <MetricStrip items={[
+      </section>
+      <section className="assessment-analysis-card" aria-label="Overview analysis">
+      <h3>Overview analysis</h3>
+      {tab === 'overview' && <MetricStrip items={[
         ['Participation', board.length ? `${participants.size} / ${board.length}` : '—', 'Students with graded submissions'],
         ['Average score', summary.average == null ? '—' : summary.average + '%', 'Across everyone who joined'],
         ['Graded attempts', summary.attempts, 'Recorded submissions'],
-      ]} />
-      <h3>Performance by question</h3>
+      ]} />}
+      <p className="assessment-note">Average marks by question</p>
       <ScoreChart rows={questionRows} />
-    </>)}
+      </section>
+    </div>)}
   </section>;
 }
