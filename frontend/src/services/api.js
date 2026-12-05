@@ -231,11 +231,11 @@ export async function generateQuestionDraft(description, difficulty = 'intermedi
 
 /* ── Sessions ── */
 
-export async function createSession(title = 'Practical Exam', questions = []) {
+export async function createSession(title = 'Practical Exam', questions = [], accessMode = 'listed') {
   return apiFetch(`${API_BASE}/session/create`, {
     method: 'POST',
     headers: authHeaders(),
-    body: JSON.stringify({ title, questions }),
+    body: JSON.stringify({ title, questions, access_mode: accessMode }),
   });
 }
 
@@ -341,9 +341,9 @@ export function getExamDraft(id) {
   });
 }
 
-export function updateExamDraft(id, title, questions, version) {
+export function updateExamDraft(id, title, questions, version, accessMode) {
   return apiFetch(API_BASE + '/session/' + encodeURIComponent(id) + '/draft', {
-    method: 'PUT', headers: authHeaders(), body: JSON.stringify({ title, questions, version }),
+    method: 'PUT', headers: authHeaders(), body: JSON.stringify({ title, questions, version, access_mode: accessMode }),
   });
 }
 
