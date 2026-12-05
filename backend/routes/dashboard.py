@@ -108,7 +108,7 @@ def professor_exams():
         "sessions": [{key: session[key] for key in ("id", "title", "status", "join_code", "member_count", "created_at")}
                      for session in sessions],
         "total_students": len(students),
-    })
+    }), 200, {"Cache-Control": "no-store"}
 
 
 @dashboard_bp.route("/dashboard/exams/<session_id>", methods=["GET"])
@@ -125,7 +125,7 @@ def professor_exam_analysis(session_id):
 def student_dashboard():
     progress = get_student_exam_progress(g.current_user.get("name", ""))
     progress["open_exams"] = list_open_exams()
-    return jsonify(progress)
+    return jsonify(progress), 200, {"Cache-Control": "no-store"}
 
 
 @dashboard_bp.route("/dashboard/report", methods=["GET"])

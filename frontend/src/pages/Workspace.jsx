@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import Editor from '@monaco-editor/react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/auth';
 import { useTheme } from '../context/useTheme';
 import { getStudentWorkspace, runExamQuestion, studentDraftPath } from '../services/api';
+import { StudioStatus } from '../components/assessment/AssessmentUI';
+import { draftStatus, examStatus } from '../services/studioStatus';
 import useAccountDraft from '../hooks/useAccountDraft';
 import { getWorkspacePosition, saveWorkspacePosition } from '../services/workspacePosition';
 import LANGUAGES from '../config/languages';
@@ -56,10 +58,13 @@ function ExamWorkspace({ sessionId }) {
   const [snapshot, setSnapshot] = useState(null);
   const [syncError, setSyncError] = useState('');
   const [initialPosition] = useState(() => getWorkspacePosition(user?.id, sessionId));
-  const [questionId, setQuestionId] = useState(initialPosition.questionId || '');
+  const [searchParams] = useSearchParams();
+  const [questionId, setQuestionId] = useState(searchParams.get('question') || initialPosition.questionId || '');
   const [language, setLanguage] = useState(() => LANGUAGES.find(({ id }) => id === initialPosition.languageId) || LANGUAGES[0]);
   const [mobilePane, setMobilePane] = useState('problem');
   const [consoleTab, setConsoleTab] = useState('tests');
+  const [wrapCode, setWrapCode] = useState(false);
+  const [consoleOpen, setConsoleOpen] = useState(true);
   const [submissionScope, setSubmissionScope] = useState('all');
   const [sideTab, setSideTab] = useState('rank');
   const [hideStandings, setHideStandings] = useState(false);
@@ -73,6 +78,7 @@ function ExamWorkspace({ sessionId }) {
     const controller = new AbortController();
     let timer;
     let loading = false;
+    let closed = false;
     async function poll() {
       if (loading || controller.signal.aborted) return;
       loading = true;
@@ -81,13 +87,14 @@ function ExamWorkspace({ sessionId }) {
         const data = await getStudentWorkspace(sessionId, controller.signal);
         if (!controller.signal.aborted) {
           setSnapshot(data);
+          closed = data.status === 'closed';
           setSyncError('');
         }
       } catch (error) {
         if (!controller.signal.aborted) setSyncError(error.message);
       } finally {
         loading = false;
-        if (!controller.signal.aborted) timer = window.setTimeout(tick, 5000);
+        if (!controller.signal.aborted && !closed) timer = window.setTimeout(tick, 5000);
       }
     }
     function tick() {
@@ -114,11 +121,14 @@ function ExamWorkspace({ sessionId }) {
   const starter = language.id === LANGUAGES[0].id ? active?.starter_code || '' : '';
   const code = draft.draft ?? previousDraft(user?.id + ':' + sessionId + ':' + resultKey) ?? starter;
   const output = results[resultKey];
+  const sync = draftStatus(draft.status, draft.draft !== null);
+  const stage = examStatus(snapshot?.status);
   const attempts = (snapshot?.submissions || []).filter((attempt) => submissionScope === 'all' || attempt.question_id === active?.id);
 
   async function run(submit) {
     if (!active || !enabled || !draft.ready || runLock.current) return;
     setConsoleTab('tests');
+    setConsoleOpen(true);
     setMobilePane('editor');
     if (!code.trim()) {
       setResults((all) => ({ ...all, [resultKey]: { error: 'Write your solution first.' } }));
@@ -147,7 +157,7 @@ function ExamWorkspace({ sessionId }) {
     <header className="bench-header">
       <div className="bench-heading">
         <button className="bench-button" onClick={() => navigate('/session')}>← Dashboard</button>
-        <div><strong>{snapshot?.title || 'Coding workspace'}</strong><small>{enabled ? 'Exam open' : snapshot?.status === 'closed' ? 'Exam closed' : 'Exam session'}{syncError ? ' · Updates interrupted' : ''}</small></div>
+        <div><strong>{snapshot?.title || 'Coding workspace'}</strong>{snapshot && <StudioStatus tone={stage.tone}>{stage.label}</StudioStatus>}</div>
       </div>
       <div className="bench-actions">
         <ThemeToggle inline />
@@ -199,6 +209,7 @@ function ExamWorkspace({ sessionId }) {
           <label><span className="bench-sr">Language</span><select value={language.id} disabled={Boolean(running)} onChange={(event) => setLanguage(LANGUAGES.find((item) => item.id === Number(event.target.value)))}>
             {LANGUAGES.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select></label>
+          <button className="bench-button" aria-pressed={wrapCode} onClick={() => setWrapCode((value) => !value)}>Wrap lines</button>
           <button className="bench-button" disabled={!active || !draft.ready || Boolean(running) || !enabled} onClick={() => {
             if (window.confirm('Replace this draft with the starter code?')) {
               draft.update(starter);
@@ -209,13 +220,14 @@ function ExamWorkspace({ sessionId }) {
         <div className="bench-monaco">{active && !draft.ready ? <div className="bench-scroll">{draft.status === 'load-error' ? <button className="bench-button" onClick={draft.retry}>Retry loading saved code</button> : 'Loading saved code…'}</div> : active && <Editor key={resultKey} height="100%" language={language.monaco}
           value={code} theme={theme === 'dark' ? 'vs-dark' : 'vs'} onChange={(value) => draft.update(value ?? '')}
           onMount={(editor, monaco) => editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => command.current?.())}
-          options={{ ariaLabel: 'Solution code', readOnly: !enabled || Boolean(running), fontSize: 14, minimap: { enabled: false }, scrollBeyondLastLine: false, padding: { top: 14 }, automaticLayout: true }} />}</div>
-        <section className="bench-console" aria-label="Execution results">
-          <div className="bench-tabs">{resultTabs.map(([id, label]) => <button key={id} aria-pressed={consoleTab === id} onClick={() => setConsoleTab(id)}>{label}</button>)}
-            <small className="bench-inline-sync" role="status">{draft.status === 'save-error' ? 'Draft sync failed' : draft.status === 'saving' ? 'Syncing draft…' : draft.draft !== null && draft.ready ? 'Draft saved to account' : 'Account autosave is on'}</small>
+          options={{ ariaLabel: 'Solution code', readOnly: !enabled || Boolean(running), fontSize: 14, minimap: { enabled: false }, wordWrap: wrapCode ? 'on' : 'off', scrollBeyondLastLine: false, padding: { top: 14 }, automaticLayout: true }} />}</div>
+        <section className="bench-console" data-collapsed={!consoleOpen} aria-label="Execution results">
+          <div className="bench-tabs">{resultTabs.map(([id, label]) => <button key={id} aria-pressed={consoleTab === id} onClick={() => { setConsoleTab(id); setConsoleOpen(true); }}>{label}</button>)}
+
             {draft.status === 'save-error' && <button onClick={draft.retry}>Retry sync</button>}
+            <button className="bench-console-toggle" onClick={() => setConsoleOpen((value) => !value)} aria-expanded={consoleOpen}>{consoleOpen ? 'Collapse' : 'Expand'}</button>
           </div>
-          <div className="bench-scroll" aria-live="polite"><ConsoleResult result={output} tab={consoleTab} running={running} /></div>
+          {consoleOpen && <div className="bench-scroll" aria-live="polite"><ConsoleResult result={output} tab={consoleTab} running={running} /></div>}
         </section>
       </section>
 
@@ -237,10 +249,11 @@ function ExamWorkspace({ sessionId }) {
           </select></label>{attempts.length ? <ul className="bench-history">{attempts.map((attempt) => <li key={attempt.id}>
             <strong>{questions.find((q) => q.id === attempt.question_id)?.title || 'Question'}</strong>
             <span>{attempt.status} · {attempt.score} points · {attempt.passed_tests}/{attempt.total_tests} passed</span>
+            {attempt.submitted_at && <time>{new Date(attempt.submitted_at).toLocaleString()}</time>}
           </li>)}</ul> : <p className="bench-muted">No graded submissions for this selection.</p>}</>}
         </div>
       </aside>
     </div>
-    <footer className="bench-footer"><span>{draft.status === 'save-error' ? 'Draft sync failed' : draft.status === 'saving' ? 'Syncing draft…' : draft.draft !== null && draft.ready ? 'Saved to your TeamFit account' : 'Account autosave is on'}</span><kbd>Ctrl / ⌘ + Enter to run tests</kbd></footer>
+    <footer className="bench-footer"><StudioStatus announce tone={sync.tone}>{sync.label}</StudioStatus><kbd>Ctrl / ⌘ + Enter to run tests</kbd></footer>
   </main>;
 }

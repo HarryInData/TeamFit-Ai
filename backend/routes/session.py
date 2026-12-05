@@ -8,10 +8,11 @@ from models.database import (
     get_session_by_code, get_all_sessions, get_session, list_exam_questions,
     list_open_exams, start_session, close_session, auto_idle_stale_students,
     get_exam_question, store_exam_submission, get_exam_leaderboard,
-    get_recent_exam_submissions, get_exam_question_breakdown
+    get_recent_exam_submissions, get_exam_question_breakdown, update_draft_exam
 )
 from services.judge0 import execute_code_cases, ExecutionUnavailable, SUPPORTED_LANGUAGES, MAX_SOURCE_BYTES
 from services.ai_summary import generate_ai_summary
+from services.exam_authoring import validate_exam
 from middleware.auth import jwt_required, roles_required
 
 session_bp = Blueprint("session", __name__)
@@ -25,64 +26,11 @@ def create():
     data = request.get_json(silent=True)
     if data is None:
         data = {}
-    if not isinstance(data, dict):
-        return jsonify({"error": "Request body must be a JSON object"}), 400
-    user_name = g.current_user.get("name", "Unknown")
-    title = data.get("title", "Practical Exam")
-    if not isinstance(title, str) or not title.strip() or len(title.strip()) > 120:
-        return jsonify({"error": "Session title must be between 1 and 120 characters"}), 400
-    title = title.strip()
-
-    questions = data.get("questions")
-    if not isinstance(questions, list) or not 1 <= len(questions) <= 20:
-        return jsonify({"error": "Add between 1 and 20 questions before creating the exam"}), 400
-    clean_questions = []
-    for position, question in enumerate(questions):
-        if not isinstance(question, dict):
-            return jsonify({"error": f"Question {position + 1} must be an object"}), 400
-        q_title = question.get("title")
-        statement = question.get("statement")
-        starter_code = question.get("starter_code", "")
-        examples = question.get("examples", [])
-        test_cases = question.get("test_cases")
-        max_score = question.get("max_score", 100)
-        concept = question.get("concept", "")
-        if not isinstance(concept, str) or len(concept) > 80:
-            return jsonify({"error": f"Question {position + 1} concept must be at most 80 characters"}), 400
-        if not isinstance(q_title, str) or not q_title.strip() or len(q_title) > 160:
-            return jsonify({"error": f"Question {position + 1} needs a title (maximum 160 characters)"}), 400
-        if not isinstance(statement, str) or not statement.strip() or len(statement) > 20000:
-            return jsonify({"error": f"Question {position + 1} needs a problem statement (maximum 20,000 characters)"}), 400
-        if not isinstance(starter_code, str) or len(starter_code) > 16384:
-            return jsonify({"error": f"Question {position + 1} starter code is too large"}), 400
-        if not isinstance(examples, list) or len(examples) > 10:
-            return jsonify({"error": f"Question {position + 1} can have at most 10 examples"}), 400
-        if not isinstance(test_cases, list) or not 1 <= len(test_cases) <= 10:
-            return jsonify({"error": f"Question {position + 1} needs between 1 and 10 test cases"}), 400
-        if isinstance(max_score, bool) or not isinstance(max_score, int) or not 1 <= max_score <= 1000:
-            return jsonify({"error": f"Question {position + 1} max_score must be from 1 to 1000"}), 400
-        normalized_tests = []
-        for case in test_cases:
-            if (not isinstance(case, dict) or not isinstance(case.get("stdin", ""), str)
-                    or not isinstance(case.get("expected_output"), str)
-                    or len(case.get("stdin", "")) > 10000 or len(case["expected_output"]) > 10000):
-                return jsonify({"error": f"Question {position + 1} has an invalid test case"}), 400
-            normalized_tests.append({
-                "stdin": case.get("stdin", ""),
-                "expected_output": case["expected_output"],
-                "hidden": bool(case.get("hidden", True)),
-            })
-        clean_examples = []
-        for example in examples:
-            if not isinstance(example, dict) or not isinstance(example.get("input", ""), str) or not isinstance(example.get("output", ""), str):
-                return jsonify({"error": f"Question {position + 1} has an invalid example"}), 400
-            clean_examples.append({"input": example.get("input", ""), "output": example.get("output", "")})
-        clean_questions.append({
-            "title": q_title.strip(), "statement": statement.strip(),
-            "starter_code": starter_code, "examples": clean_examples,
-            "test_cases": normalized_tests, "max_score": max_score, "concept": concept.strip(),
-        })
-
+    try:
+        title, clean_questions = validate_exam(data)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    user_name = g.current_user["name"]
     session = create_session(created_by=user_name, title=title, questions=clean_questions)
 
     return jsonify({
@@ -93,6 +41,28 @@ def create():
         "created_by": session["created_by"],
         "status": session["status"],
     }), 201
+
+
+@session_bp.route("/session/<session_id>/draft", methods=["GET", "PUT"])
+@roles_required("professor")
+def exam_draft(session_id):
+    session = get_session(session_id)
+    professor = g.current_user["name"]
+    if not session or session["created_by"] != professor:
+        return jsonify({"error": "Exam not found"}), 404
+    if session["status"] != "draft":
+        return jsonify({"error": "Only unpublished drafts can be edited"}), 409
+
+    if request.method == "GET":
+        return jsonify({"title": session["title"], "questions": list_exam_questions(session_id, include_tests=True)}), 200, {"Cache-Control": "no-store"}
+
+    try:
+        title, questions = validate_exam(request.get_json(silent=True))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    if not update_draft_exam(session_id, professor, title, questions):
+        return jsonify({"error": "This exam is no longer a draft"}), 409
+    return jsonify({"session_id": session_id, "status": "draft", "title": title})
 
 
 @session_bp.route("/session/join", methods=["POST"])
