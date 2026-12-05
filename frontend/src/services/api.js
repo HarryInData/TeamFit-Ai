@@ -90,7 +90,16 @@ async function waitForFirebaseUser() {
   });
 }
 
-async function refreshBackendToken(originalToken) {
+const tokenRefreshes = new Map();
+
+function refreshBackendToken(originalToken) {
+  if (tokenRefreshes.has(originalToken)) return tokenRefreshes.get(originalToken);
+  const request = requestBackendToken(originalToken).finally(() => tokenRefreshes.delete(originalToken));
+  tokenRefreshes.set(originalToken, request);
+  return request;
+}
+
+async function requestBackendToken(originalToken) {
   try {
     const firebaseUser = await waitForFirebaseUser();
     if (!firebaseUser || originalToken !== getToken()) return null;
