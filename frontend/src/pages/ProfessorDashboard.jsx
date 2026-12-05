@@ -192,18 +192,18 @@ export default function ProfessorDashboard() {
           <label>Concept assessed <small>Optional · used in student feedback and reports</small><input maxLength={80} value={question.concept} onChange={(event) => updateQuestion(index, 'concept', event.target.value)} placeholder="e.g. Hash maps" /></label>
           <label>Problem description<textarea required maxLength={20000} rows={5} value={question.statement} onChange={(event) => updateQuestion(index, 'statement', event.target.value)} placeholder="Describe the problem, input, output, and constraints." /></label>
           <div className="portal-form-columns">
-            <label>Example input<textarea rows={3} value={question.exampleInput} onChange={(event) => updateQuestion(index, 'exampleInput', event.target.value)} /></label>
-            <label>Example output<textarea rows={3} value={question.exampleOutput} onChange={(event) => updateQuestion(index, 'exampleOutput', event.target.value)} /></label>
+            <label>Example input<textarea maxLength={10000} rows={3} value={question.exampleInput} onChange={(event) => updateQuestion(index, 'exampleInput', event.target.value)} /></label>
+            <label>Example output<textarea maxLength={10000} rows={3} value={question.exampleOutput} onChange={(event) => updateQuestion(index, 'exampleOutput', event.target.value)} /></label>
           </div>
           <div className="portal-test-cases"><div className="portal-test-cases-heading"><strong>Hidden test cases</strong><span>Inputs and expected output stay private from students.</span></div>
             {question.testCases.map((testCase, caseIndex) => <div className="portal-form-columns portal-test-case" key={caseIndex}>
-              <label>Input {caseIndex + 1}<textarea required rows={3} value={testCase.stdin} onChange={(event) => updateTestCase(index, caseIndex, 'stdin', event.target.value)} /></label>
-              <label>Expected output<textarea required rows={3} value={testCase.expectedOutput} onChange={(event) => updateTestCase(index, caseIndex, 'expectedOutput', event.target.value)} /></label>
+              <label>Input {caseIndex + 1}<textarea maxLength={10000} rows={3} value={testCase.stdin} onChange={(event) => updateTestCase(index, caseIndex, 'stdin', event.target.value)} /></label>
+              <label>Expected output<textarea maxLength={10000} rows={3} value={testCase.expectedOutput} onChange={(event) => updateTestCase(index, caseIndex, 'expectedOutput', event.target.value)} /></label>
               {question.testCases.length > 1 && <button className="portal-button portal-remove-test" type="button" onClick={() => updateQuestion(index, 'testCases', question.testCases.filter((_, i) => i !== caseIndex))}>Remove test case</button>}
             </div>)}
             <button className="portal-button" type="button" disabled={serializeQuestion(question).test_cases.length >= 10} onClick={() => updateQuestion(index, 'testCases', [...question.testCases, { stdin: '', expectedOutput: '' }])}>＋ Add hidden test case</button>
           </div>
-          <label>Starter code<textarea rows={4} value={question.starterCode} onChange={(event) => updateQuestion(index, 'starterCode', event.target.value)} placeholder="Optional starter code shown in the editor." /></label>
+          <label>Starter code<textarea maxLength={16384} rows={4} value={question.starterCode} onChange={(event) => updateQuestion(index, 'starterCode', event.target.value)} placeholder="Optional starter code shown in the editor." /></label>
           <label>Points<input type="number" min="1" max="1000" required value={question.maxScore} onChange={(event) => updateQuestion(index, 'maxScore', event.target.value)} /></label>
         </fieldset>)}
         </div>
