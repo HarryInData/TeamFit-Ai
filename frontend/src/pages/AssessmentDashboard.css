@@ -108,3 +108,12 @@
   .assessment-metrics > div { padding: 13px; }
   .assessment-picker-controls { grid-template-columns: 1fr; }
 }
+.assessment-report-header,.assessment-downloads {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+.assessment-report-header { gap: 16px; margin-top: 18px; }
+.assessment-report-header h3,.assessment-review h3 { margin: 0 0 5px; }
+.assessment-report-header p,.assessment-review p,.assessment-report-summary { margin: 0; color: var(--portal-muted); font-size: 13px; }
+.assessment-report-summary,.assessment-review { margin: 14px 0; padding: 14px; background: var(--assessment-tint); border-radius: 8px; }
+.assessment-review li { margin-top: 6px; font-size: 13px; }
+.assessment-report .assessment-picker-controls { grid-template-columns: minmax(0, 320px); }

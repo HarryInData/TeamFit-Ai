@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { getExamAnalysis } from '../../services/api';
 import { MetricStrip, ScoreChart } from './AssessmentUI';
 
-const percent = (part, whole) => whole ? Math.round(part * 100 / whole) : null;
-const tabs = [['standings', 'Leaderboard'], ['overview', 'Overview analysis']];
+import AssessmentReport from './AssessmentReport';
+import { percent, questionChart } from '../../services/assessmentReport';
+const tabs = [['standings', 'Leaderboard'], ['overview', 'Overview analysis'], ['reports', 'Reports']];
 
 export default function ExamCommandCenter({ exam }) {
   const [snapshot, setSnapshot] = useState(null);
@@ -11,6 +12,7 @@ export default function ExamCommandCenter({ exam }) {
   const [problem, setProblem] = useState('');
   const [tab, setTab] = useState(exam.status === 'open' ? 'standings' : 'overview');
   const [search, setSearch] = useState('');
+  const [studentName, setStudentName] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -40,18 +42,7 @@ export default function ExamCommandCenter({ exam }) {
   const board = snapshot?.leaderboard ?? [];
   const results = snapshot?.question_results ?? [];
   const participants = new Set(results.map((result) => result.student_name));
-  const byQuestion = new Map();
-  for (const result of results) {
-    const group = byQuestion.get(result.question_id) ?? [];
-    group.push(result);
-    byQuestion.set(result.question_id, group);
-  }
-  const questionRows = (snapshot?.questions ?? []).map((question) => {
-    const graded = byQuestion.get(question.id) ?? [];
-    return { id: question.id, label: question.title,
-      value: percent(graded.reduce((sum, row) => sum + row.score, 0), graded.length * question.max_score),
-      detail: [question.concept, `${graded.length} of ${board.length} students submitted`].filter(Boolean).join(' · ') };
-  });
+  const questionRows = questionChart(snapshot?.questions ?? [], results, board.length);
   const visible = board.filter((student) => student.user_name.toLowerCase().includes(search.trim().toLowerCase()));
 
   return <section className="portal-panel assessment-analysis" id="exam-analysis">
@@ -66,16 +57,17 @@ export default function ExamCommandCenter({ exam }) {
     </div>
     {problem && <div className="portal-alert" role="alert">{problem}</div>}
     {!snapshot && !problem && <p className="portal-empty" role="status">Loading exam results…</p>}
-    {snapshot && (tab === 'standings' ? <>
+    {snapshot && (tab === 'reports' ? <AssessmentReport snapshot={snapshot} studentName={studentName} onStudentChange={setStudentName} /> : tab === 'standings' ? <>
       <div className="assessment-table-tools">
         <label>Find a student<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name" /></label>
         <span>{board.length} joined · {participants.size} submitted</span>
       </div>
       <div className="assessment-table-wrap"><table className="assessment-table">
-        <thead><tr><th>Rank</th><th>Student</th><th>Points</th><th>Solved</th><th>Status</th></tr></thead>
+        <thead><tr><th>Rank</th><th>Student</th><th>Points</th><th>Solved</th><th>Status</th><th>Report</th></tr></thead>
         <tbody>{visible.map((row) => <tr key={row.user_name}>
           <td>#{row.rank}</td><th scope="row">{row.user_name}</th><td>{row.score} / {row.max_score}</td>
           <td>{row.questions_solved} / {row.questions_total}</td><td>{participants.has(row.user_name) ? 'Submitted' : 'Awaiting submission'}</td>
+          <td><button className="portal-button" aria-label={`View report for ${row.user_name}`} onClick={() => { setStudentName(row.user_name); setTab('reports'); }}>View report</button></td>
         </tr>)}</tbody>
       </table></div>
       {!visible.length && <p className="portal-empty">{board.length ? 'No students match this search.' : 'Students will appear here as they join.'}</p>}

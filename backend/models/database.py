@@ -927,14 +927,19 @@ def get_student_exam_progress(student_name: str) -> dict:
         (student_name,),
     )
     submissions = _fetchall(conn,
-        f"""SELECT es.session_id, es.question_id, q.title AS question_title,
-                  MAX(es.score) AS score, MAX(es.passed_tests) AS passed_tests,
-                  MAX(es.total_tests) AS total_tests
-           FROM exam_submissions es
-           JOIN exam_questions q ON q.id = es.question_id
-           WHERE es.student_name = {_ph()}
-           GROUP BY es.session_id, es.question_id, q.title
-           ORDER BY es.session_id, q.position""",
+        f"""WITH ranked AS (
+               SELECT es.*, COUNT(*) OVER (
+                   PARTITION BY session_id, question_id
+               ) AS attempts, ROW_NUMBER() OVER (
+                   PARTITION BY session_id, question_id
+                   ORDER BY score DESC, passed_tests DESC, submitted_at DESC, id DESC
+               ) AS result_order
+               FROM exam_submissions es WHERE es.student_name = {_ph()}
+           )
+           SELECT es.session_id, es.question_id, q.title AS question_title, q.max_score,
+                  q.concept, es.score, es.passed_tests, es.total_tests, es.attempts, es.status
+           FROM ranked es JOIN exam_questions q ON q.id = es.question_id
+           WHERE es.result_order = 1 ORDER BY es.session_id, q.position""",
         (student_name,),
     )
     conn.close()

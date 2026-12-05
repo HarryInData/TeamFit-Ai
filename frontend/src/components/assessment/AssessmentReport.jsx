@@ -1,0 +1,50 @@
+import { useState } from 'react';
+import { ScoreChart } from './AssessmentUI';
+import { makeReport } from '../../services/assessmentReport';
+
+export default function AssessmentReport({ snapshot, studentName, onStudentChange }) {
+  const [downloading, setDownloading] = useState('');
+  const [error, setError] = useState('');
+  const report = makeReport(snapshot, studentName);
+
+  async function download(format) {
+    setDownloading(format);
+    setError('');
+    try {
+      const { exportAssessment } = await import('../../services/assessmentExport');
+      await exportAssessment(report, format);
+    } catch {
+      setError('The report could not be downloaded. Please try again.');
+    } finally { setDownloading(''); }
+  }
+
+  return <div className="assessment-report">
+    <div className="assessment-picker-controls">
+      <label>Report scope<select value={studentName} onChange={(event) => onStudentChange(event.target.value)}>
+        <option value="">Whole class</option>
+        {snapshot.leaderboard.map((row) => <option key={row.user_name} value={row.user_name}>{row.user_name}</option>)}
+      </select></label>
+    </div>
+    <section className="assessment-report-header">
+      <div><h3>{report.title}</h3><p>{report.subject} · {report.status}</p></div>
+      <div className="assessment-downloads" aria-label="Download report">
+        {['PDF', 'DOCX', 'XLSX'].map((format) => <button key={format} type="button" className="portal-button" disabled={Boolean(downloading)} onClick={() => download(format)}>
+          {downloading === format ? 'Preparing…' : 'Download ' + format}
+        </button>)}
+      </div>
+    </section>
+    {error && <p className="portal-alert" role="alert">{error}</p>}
+    <p className="assessment-report-summary">{report.summary.join(' · ')}</p>
+    <h3>Performance by question</h3>
+    <ScoreChart rows={report.chart} />
+    <div className="assessment-review"><h3>Areas to review</h3><p>{report.insightNote}</p>
+      {report.insights.length > 0 && <ul>{report.insights.map((line) => <li key={line}>{line}</li>)}</ul>}
+    </div>
+    <h3>{report.marksTitle}</h3>
+    <div className="assessment-table-wrap"><table className="assessment-table">
+      <thead><tr>{report.headers.map((header) => <th key={header} scope="col">{header}</th>)}</tr></thead>
+      <tbody>{report.marks.map((row, index) => <tr key={index}>{row.map((value, column) => <td key={column}>{value === '' ? '—' : value}</td>)}</tr>)}</tbody>
+    </table></div>
+    {!report.marks.length && <p className="portal-empty">No marks to show yet.</p>}
+  </div>;
+}

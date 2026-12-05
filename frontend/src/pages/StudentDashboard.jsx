@@ -2,15 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/auth';
 import { getStudentDashboard, joinSession } from '../services/api';
+import { AssessmentShell, MetricStrip, ScoreChart } from '../components/assessment/AssessmentUI';
+import { percent } from '../services/assessmentReport';
 import './ExamPortal.css';
-
-function formatMark(exam, submissions) {
-  const hasSubmission = submissions.some((submission) => submission.session_id === exam.id);
-  if (exam.status === 'open' && !hasSubmission) return 'In progress · no submissions yet';
-  if (!exam.possible_score) return 'Not graded';
-  const progress = exam.status === 'open' ? ' · in progress' : '';
-  return `${exam.earned_score}/${exam.possible_score} (${Math.round(exam.earned_score * 100 / exam.possible_score)}%)${progress}`;
-}
+import './AssessmentDashboard.css';
 
 export default function StudentDashboard() {
   const { user, logout, sessionId, setSession } = useAuth();
@@ -19,6 +14,7 @@ export default function StudentDashboard() {
   const [joinCode, setJoinCode] = useState('');
   const [error, setError] = useState('');
   const [loadingExam, setLoadingExam] = useState('');
+  const [selectedExamId, setSelectedExamId] = useState('');
 
   const refresh = useCallback(async () => {
     try { setData(await getStudentDashboard()); } catch (err) { setError(err.message); }
@@ -41,57 +37,75 @@ export default function StudentDashboard() {
   }
 
   const exams = data?.exams || [];
-  const completedExams = exams.filter((exam) => exam.status === 'closed');
-  const completedEarned = completedExams.reduce((total, exam) => total + (exam.earned_score || 0), 0);
-  const completedPossible = completedExams.reduce((total, exam) => total + (exam.possible_score || 0), 0);
-  return (
-    <main className="portal-shell studio-portal"><aside className="studio-sidebar"><a className="studio-side-brand" href="#overview"><span>T</span>teamfit.</a><p>ACADEMIC WORKSPACE</p><nav aria-label="Student navigation"><a href="#overview">Overview</a><a href="#open-exams">Practical exams</a><a href="#marks-report">Marks report</a></nav><div className="studio-side-account"><span className="studio-account-avatar">{(user?.name || 'S').slice(0,2).toUpperCase()}</span><div><strong>{user?.name}</strong><small>Student</small></div></div><button className="studio-side-logout" onClick={logout}>Log out</button></aside>
-      <header className="portal-header">
-        <div className="portal-brand">TeamFit <span>Exam Portal</span></div>
-        <div className="portal-account"><span>{user?.name}</span><button onClick={logout}>Log out</button></div>
-      </header>
-      <section className="portal-welcome" id="overview">
-        <div><p className="portal-eyebrow">STUDENT DASHBOARD</p><h1>Your exam progress</h1><p>Join an open practical exam or review marks from completed sessions.</p></div>
-        {sessionId && <button className="portal-button portal-button--primary" onClick={() => navigate('/workspace')}>Resume current exam</button>}
-      </section>
-      {error && <div className="portal-alert">{error}</div>}
+  const submissions = data?.submissions || [];
+  const gradedExamIds = new Set(submissions.map((row) => row.session_id));
+  const completedExams = exams.filter((exam) => exam.status === 'closed' && gradedExamIds.has(exam.id));
+  const attempts = submissions.reduce((sum, row) => sum + row.attempts, 0);
+  const passed = submissions.reduce((sum, row) => sum + row.passed_tests, 0);
+  const gradedTests = submissions.reduce((sum, row) => sum + row.total_tests, 0);
+  const selected = exams.find((exam) => exam.id === selectedExamId) || exams[0];
+  const selectedResults = submissions.filter((row) => row.session_id === selected?.id);
 
-      <section className="portal-metrics">
-        <article><span>Overall marks</span><strong>{completedPossible ? `${completedEarned}/${completedPossible}` : '—'}</strong></article>
-        <article><span>Completed exams</span><strong>{completedExams.length}</strong></article>
-        <article><span>Exams joined</span><strong>{exams.length}</strong></article>
-      </section>
+  return <AssessmentShell role="Student" user={user} logout={logout}
+    links={[['overview', 'Overview'], ['open-exams', 'Practical exams'], ['performance', 'Performance'], ['marks-report', 'Marks']]}>
+    <section className="assessment-hero" id="overview">
+      <div><p className="portal-eyebrow">STUDENT WORKSPACE</p><h1>Your assessment dashboard</h1>
+        <p>Join practical exams and see how your results change across assessments.</p></div>
+      {exams.some((exam) => exam.id === sessionId && exam.status === 'open') &&
+        <button className="portal-button portal-button--primary" onClick={() => navigate('/workspace')}>Resume current exam</button>}
+    </section>
+    {error && <div className="portal-alert" role="alert">{error}</div>}
+    <MetricStrip items={[
+      ['Exams joined', data ? exams.length : '—', `${completedExams.length} completed with a grade`],
+      ['Graded submissions', data ? attempts : '—', 'Includes repeat attempts'],
+      ['Test cases passed', gradedTests ? `${passed} / ${gradedTests}` : '—', 'Across your best graded attempt per question'],
+    ]} />
 
-      <div className="portal-grid">
-        <section className="portal-panel" id="open-exams">
-          <div className="portal-panel-heading"><div><p className="portal-eyebrow">AVAILABLE NOW</p><h2>Open practical exams</h2></div><button className="portal-button" onClick={refresh}>Refresh</button></div>
-          <form className="portal-join-form" onSubmit={(event) => { event.preventDefault(); enterExam(joinCode.trim().toUpperCase()); }}>
-            <input aria-label="Exam code" placeholder="Enter professor's exam code" value={joinCode} onChange={(event) => setJoinCode(event.target.value.toUpperCase())} />
-            <button className="portal-button portal-button--primary" disabled={!joinCode.trim() || !!loadingExam}>Join by code</button>
-          </form>
-          <div className="portal-list">
-            {(data?.open_exams || []).map((exam) => (
-              <article className="portal-row" key={exam.id}>
-                <div><h3>{exam.title}</h3><p>Professor {exam.created_by} · {exam.member_count} joined</p></div>
-                <button className="portal-button portal-button--primary" disabled={!!loadingExam} onClick={() => enterExam(exam.id)}>{loadingExam === exam.id ? 'Joining…' : 'Join exam'}</button>
-              </article>
-            ))}
-            {!data?.open_exams?.length && <p className="portal-empty">No exams are open right now. Your professor’s code will also work above.</p>}
-          </div>
-        </section>
-
-        <section className="portal-panel" id="marks-report">
-          <div className="portal-panel-heading"><div><p className="portal-eyebrow">RESULTS</p><h2>Marks report</h2></div></div>
-          <div className="portal-list">
-            {exams.map((exam) => <article className="portal-row" key={exam.id}>
-              <div><h3>{exam.title}</h3><p>{exam.created_by} · {exam.questions_total} questions · {exam.status}</p></div>
-              <strong className="portal-mark">{formatMark(exam, data?.submissions || [])}</strong>
-            </article>)}
-            {!exams.length && <p className="portal-empty">Your marks report will appear here after you join an exam.</p>}
-          </div>
-          {data?.submissions?.length > 0 && <details className="portal-details"><summary>Question breakdown</summary>{data.submissions.map((submission) => <div className="portal-breakdown" key={`${submission.session_id}-${submission.question_id}`}><span>{submission.question_title}</span><span>{submission.score} points · {submission.passed_tests}/{submission.total_tests} tests</span></div>)}</details>}
-        </section>
+    <section className="portal-panel" id="open-exams">
+      <div className="portal-panel-heading"><h2>Practical exams</h2><button className="portal-button" onClick={refresh}>Refresh</button></div>
+      <form className="portal-join-form" onSubmit={(event) => { event.preventDefault(); if (joinCode.trim() && !loadingExam) enterExam(joinCode.trim().toUpperCase()); }}>
+        <input aria-label="Exam code" placeholder="Enter your exam code" maxLength={40} value={joinCode} onChange={(event) => setJoinCode(event.target.value.toUpperCase())} />
+        <button className="portal-button portal-button--primary" disabled={!joinCode.trim() || Boolean(loadingExam)}>{loadingExam === joinCode.trim() && loadingExam ? 'Joining…' : 'Join by code'}</button>
+      </form>
+      <div className="portal-list">
+        {(data?.open_exams || []).map((exam) => <article className="portal-row" key={exam.id}>
+          <div><h3>{exam.title}</h3><p>{exam.created_by} · {exam.member_count} joined</p></div>
+          <button className="portal-button" disabled={Boolean(loadingExam)} onClick={() => enterExam(exam.id)}>
+            {loadingExam === exam.id ? 'Joining…' : exams.some((joined) => joined.id === exam.id) ? 'Resume exam' : 'Join exam'}
+          </button>
+        </article>)}
+        {!data?.open_exams?.length && <p className="portal-empty">{data ? 'No exams are open right now.' : error ? 'Exams could not be loaded.' : 'Loading exams…'}</p>}
       </div>
-    </main>
-  );
+    </section>
+
+    <section className="portal-panel" id="performance">
+      <div className="portal-panel-heading"><h2>Performance history</h2></div>
+      <ScoreChart empty="Scores for completed exams appear here once you have a grade."
+        rows={completedExams.slice(0, 12).reverse().map((exam) => ({
+          id: exam.id, label: exam.title, value: percent(exam.earned_score, exam.possible_score),
+          detail: `${exam.earned_score} / ${exam.possible_score} points`,
+        }))} />
+      {completedExams.length > 12 && <p className="portal-empty">Showing your 12 most recent completed exams. All exams are available in Marks below.</p>}
+    </section>
+
+    <section className="portal-panel" id="marks-report">
+      <div className="portal-panel-heading"><h2>Marks and test results</h2></div>
+      <div className="assessment-picker-controls">
+        <label>Exam<select value={selected?.id || ''} disabled={!exams.length} onChange={(event) => setSelectedExamId(event.target.value)}>
+          {!exams.length && <option value="">No exams joined</option>}
+          {exams.map((exam) => <option key={exam.id} value={exam.id}>{exam.title}</option>)}
+        </select></label>
+      </div>
+      {selected && <p className="assessment-report-summary">
+        {selected.status === 'open' ? 'In progress' : 'Closed'} · {selectedResults.length ? `${selected.earned_score} / ${selected.possible_score} points` : 'No graded submissions'}
+      </p>}
+      {selectedResults.length ? <div className="assessment-table-wrap"><table className="assessment-table">
+        <thead><tr><th>Question</th><th>Concept</th><th>Points</th><th>Tests passed</th><th>Attempts</th></tr></thead>
+        <tbody>{selectedResults.map((row) => <tr key={row.question_id}>
+          <th scope="row">{row.question_title}</th><td>{row.concept || '—'}</td>
+          <td>{row.score} / {row.max_score}</td><td>{row.passed_tests} / {row.total_tests}</td><td>{row.attempts}</td>
+        </tr>)}</tbody>
+      </table></div> : <p className="portal-empty">Submit a solution for grading to see the question breakdown.</p>}
+    </section>
+  </AssessmentShell>;
 }
