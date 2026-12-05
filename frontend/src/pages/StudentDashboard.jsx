@@ -17,12 +17,16 @@ export default function StudentDashboard() {
   const [joinCode, setJoinCode] = useState('');
   const [error, setError] = useState('');
   const [loadingExam, setLoadingExam] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
   const selectedExamId = searchParams.get('marks') || '';
   const [examQuery, setExamQuery] = useState('');
   const [onlyJoined, setOnlyJoined] = useState(false);
 
   const refresh = useCallback(async () => {
+    setRefreshing(true);
+    setError('');
     try { setData(await getStudentDashboard()); } catch (err) { setError(err.message); }
+    finally { setRefreshing(false); }
   }, []);
 
   useEffect(() => { refresh(); }, [refresh]);
@@ -107,7 +111,7 @@ export default function StudentDashboard() {
     </div>
 
     <section className="portal-panel" id="open-exams">
-      <div className="portal-panel-heading"><h2>Practical exams</h2><button className="portal-button" onClick={refresh}>Refresh</button></div>
+      <div className="portal-panel-heading"><h2>Practical exams</h2><button className="portal-button" onClick={refresh} disabled={refreshing}>{refreshing ? 'Refreshing…' : 'Refresh'}</button></div>
       {inviteCode && <div className="assessment-invite"><div><strong>Exam invitation</strong><p className="assessment-note">Join with code {inviteCode}.</p></div><button type="button" className="portal-button portal-button--primary" disabled={Boolean(loadingExam)} onClick={() => enterExam(inviteCode)}>Join invited exam</button></div>}
       <form className="portal-join-form" onSubmit={(event) => { event.preventDefault(); if (joinCode.trim() && !loadingExam) enterExam(joinCode.trim().toUpperCase()); }}>
         <input aria-label="Exam code" placeholder="Enter your exam code" maxLength={40} value={joinCode} onChange={(event) => setJoinCode(event.target.value.toUpperCase())} />
