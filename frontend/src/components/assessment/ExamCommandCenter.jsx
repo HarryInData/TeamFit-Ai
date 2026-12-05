@@ -35,7 +35,7 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
         const data = await getExamAnalysis(exam.id, controller.signal);
         if (controller.signal.aborted) return;
         setSnapshot(data);
-        setUpdated(new Date());
+        setUpdated(new Date(data.captured_at || Date.now()));
         setProblem('');
       } catch (error) {
         if (!controller.signal.aborted) setProblem(error.message);
