@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/auth';
-import { createSession, generateQuestionDraft, getProfessorExams, startExam, closeExam, professorDraftPath, getExamDraft, updateExamDraft } from '../services/api';
+import { createSession, generateQuestionDraft, getProfessorExams, startExam, closeExam, professorDraftPath, getExamDraft, updateExamDraft, duplicateExam } from '../services/api';
 import { emptyQuestion, serializeQuestion, restoreQuestion } from '../services/examAuthoring';
 import { draftStatus, examStatus } from '../services/studioStatus';
 import useAccountDraft from '../hooks/useAccountDraft';
@@ -14,6 +14,7 @@ export default function ProfessorDashboard() {
   const { user, logout } = useAuth();
   const [data, setData] = useState(null);
   const [editing, setEditing] = useState(null);
+  const [copying, setCopying] = useState(false);
   const [loadingDraft, setLoadingDraft] = useState(false);
   const [creating, setCreating] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -127,6 +128,18 @@ export default function ProfessorDashboard() {
       window.requestAnimationFrame(() => document.getElementById('exam-authoring')?.scrollIntoView());
     } catch (err) { setError(err.message); }
     finally { setLoadingDraft(false); }
+  }
+
+  async function copyExam(id) {
+    setError('');
+    setCopying(true);
+    try {
+      const copy = await duplicateExam(id);
+      setFilter('draft');
+      setExamId(copy.session_id);
+      await refresh();
+    } catch (err) { setError(err.message); }
+    finally { setCopying(false); }
   }
 
   async function changeStatus(session) {
@@ -263,6 +276,7 @@ export default function ProfessorDashboard() {
             try { await navigator.clipboard.writeText(url.href); setCopiedCode(url.href); }
             catch { setError('Could not copy the link. Share the join code instead.'); }
           }}>{copiedCode.endsWith('/join/' + selected.join_code) ? 'Link copied' : 'Copy join link'}</button>}
+          <button className="portal-button" disabled={copying || changing || creating} onClick={() => copyExam(selected.id)}>{copying ? 'Duplicating…' : 'Duplicate exam'}</button>
           {selected.status === 'draft' && <button className="portal-button" disabled={loadingDraft || changing || creating} onClick={() => editExam(selected.id)}>{loadingDraft ? 'Opening…' : 'Edit draft'}</button>}
           {selected.status !== 'closed' && <button className={`portal-button ${selected.status === 'draft' ? 'portal-button--primary' : ''}`} disabled={changing || loadingDraft || Boolean(editing)} onClick={() => changeStatus(selected)}>
             {changing ? 'Updating…' : selected.status === 'draft' ? 'Publish exam' : 'Close exam'}
