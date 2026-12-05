@@ -194,3 +194,20 @@ class ExamDraftTests(unittest.TestCase):
         self.assertTrue(response.json["captured_at"].endswith("+00:00"))
         self.assertEqual(response.json["exam"]["id"], exam_id)
         self.assertNotIn("test_cases", response.json["questions"][0])
+
+    def test_student_submission_finished_after_close_does_not_alter_final_marks(self):
+        student, headers = self.account("student")
+        exam_id = self.exam["session_id"]
+        database.start_session(exam_id, self.owner["name"])
+        database.join_session(student["name"], session_id=exam_id)
+        question = database.list_exam_questions(exam_id)[0]
+
+        def finish_runner(*_):
+            database.close_session(exam_id, self.owner["name"])
+            return [{"status": "Accepted", "stdout": "5"}, {"status": "Accepted", "stdout": "1"}]
+
+        path = self.base + f"/question/{question['id']}/run"
+        with patch("routes.session.execute_code_cases", side_effect=finish_runner):
+            response = self.client.post(path, headers=headers, json={"code": "print(5)", "submit": True})
+        self.assertEqual((response.status_code, response.json["code"]), (409, "exam_closed"))
+        self.assertEqual(database.get_exam_question_breakdown(exam_id), [])
