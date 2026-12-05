@@ -63,7 +63,10 @@ async function apiFetch(url, options = {}) {
   catch { throw new Error(res.ok ? 'Unexpected server response' : `Server error (${res.status})`); }
 
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    const error = new Error(data.error || `Request failed (${res.status})`);
+    error.code = data.code;
+    error.status = res.status;
+    throw error;
   }
 
   return data;
