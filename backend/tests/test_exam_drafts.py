@@ -116,3 +116,18 @@ class ExamDraftTests(unittest.TestCase):
         questions = database.list_exam_questions(copied_id, include_tests=True)
         self.assertNotEqual(questions[0]["id"], question_id)
         self.assertEqual(questions[0]["test_cases"], self.question["test_cases"])
+
+    def test_invalid_visibility_does_not_replace_valid_tests(self):
+        payload = deepcopy(self.payload)
+        payload["questions"][0]["test_cases"][0]["hidden"] = "false"
+        self.assertEqual(self.client.put(self.base + "/draft", headers=self.owner_headers, json=payload).status_code, 400)
+        saved = self.client.get(self.base + "/draft", headers=self.owner_headers).json
+        self.assertEqual(saved["questions"][0]["test_cases"], self.question["test_cases"])
+        self.assertEqual(saved["version"], 0)
+
+    def test_version_is_required_and_is_an_integer(self):
+        for version in (None, True, "0", -1):
+            with self.subTest(version=version):
+                result = self.client.put(self.base + "/draft", headers=self.owner_headers,
+                                         json={**self.payload, "version": version})
+                self.assertEqual(result.status_code, 400)
