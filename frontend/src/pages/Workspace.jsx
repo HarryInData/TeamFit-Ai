@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Editor from '@monaco-editor/react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/auth';
 import { useTheme } from '../context/useTheme';
 import { getStudentWorkspace, runExamQuestion, studentDraftPath } from '../services/api';
@@ -58,7 +58,8 @@ function ExamWorkspace({ sessionId }) {
   const [snapshot, setSnapshot] = useState(null);
   const [syncError, setSyncError] = useState('');
   const [initialPosition] = useState(() => getWorkspacePosition(user?.id, sessionId));
-  const [questionId, setQuestionId] = useState(initialPosition.questionId || '');
+  const [searchParams] = useSearchParams();
+  const [questionId, setQuestionId] = useState(searchParams.get('question') || initialPosition.questionId || '');
   const [language, setLanguage] = useState(() => LANGUAGES.find(({ id }) => id === initialPosition.languageId) || LANGUAGES[0]);
   const [mobilePane, setMobilePane] = useState('problem');
   const [consoleTab, setConsoleTab] = useState('tests');

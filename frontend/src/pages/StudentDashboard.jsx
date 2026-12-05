@@ -26,14 +26,14 @@ export default function StudentDashboard() {
 
   useEffect(() => { refresh(); }, [refresh]);
 
-  async function enterExam(codeOrId) {
+  async function enterExam(codeOrId, questionId) {
     setLoadingExam(codeOrId);
     if (inviteCode) setSearchParams({}, { replace: true });
     setError('');
     try {
       const joined = await joinSession(codeOrId);
       setSession(joined.session_id, joined.join_code);
-      navigate('/workspace');
+      navigate(questionId ? '/workspace?' + new URLSearchParams({ question: questionId }) : '/workspace');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -97,6 +97,7 @@ export default function StudentDashboard() {
       <div className="portal-panel-heading"><h2>What to review</h2></div>
       {reviewQueue.length ? <ul className="assessment-review-queue">{reviewQueue.slice(0, 3).map((row) => <li key={row.question_id}>
         <strong>{row.concept || row.question_title}</strong><span>{row.question_title} · {row.passed_tests}/{row.total_tests} tests passed</span>
+        {selected?.status === 'open' && <button type="button" className="portal-button" disabled={Boolean(loadingExam)} onClick={() => enterExam(row.session_id, row.question_id)}>Open question</button>}
       </li>)}</ul> : <p className="assessment-note">Your graded results will show which questions may need more practice.</p>}
       <a className="portal-button assessment-table-more assessment-link-button" href="#marks-report">Review marks</a>
     </section>
