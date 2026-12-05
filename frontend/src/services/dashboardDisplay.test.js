@@ -9,3 +9,7 @@ test('defaults unknown dashboard density to comfortable', () => {
 test('formats a missing refresh timestamp', () => {
   assert.equal(formatDashboardRefreshTime(0), 'Not refreshed yet');
 });
+
+test('dashboard display case 001 handles unknown density', () => {
+  assert.equal(normalizeDashboardDensity('unsupported-density-1'), 'comfortable');
+});
