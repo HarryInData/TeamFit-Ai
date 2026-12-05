@@ -4,7 +4,7 @@ import { getExamAnalysis } from '../../services/api';
 import { MetricStrip, ScoreChart, StudioStatus } from './AssessmentUI';
 
 import AssessmentReport from './AssessmentReport';
-import { questionChart } from '../../services/assessmentReport';
+import { questionChart, questionParticipation } from '../../services/assessmentReport';
 import { summarizeExam } from '../../services/studioMetrics';
 
 const tabs = [['standings', 'Leaderboard'], ['overview', 'Overview analysis'], ['reports', 'Reports']];
@@ -22,6 +22,7 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
     navigate({ pathname, search: urlSearch, hash: '#' + anchor }, { replace: true, preventScrollReset: true });
   }
   const [search, setSearch] = useState('');
+  const [chartView, setChartView] = useState('marks');
   const analysisPanel = useRef(null);
   const standingsPanel = useRef(null);
   const [studentName, setStudentName] = useState('');
@@ -116,8 +117,10 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
         ['Average score', summary.average == null ? '—' : summary.average + '%', 'Across everyone who joined'],
         ['Graded attempts', summary.attempts, 'Recorded submissions'],
       ]} />}
-      <p className="assessment-note">Average marks by question</p>
-      <ScoreChart rows={questionRows} />
+      <label className="assessment-filter">Question analysis<select value={chartView} onChange={(event) => setChartView(event.target.value)}>
+        <option value="marks">Average marks among submissions</option><option value="participation">Participation among joined students</option>
+      </select></label>
+      <ScoreChart rows={chartView === 'marks' ? questionRows : questionParticipation(snapshot.questions, results, board.length)} />
       {weakest && <div className="assessment-review"><h3>Review next</h3><p>{weakest.label} has the lowest average among submissions ({weakest.value}%).</p></div>}
       <button className="portal-button assessment-table-more" onClick={() => { setStudentName(''); setTab('reports'); }}>Open class report</button>
       </section>
