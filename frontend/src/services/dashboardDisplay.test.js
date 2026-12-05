@@ -809,3 +809,7 @@ test('dashboard display case 199 handles whitespace density', () => {
 test('dashboard display case 200 handles whitespace density', () => {
   assert.equal(normalizeDashboardDensity('                                                                                                    '), 'comfortable');
 });
+
+test('dashboard display case 201 handles numeric density', () => {
+  assert.equal(normalizeDashboardDensity(1), 'comfortable');
+});
