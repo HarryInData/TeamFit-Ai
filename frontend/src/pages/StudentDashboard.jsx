@@ -44,6 +44,8 @@ export default function StudentDashboard() {
   const passed = submissions.reduce((sum, row) => sum + row.passed_tests, 0);
   const gradedTests = submissions.reduce((sum, row) => sum + row.total_tests, 0);
   const selected = exams.find((exam) => exam.id === selectedExamId) || exams[0];
+  const mostRecentGraded = exams.find((exam) => gradedExamIds.has(exam.id));
+  const recentMark = mostRecentGraded ? percent(mostRecentGraded.earned_score, mostRecentGraded.possible_score) : null;
   const resumable = exams.find((exam) => exam.status === 'open' && exam.id === sessionId) || exams.find((exam) => exam.status === 'open');
   const focus = submissions.find((row) => row.session_id === selected?.id && row.passed_tests < row.total_tests);
   const selectedResults = submissions.filter((row) => row.session_id === selected?.id);
@@ -66,6 +68,7 @@ export default function StudentDashboard() {
     <MetricStrip items={[
       ['Exams joined', data ? exams.length : '—', `${completedExams.length} completed with a grade`],
       ['Graded submissions', data ? attempts : '—', 'Includes repeat attempts'],
+      ['Most recent mark', recentMark == null ? '—' : recentMark + '%', mostRecentGraded?.title || 'Awaiting your first grade'],
       ['Test cases passed', gradedTests ? `${passed} / ${gradedTests}` : '—', 'Across your best graded attempt per question'],
     ]} />
 
