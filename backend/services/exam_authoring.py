@@ -1,16 +1,22 @@
 """Validate exam drafts before writing them to the database."""
 
 
+MAX_EXAM_TITLE = 120
+MAX_QUESTIONS = 20
+MAX_TEST_CASES = 10
+MAX_STREAM_LENGTH = 10000
+
+
 def validate_exam(data):
     if not isinstance(data, dict):
         raise ValueError("Request body must be a JSON object")
     title = data.get("title", "Practical Exam")
-    if not isinstance(title, str) or not title.strip() or len(title.strip()) > 120:
+    if not isinstance(title, str) or not title.strip() or len(title.strip()) > MAX_EXAM_TITLE:
         raise ValueError("Session title must be between 1 and 120 characters")
     title = title.strip()
 
     questions = data.get("questions")
-    if not isinstance(questions, list) or not 1 <= len(questions) <= 20:
+    if not isinstance(questions, list) or not 1 <= len(questions) <= MAX_QUESTIONS:
         raise ValueError("Add between 1 and 20 questions before creating the exam")
     clean_questions = []
     for position, question in enumerate(questions):
@@ -33,7 +39,7 @@ def validate_exam(data):
             raise ValueError(f"Question {position + 1} starter code is too large")
         if not isinstance(examples, list) or len(examples) > 10:
             raise ValueError(f"Question {position + 1} can have at most 10 examples")
-        if not isinstance(test_cases, list) or not 1 <= len(test_cases) <= 10:
+        if not isinstance(test_cases, list) or not 1 <= len(test_cases) <= MAX_TEST_CASES:
             raise ValueError(f"Question {position + 1} needs between 1 and 10 test cases")
         if isinstance(max_score, bool) or not isinstance(max_score, int) or not 1 <= max_score <= 1000:
             raise ValueError(f"Question {position + 1} max_score must be from 1 to 1000")
@@ -41,7 +47,7 @@ def validate_exam(data):
         for case in test_cases:
             if (not isinstance(case, dict) or not isinstance(case.get("stdin", ""), str)
                     or not isinstance(case.get("expected_output"), str)
-                    or len(case.get("stdin", "")) > 10000 or len(case["expected_output"]) > 10000):
+                    or len(case.get("stdin", "")) > MAX_STREAM_LENGTH or len(case["expected_output"]) > MAX_STREAM_LENGTH):
                 raise ValueError(f"Question {position + 1} has an invalid test case")
             normalized_tests.append({
                 "stdin": case.get("stdin", ""),
