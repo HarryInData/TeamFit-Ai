@@ -17,7 +17,7 @@ export default function StudentDashboard() {
   const [joinCode, setJoinCode] = useState('');
   const [error, setError] = useState('');
   const [loadingExam, setLoadingExam] = useState('');
-  const [selectedExamId, setSelectedExamId] = useState('');
+  const selectedExamId = searchParams.get('marks') || '';
   const [examQuery, setExamQuery] = useState('');
   const [onlyJoined, setOnlyJoined] = useState(false);
 
@@ -130,7 +130,10 @@ export default function StudentDashboard() {
     <section className="portal-panel" id="marks-report">
       <div className="portal-panel-heading"><h2>Marks and test results</h2></div>
       <div className="assessment-picker-controls">
-        <label>Exam<select value={selected?.id || ''} disabled={!exams.length} onChange={(event) => setSelectedExamId(event.target.value)}>
+        <label>Exam<select value={selected?.id || ''} disabled={!exams.length} onChange={(event) => setSearchParams((current) => {
+          current.set('marks', event.target.value);
+          return current;
+        }, { replace: true, preventScrollReset: true })}>
           {!exams.length && <option value="">No exams joined</option>}
           {exams.map((exam) => <option key={exam.id} value={exam.id}>{exam.title}</option>)}
         </select></label>
