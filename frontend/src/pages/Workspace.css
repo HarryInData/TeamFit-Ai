@@ -116,3 +116,9 @@
 .bench-heading strong { font-size: 17px; }
 .bench-heading small { font-size: 12px; }
 .bench-button { min-height: 39px; }
+
+@media (min-width: 961px) {
+  .bench-grid { grid-template-columns: minmax(240px, 364fr) minmax(360px, 699fr) minmax(205px, 296fr); gap: 15px; padding: 12px clamp(12px, 2vw, 24px); }
+  .bench-grid[data-hide-standings='true'] { grid-template-columns: minmax(240px, 1fr) minmax(360px, 2fr); }
+}
+.bench-pane { border-radius: 14px; }
