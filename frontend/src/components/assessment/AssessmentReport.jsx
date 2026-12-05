@@ -55,6 +55,7 @@ export default function AssessmentReport({ snapshot, studentName, onStudentChang
     </section>}
     <div className="assessment-table-tools"><h3>{report.marksTitle}</h3>
       <label>Search marksheet<input type="search" value={marksSearch} onChange={(event) => setMarksSearch(event.target.value)} placeholder={studentName ? 'Question or concept' : 'Student name'} /></label>
+      {report.marks.length > 0 && <span>{visibleMarks.length} of {report.marks.length} rows</span>}
       <label>Marksheet rows<select value={marksFilter} onChange={(event) => setMarksFilter(event.target.value)}>
         <option value="all">All rows</option><option value="graded">Graded</option><option value="pending">No submission</option>
       </select></label></div>
