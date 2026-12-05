@@ -25,10 +25,11 @@ export default function ProfessorDashboard() {
   const [notice, setNotice] = useState('');
   const draft = useAccountDraft(user?.id, professorDraftPath);
   const title = editing?.title ?? draft.draft?.title ?? '';
+  const accessMode = editing?.accessMode ?? draft.draft?.accessMode ?? 'listed';
   const questions = editing?.questions ?? draft.draft?.questions ?? [emptyQuestion()];
   function updateForm(next) {
     if (editing) setEditing({ ...editing, ...next });
-    else draft.update(next);
+    else draft.update({ accessMode, ...next });
   }
   const setTitle = (next) => updateForm({ title: next, questions });
   const setQuestions = (update) => updateForm({ title, questions: update(questions) });
@@ -118,7 +119,7 @@ export default function ProfessorDashboard() {
       return;
     }
     try {
-      const created = await (editing ? updateExamDraft(editing.id, title, examQuestions, editing.version) : createSession(title, examQuestions));
+      const created = await (editing ? updateExamDraft(editing.id, title, examQuestions, editing.version, accessMode) : createSession(title, examQuestions, accessMode));
       setExamId(created.session_id);
       setFilter('all');
       setQuery('');
@@ -139,7 +140,7 @@ export default function ProfessorDashboard() {
     try {
       const saved = await getExamDraft(id);
       setEditConflict(false);
-      setEditing({ id, title: saved.title, version: saved.version, questions: saved.questions.map(restoreQuestion) });
+      setEditing({ id, title: saved.title, version: saved.version, accessMode: saved.access_mode, questions: saved.questions.map(restoreQuestion) });
       setAuthorQuestion(0);
       setCreating(true);
       window.requestAnimationFrame(() => document.getElementById('exam-authoring')?.scrollIntoView());
@@ -224,6 +225,10 @@ export default function ProfessorDashboard() {
         <div className="portal-panel-heading"><div><p className="portal-eyebrow">{editing ? 'EXAM DRAFT' : 'NEW EXAM'}</p><h2>{editing ? 'Edit unpublished exam' : 'Set the practical'}</h2></div><StudioStatus announce tone={editing ? 'neutral' : sync.tone}>{editing ? 'Editing unpublished exam' : sync.label}</StudioStatus>{!editing && draft.status === 'save-error' && <button className="portal-button" type="button" onClick={draft.retry}>Retry sync</button>}</div>
         <fieldset disabled={generatingQuestion !== null || saving} className="assessment-authoring-fields">
         <label>Exam title<input required maxLength={120} placeholder="e.g. Data structures practical" value={title} onChange={(event) => setTitle(event.target.value)} /></label>
+        <label className="assessment-filter">Exam access<select value={accessMode} onChange={(event) => updateForm({ title, questions, accessMode: event.target.value })}>
+          <option value="listed">Listed for students</option>
+          <option value="invite">Invite only</option>
+        </select><small>{accessMode === 'invite' ? 'Students need your exam code or link to join.' : 'Any signed-in student can discover and join the published exam.'}</small></label>
         <div className="assessment-authoring-layout">
         <div className="assessment-question-editors">
         {questions.map((question, index) => <fieldset className="portal-question-form" key={index} data-question-index={index} hidden={index !== Math.min(authorQuestion, questions.length - 1)}>
