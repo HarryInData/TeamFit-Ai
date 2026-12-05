@@ -76,6 +76,7 @@ function ExamWorkspace({ sessionId }) {
     const controller = new AbortController();
     let timer;
     let loading = false;
+    let closed = false;
     async function poll() {
       if (loading || controller.signal.aborted) return;
       loading = true;
@@ -84,13 +85,14 @@ function ExamWorkspace({ sessionId }) {
         const data = await getStudentWorkspace(sessionId, controller.signal);
         if (!controller.signal.aborted) {
           setSnapshot(data);
+          closed = data.status === 'closed';
           setSyncError('');
         }
       } catch (error) {
         if (!controller.signal.aborted) setSyncError(error.message);
       } finally {
         loading = false;
-        if (!controller.signal.aborted) timer = window.setTimeout(tick, 5000);
+        if (!controller.signal.aborted && !closed) timer = window.setTimeout(tick, 5000);
       }
     }
     function tick() {
