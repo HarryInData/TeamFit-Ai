@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/auth';
 import { getStudentDashboard, joinSession } from '../services/api';
 import { AssessmentShell, MetricStrip, ScoreChart } from '../components/assessment/AssessmentUI';
-import { questionsToReview } from '../services/studentReview';
+import { filterQuestionResults, questionsToReview } from '../services/studentReview';
 import { percent } from '../services/assessmentReport';
 import './ExamPortal.css';
 import './AssessmentDashboard.css';
@@ -19,6 +19,7 @@ export default function StudentDashboard() {
   const [loadingExam, setLoadingExam] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const selectedExamId = searchParams.get('marks') || '';
+  const [resultFilter, setResultFilter] = useState('all');
   const [examQuery, setExamQuery] = useState('');
   const [onlyJoined, setOnlyJoined] = useState(false);
 
@@ -79,6 +80,7 @@ export default function StudentDashboard() {
   const [focus] = reviewQueue;
   const completedInOpen = submissions.filter((row) => row.session_id === resumable?.id && row.score === row.max_score).length;
   const selectedResults = submissions.filter((row) => row.session_id === selected?.id);
+  const visibleResults = filterQuestionResults(selectedResults, resultFilter);
 
   return <AssessmentShell role="Student" user={user} logout={logout}
     links={[['overview', 'Overview'], ['open-exams', 'Practical exams'], ['performance', 'Performance'], ['marks-report', 'Marks']]}>
@@ -162,13 +164,16 @@ export default function StudentDashboard() {
       {focus && <div className="assessment-review"><h3>What to review</h3>
         <p><strong>{focus.concept || focus.question_title}</strong> · {focus.passed_tests}/{focus.total_tests} tests passed for {focus.question_title}. Review the problem and rerun its examples.</p>
       </div>}
-      {selectedResults.length ? <div className="assessment-table-wrap"><table className="assessment-table">
+      {selectedResults.length > 0 && <label className="assessment-filter">Question results<select value={resultFilter} onChange={(event) => setResultFilter(event.target.value)}>
+        <option value="all">All graded questions</option><option value="review">Needs practice</option><option value="solved">All tests passed</option>
+      </select></label>}
+      {visibleResults.length ? <div className="assessment-table-wrap"><table className="assessment-table">
         <thead><tr><th>Question</th><th>Concept</th><th>Points</th><th>Tests passed</th><th>Attempts</th></tr></thead>
-        <tbody>{selectedResults.map((row) => <tr key={row.question_id}>
+        <tbody>{visibleResults.map((row) => <tr key={row.question_id}>
           <th scope="row">{row.question_title}</th><td>{row.concept || '—'}</td>
           <td>{row.score} / {row.max_score}</td><td>{row.passed_tests} / {row.total_tests}</td><td>{row.attempts}</td>
         </tr>)}</tbody>
-      </table></div> : <p className="portal-empty">Submit a solution for grading to see the question breakdown.</p>}
+      </table></div> : <p className="portal-empty">{selectedResults.length ? 'No questions match this filter.' : 'Submit a solution for grading to see the question breakdown.'}</p>}
     </section>
   </AssessmentShell>;
 }
