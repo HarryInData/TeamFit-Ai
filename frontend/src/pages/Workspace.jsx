@@ -63,6 +63,7 @@ function ExamWorkspace({ sessionId }) {
   const [language, setLanguage] = useState(() => LANGUAGES.find(({ id }) => id === initialPosition.languageId) || LANGUAGES[0]);
   const [mobilePane, setMobilePane] = useState('problem');
   const [consoleTab, setConsoleTab] = useState('tests');
+  const [wrapCode, setWrapCode] = useState(false);
   const [submissionScope, setSubmissionScope] = useState('all');
   const [sideTab, setSideTab] = useState('rank');
   const [hideStandings, setHideStandings] = useState(false);
@@ -206,6 +207,7 @@ function ExamWorkspace({ sessionId }) {
           <label><span className="bench-sr">Language</span><select value={language.id} disabled={Boolean(running)} onChange={(event) => setLanguage(LANGUAGES.find((item) => item.id === Number(event.target.value)))}>
             {LANGUAGES.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select></label>
+          <button className="bench-button" aria-pressed={wrapCode} onClick={() => setWrapCode((value) => !value)}>Wrap lines</button>
           <button className="bench-button" disabled={!active || !draft.ready || Boolean(running) || !enabled} onClick={() => {
             if (window.confirm('Replace this draft with the starter code?')) {
               draft.update(starter);
@@ -216,7 +218,7 @@ function ExamWorkspace({ sessionId }) {
         <div className="bench-monaco">{active && !draft.ready ? <div className="bench-scroll">{draft.status === 'load-error' ? <button className="bench-button" onClick={draft.retry}>Retry loading saved code</button> : 'Loading saved code…'}</div> : active && <Editor key={resultKey} height="100%" language={language.monaco}
           value={code} theme={theme === 'dark' ? 'vs-dark' : 'vs'} onChange={(value) => draft.update(value ?? '')}
           onMount={(editor, monaco) => editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => command.current?.())}
-          options={{ ariaLabel: 'Solution code', readOnly: !enabled || Boolean(running), fontSize: 14, minimap: { enabled: false }, scrollBeyondLastLine: false, padding: { top: 14 }, automaticLayout: true }} />}</div>
+          options={{ ariaLabel: 'Solution code', readOnly: !enabled || Boolean(running), fontSize: 14, minimap: { enabled: false }, wordWrap: wrapCode ? 'on' : 'off', scrollBeyondLastLine: false, padding: { top: 14 }, automaticLayout: true }} />}</div>
         <section className="bench-console" aria-label="Execution results">
           <div className="bench-tabs">{resultTabs.map(([id, label]) => <button key={id} aria-pressed={consoleTab === id} onClick={() => setConsoleTab(id)}>{label}</button>)}
 
