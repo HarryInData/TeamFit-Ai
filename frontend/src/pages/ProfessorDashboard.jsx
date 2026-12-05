@@ -134,7 +134,12 @@ export default function ProfessorDashboard() {
       links={[['overview', 'Overview'], ['exam-sessions', 'Exam sessions'], ['exam-analysis', 'Leaderboard'], ['exam-reports', 'Reports']]}>
       <section className="assessment-header" id="overview">
         <div><h1>Assessment overview</h1><p>Publish practical exams and track performance as students submit.</p></div>
-        <button className="portal-button portal-button--primary" aria-expanded={creating} onClick={() => setCreating((value) => !value)}>{creating ? 'Close form' : draft.draft ? 'Resume saved draft' : '＋ Create exam'}</button>
+        <button className="portal-button portal-button--primary" aria-expanded={creating} onClick={() => {
+          if (creating && editing && !window.confirm('Close the editor and discard unsaved changes?')) return;
+          if (creating) setEditing(null);
+          setAuthorQuestion(0);
+          setCreating(!creating);
+        }}>{creating ? 'Close form' : draft.draft ? 'Resume saved draft' : '＋ Create exam'}</button>
       </section>
       {error && <div className="portal-alert" role="alert">{error}</div>}
       <MetricStrip items={[
@@ -227,7 +232,7 @@ export default function ProfessorDashboard() {
             catch { setError('Could not copy the link. Share the join code instead.'); }
           }}>{copiedCode.endsWith('/join/' + selected.join_code) ? 'Link copied' : 'Copy join link'}</button>}
           {selected.status === 'draft' && <button className="portal-button" disabled={loadingDraft || creating} onClick={() => editExam(selected.id)}>{loadingDraft ? 'Opening…' : 'Edit draft'}</button>}
-          {selected.status !== 'closed' && <button className={`portal-button ${selected.status === 'draft' ? 'portal-button--primary' : ''}`} disabled={changing} onClick={() => changeStatus(selected)}>
+          {selected.status !== 'closed' && <button className={`portal-button ${selected.status === 'draft' ? 'portal-button--primary' : ''}`} disabled={changing || Boolean(editing)} onClick={() => changeStatus(selected)}>
             {changing ? 'Updating…' : selected.status === 'draft' ? 'Publish exam' : 'Close exam'}
           </button>}
         </div> : <p className="portal-empty">{data ? (sessions.length ? 'No exams match this status.' : 'Create an exam to start collecting results.') : error ? 'Exam sessions could not be loaded.' : 'Loading exam sessions…'}</p>}
