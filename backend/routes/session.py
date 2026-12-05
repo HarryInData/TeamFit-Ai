@@ -61,12 +61,13 @@ def exam_draft(session_id):
     data = request.get_json(silent=True)
     try:
         title, questions = validate_exam(data, require_title=True)
+        access_mode = validate_access_mode(data, default=session["access_mode"])
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
     version = data.get("version")
     if type(version) is not int or not 0 <= version <= 2_147_483_646:
         return jsonify({"error": "Reload the exam draft before saving"}), 400
-    if not update_draft_exam(session_id, professor, title, questions, version):
+    if not update_draft_exam(session_id, professor, title, questions, version, access_mode):
         return jsonify({"error": "Another save or publish changed this exam. Load the latest draft before editing again.",
                         "code": "draft_changed"}), 409
     return jsonify({"session_id": session_id, "status": "draft", "title": title})
