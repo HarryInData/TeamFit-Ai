@@ -143,3 +143,7 @@
 .assessment-role { color: #aabfcb; font-size: 11px; font-weight: 700; text-transform: uppercase; }
 .assessment-sidebar nav a[aria-current] { background: #153834; color: #99e9c9; font-weight: 650; }
 @media (max-width: 820px) { .assessment-role { display: none; } }
+
+.assessment-shell .portal-button { border-radius: 8px; }
+:root[data-theme="dark"] .assessment-shell .portal-button:not(.portal-button--primary) { background: #192936; }
+:root[data-theme="dark"] .assessment-shell .portal-button:not(.portal-button--primary):hover { background: #254052; }
