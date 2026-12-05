@@ -57,7 +57,7 @@ def exam_draft(session_id):
         return jsonify({"title": session["title"], "questions": list_exam_questions(session_id, include_tests=True)}), 200, {"Cache-Control": "no-store"}
 
     try:
-        title, questions = validate_exam(request.get_json(silent=True))
+        title, questions = validate_exam(request.get_json(silent=True), require_title=True)
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
     if not update_draft_exam(session_id, professor, title, questions):

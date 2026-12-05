@@ -7,10 +7,10 @@ MAX_TEST_CASES = 10
 MAX_STREAM_LENGTH = 10000
 
 
-def validate_exam(data):
+def validate_exam(data, *, require_title=False):
     if not isinstance(data, dict):
         raise ValueError("Request body must be a JSON object")
-    title = data.get("title", "Practical Exam")
+    title = data.get("title") if require_title else data.get("title", "Practical Exam")
     if not isinstance(title, str) or not title.strip() or len(title.strip()) > MAX_EXAM_TITLE:
         raise ValueError("Session title must be between 1 and 120 characters")
     title = title.strip()
