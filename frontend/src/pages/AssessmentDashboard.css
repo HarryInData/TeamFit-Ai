@@ -197,3 +197,5 @@
 .assessment-review-queue span { display: block; margin-top: 3px; color: var(--portal-muted); font-size: 12px; }
 
 .assessment-review-queue .portal-button { margin-top: 7px; }
+
+.assessment-check { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: var(--portal-muted); font-size: 13px; }
