@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScoreChart } from './AssessmentUI';
+import { MetricStrip, ScoreChart } from './AssessmentUI';
 import { makeReport } from '../../services/assessmentReport';
 
 export default function AssessmentReport({ snapshot, studentName, onStudentChange }) {
@@ -37,7 +37,7 @@ export default function AssessmentReport({ snapshot, studentName, onStudentChang
       </div>
     </div>
     {error && <p className="portal-alert" role="alert">{error}</p>}
-    <p className="assessment-report-summary">{report.summary.join(' · ')}</p>
+    <MetricStrip items={report.metrics} />
     <h3>Performance by question</h3>
     <ScoreChart rows={report.chart} />
     <div className="assessment-review"><h3>Areas to review</h3><p>{report.insightNote}</p>

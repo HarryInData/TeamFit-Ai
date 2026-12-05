@@ -41,6 +41,12 @@ export function makeReport(snapshot, studentName = '') {
   if (student) return {
     ...report,
     marksTitle: 'Student marksheet',
+    metrics: [
+      ['Points', student.score + ' / ' + student.max_score, 'Best marks per question'],
+      ['Rank', '#' + student.rank, 'Of ' + leaderboard.length + ' joined'],
+      ['Questions solved', student.questions_solved + ' / ' + student.questions_total, 'Full marks'],
+      ['Tests passed', ownRows.reduce((sum, row) => sum + row.passed_tests, 0) + ' / ' + ownRows.reduce((sum, row) => sum + row.total_tests, 0), 'Best graded attempts'],
+    ],
     summary: [`Rank #${student.rank}`, `${student.score}/${student.max_score} points`,
       `${student.questions_solved}/${student.questions_total} questions solved`,
       `${ownRows.reduce((sum, row) => sum + row.attempts, 0)} graded attempts`],
@@ -59,6 +65,11 @@ export function makeReport(snapshot, studentName = '') {
   return {
     ...report,
     marksTitle: 'Class marksheet',
+    metrics: [
+      ['Joined', leaderboard.length, 'Class roster'], ['Submitted', graded.size, 'With a graded attempt'],
+      ['Average', graded.size && total ? percent(earned, total) + '%' : '—', 'Across everyone who joined'],
+      ['Graded attempts', results.reduce((sum, row) => sum + row.attempts, 0), 'Includes repeat attempts'],
+    ],
     summary: [`${leaderboard.length} joined`, `${graded.size} submitted`,
       `Average score ${graded.size && total ? percent(earned, total) + '%' : '—'} across joined students`],
     headers: ['Rank', 'Student', 'Points', 'Max', 'Solved', 'Questions', 'Outcome'],
