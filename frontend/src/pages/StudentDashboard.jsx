@@ -138,7 +138,7 @@ export default function StudentDashboard() {
       {available.length > 0 && <label className="assessment-check"><input type="checkbox" checked={onlyJoined} onChange={(event) => setOnlyJoined(event.target.checked)} /> My joined exams only</label>}
       <div className="portal-list">
         {visibleExams.map((exam) => <article className="portal-row" key={exam.id}>
-          <div><h3>{exam.title}</h3><p>{exam.created_by} · {exam.member_count} joined</p></div>
+          <div><h3>{exam.title}</h3><p>{exam.created_by} · {exam.member_count} joined{exam.access_mode === 'invite' ? ' · Invite only' : ''}</p></div>
           <button className="portal-button" disabled={Boolean(loadingExam)} onClick={() => enterExam(exam.id)}>
             {loadingExam === exam.id ? 'Joining…' : joinedIds.has(exam.id) ? 'Resume exam' : 'Join exam'}
           </button>
