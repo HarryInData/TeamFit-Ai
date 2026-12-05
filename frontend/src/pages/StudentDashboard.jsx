@@ -73,6 +73,7 @@ export default function StudentDashboard() {
       ['Test cases passed', gradedTests ? `${passed} / ${gradedTests}` : '—', 'Across your best graded attempt per question'],
     ]} />
 
+    <div className="assessment-split">
     <section className="portal-panel" id="performance">
       <div className="portal-panel-heading"><h2>Performance history</h2></div>
       <ScoreChart empty="Scores for completed exams appear here once you have a grade."
@@ -82,6 +83,13 @@ export default function StudentDashboard() {
         }))} />
       {completedExams.length > 12 && <p className="portal-empty">Showing your 12 most recent completed exams. All exams are available in Marks below.</p>}
     </section>
+
+    <section className="portal-panel" aria-label="Review next">
+      <div className="portal-panel-heading"><h2>What to review</h2></div>
+      {focus ? <><h3>{focus.concept || focus.question_title}</h3><p className="assessment-note">{focus.passed_tests}/{focus.total_tests} cases passed for {focus.question_title}.</p></> : <p className="assessment-note">Your graded results will show which questions may need more practice.</p>}
+      <a className="portal-button assessment-table-more assessment-link-button" href="#marks-report">Review marks</a>
+    </section>
+    </div>
 
     <section className="portal-panel" id="open-exams">
       <div className="portal-panel-heading"><h2>Practical exams</h2><button className="portal-button" onClick={refresh}>Refresh</button></div>

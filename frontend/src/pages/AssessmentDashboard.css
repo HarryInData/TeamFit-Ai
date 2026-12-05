@@ -175,3 +175,5 @@
 .assessment-authoring-index .portal-button { text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .assessment-authoring-index .portal-button[aria-pressed=true] { color: var(--portal-blue); border-color: currentColor; }
 @media (max-width: 960px) { .assessment-authoring-layout { grid-template-columns: minmax(0, 1fr); } }
+
+.assessment-link-button { display: inline-flex; align-items: center; text-decoration: none; }
