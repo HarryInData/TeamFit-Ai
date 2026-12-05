@@ -205,7 +205,7 @@ function ExamWorkspace({ sessionId }) {
           options={{ ariaLabel: 'Solution code', readOnly: !enabled || Boolean(running), fontSize: 14, minimap: { enabled: false }, scrollBeyondLastLine: false, padding: { top: 14 }, automaticLayout: true }} />}</div>
         <section className="bench-console" aria-label="Execution results">
           <div className="bench-tabs">{resultTabs.map(([id, label]) => <button key={id} aria-pressed={consoleTab === id} onClick={() => setConsoleTab(id)}>{label}</button>)}
-            <small role="status">{draft.status === 'save-error' ? 'Draft sync failed' : draft.status === 'saving' ? 'Syncing draft…' : draft.draft !== null && draft.ready ? 'Draft saved to account' : 'Account autosave is on'}</small>
+            <small className="bench-inline-sync" role="status">{draft.status === 'save-error' ? 'Draft sync failed' : draft.status === 'saving' ? 'Syncing draft…' : draft.draft !== null && draft.ready ? 'Draft saved to account' : 'Account autosave is on'}</small>
             {draft.status === 'save-error' && <button onClick={draft.retry}>Retry sync</button>}
           </div>
           <div className="bench-scroll" aria-live="polite"><ConsoleResult result={output} tab={consoleTab} running={running} /></div>
@@ -231,5 +231,6 @@ function ExamWorkspace({ sessionId }) {
         </div>
       </aside>
     </div>
+    <footer className="bench-footer"><span>{draft.status === 'save-error' ? 'Draft sync failed' : draft.status === 'saving' ? 'Syncing draft…' : draft.draft !== null && draft.ready ? 'Saved to your TeamFit account' : 'Account autosave is on'}</span><kbd>Ctrl / ⌘ + Enter to run tests</kbd></footer>
   </main>;
 }
