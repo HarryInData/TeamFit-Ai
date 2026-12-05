@@ -296,3 +296,9 @@ export function getExamAnalysis(id, signal) {
     headers: authHeaders(), cache: 'no-store', signal,
   });
 }
+
+export function getStudentWorkspace(id, signal) {
+  return apiFetch(`${API_BASE}/session/${encodeURIComponent(id)}/workspace`, {
+    headers: authHeaders(), cache: 'no-store', signal,
+  });
+}

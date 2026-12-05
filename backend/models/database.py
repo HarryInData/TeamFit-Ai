@@ -883,9 +883,11 @@ def get_exam_leaderboard(session_id: str) -> list:
     return rows
 
 
-def get_exam_question_breakdown(session_id: str) -> list:
+def get_exam_question_breakdown(session_id: str, student_name: str | None = None) -> list:
     """Best recorded score and test outcomes for each student/question pair."""
     conn = get_db()
+    student_filter = f" AND student_name = {_ph()}" if student_name is not None else ""
+    params = (session_id, student_name) if student_name is not None else (session_id,)
     rows = _fetchall(conn,
         f"""WITH ranked AS (
                SELECT sub.*, COUNT(*) OVER (
@@ -894,13 +896,13 @@ def get_exam_question_breakdown(session_id: str) -> list:
                    PARTITION BY student_name, question_id
                    ORDER BY score DESC, passed_tests DESC, submitted_at DESC, id DESC
                ) AS result_order
-               FROM exam_submissions sub WHERE session_id = {_ph()}
+               FROM exam_submissions sub WHERE session_id = {_ph()}{student_filter}
            )
            SELECT sub.student_name, q.id AS question_id, q.title AS question_title,
                   q.max_score, sub.score, sub.passed_tests, sub.total_tests, sub.status, sub.attempts
            FROM ranked sub JOIN exam_questions q ON q.id = sub.question_id
            WHERE sub.result_order = 1 ORDER BY sub.student_name, q.position""",
-        (session_id,),
+        params,
     )
     conn.close()
     return rows
@@ -974,3 +976,16 @@ def get_all_sessions(created_by: str = None) -> list:
         result.append(session)
     conn.close()
     return result
+
+
+def get_recent_exam_submissions(session_id: str, student_name: str) -> list:
+    conn = get_db()
+    try:
+        return _fetchall(conn,
+            f"""SELECT id, question_id, score, passed_tests, total_tests, status, submitted_at
+                FROM exam_submissions WHERE session_id = {_ph()} AND student_name = {_ph()}
+                ORDER BY submitted_at DESC, id DESC LIMIT 20""",
+            (session_id, student_name),
+        )
+    finally:
+        conn.close()

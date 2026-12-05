@@ -28,12 +28,13 @@ export default function ExamCommandCenter({ exam }) {
         if (!controller.signal.aborted) setProblem(error.message);
       } finally {
         if (exam.status === 'open' && !controller.signal.aborted) {
-          timer = window.setTimeout(() => {
-            if (document.hidden) timer = window.setTimeout(requestSnapshot, 5000);
-            else requestSnapshot();
-          }, 5000);
+          timer = window.setTimeout(tick, 5000);
         }
       }
+    }
+    function tick() {
+      if (document.hidden) timer = window.setTimeout(tick, 5000);
+      else requestSnapshot();
     }
     requestSnapshot();
     return () => { controller.abort(); window.clearTimeout(timer); };
