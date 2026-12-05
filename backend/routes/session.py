@@ -12,7 +12,7 @@ from models.database import (
 )
 from services.judge0 import execute_code_cases, ExecutionUnavailable, SUPPORTED_LANGUAGES, MAX_SOURCE_BYTES
 from services.ai_summary import generate_ai_summary
-from services.exam_authoring import MAX_EXAM_TITLE, validate_exam
+from services.exam_authoring import MAX_EXAM_TITLE, validate_exam, validate_access_mode
 from middleware.auth import jwt_required, roles_required
 
 session_bp = Blueprint("session", __name__)
@@ -28,10 +28,11 @@ def create():
         data = {}
     try:
         title, clean_questions = validate_exam(data)
+        access_mode = validate_access_mode(data)
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
     user_name = g.current_user["name"]
-    session = create_session(created_by=user_name, title=title, questions=clean_questions)
+    session = create_session(created_by=user_name, title=title, questions=clean_questions, access_mode=access_mode)
 
     return jsonify({
         "session_id": session["session_id"],
@@ -40,6 +41,7 @@ def create():
         "title": session["title"],
         "created_by": session["created_by"],
         "status": session["status"],
+        "access_mode": session["access_mode"],
     }), 201
 
 

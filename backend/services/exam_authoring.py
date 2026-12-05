@@ -70,3 +70,10 @@ def validate_exam(data, *, require_title=False):
         })
 
     return title, clean_questions
+
+
+def validate_access_mode(payload, default="listed"):
+    access_mode = payload.get("access_mode", default)
+    if access_mode not in ("listed", "invite"):
+        raise ValueError("Exam access must be listed or invite-only")
+    return access_mode
