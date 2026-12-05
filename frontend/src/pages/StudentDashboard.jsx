@@ -36,7 +36,11 @@ export default function StudentDashboard() {
     setError('');
     try {
       const joined = await joinSession(codeOrId);
-      if (inviteCode) setSearchParams({}, { replace: true });
+      if (inviteCode) setSearchParams((current) => {
+        const next = new URLSearchParams(current);
+        next.delete('join');
+        return next;
+      }, { replace: true });
       setSession(joined.session_id, joined.join_code);
       navigate(workspaceLocation(questionId));
     } catch (err) {
