@@ -631,7 +631,7 @@ def _insert_exam_questions(conn, session_id, questions):
         ).close()
 
 
-def create_session(created_by: str, title: str = "Coding Session", questions: list = None) -> dict:
+def create_session(created_by: str, title: str = "Coding Session", questions: list = None, access_mode: str = "listed") -> dict:
     """Create a professor-owned draft exam and its questions."""
     session_id = str(uuid.uuid4())
     join_code = _generate_join_code()
@@ -642,8 +642,8 @@ def create_session(created_by: str, title: str = "Coding Session", questions: li
             join_code = _generate_join_code()
 
         _execute(conn,
-            f"INSERT INTO sessions (id, join_code, title, created_by, status) VALUES ({_ph(5)})",
-            (session_id, join_code, title, created_by, "draft"),
+            f"INSERT INTO sessions (id, join_code, title, created_by, status, access_mode) VALUES ({_ph(6)})",
+            (session_id, join_code, title, created_by, "draft", access_mode),
         )
         # Auto-add creator as member
         _execute(conn,
@@ -659,6 +659,7 @@ def create_session(created_by: str, title: str = "Coding Session", questions: li
         "title": title,
         "created_by": created_by,
         "status": "draft",
+        "access_mode": access_mode,
     }
 
 
