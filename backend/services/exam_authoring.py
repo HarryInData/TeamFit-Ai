@@ -60,6 +60,8 @@ def validate_exam(data):
         for example in examples:
             if not isinstance(example, dict) or not isinstance(example.get("input", ""), str) or not isinstance(example.get("output", ""), str):
                 raise ValueError(f"Question {position + 1} has an invalid example")
+            if any(len(example.get(key, "")) > MAX_STREAM_LENGTH for key in ("input", "output")):
+                raise ValueError(f"Question {position + 1} example input or output is too long")
             clean_examples.append({"input": example.get("input", ""), "output": example.get("output", "")})
         clean_questions.append({
             "title": q_title.strip(), "statement": statement.strip(),
