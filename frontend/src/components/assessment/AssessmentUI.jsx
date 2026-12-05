@@ -21,7 +21,7 @@ export function AssessmentShell({ role, user, logout, links, children }) {
 }
 
 export function MetricStrip({ items }) {
-  return <dl className="assessment-metrics">{items.map(([label, value, detail]) =>
+  return <dl className="assessment-metrics" data-columns={items.length}>{items.map(([label, value, detail]) =>
     <div key={label}><dt>{label}</dt><dd>{value}</dd>{detail && <small>{detail}</small>}</div>
   )}</dl>;
 }
