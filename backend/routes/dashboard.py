@@ -105,7 +105,7 @@ def professor_exams():
     sessions = get_all_sessions(g.current_user["name"])
     students = {name for session in sessions for name in session["members"]}
     return jsonify({
-        "sessions": [{key: session[key] for key in ("id", "title", "status", "join_code", "member_count", "created_at")}
+        "sessions": [{key: session[key] for key in ("id", "title", "status", "join_code", "member_count", "created_at", "access_mode")}
                      for session in sessions],
         "total_students": len(students),
     }), 200, {"Cache-Control": "no-store"}
