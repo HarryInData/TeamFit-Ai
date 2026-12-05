@@ -922,12 +922,13 @@ def get_student_exam_progress(student_name: str) -> dict:
         f"""SELECT s.id, s.title, s.status, s.created_by, s.created_at,
                   COUNT(DISTINCT q.id) AS questions_total,
                   COALESCE(SUM(best.score), 0) AS earned_score,
-                  COALESCE(SUM(q.max_score), 0) AS possible_score
+                  COALESCE(SUM(q.max_score), 0) AS possible_score,
+                  MAX(best.last_submitted_at) AS last_submitted_at
            FROM session_members sm
            JOIN sessions s ON s.id = sm.session_id
            LEFT JOIN exam_questions q ON q.session_id = s.id
            LEFT JOIN (
-               SELECT session_id, question_id, student_name, MAX(score) AS score
+               SELECT session_id, question_id, student_name, MAX(score) AS score, MAX(submitted_at) AS last_submitted_at
                FROM exam_submissions GROUP BY session_id, question_id, student_name
            ) best ON best.session_id = s.id AND best.question_id = q.id
                 AND best.student_name = sm.user_name
