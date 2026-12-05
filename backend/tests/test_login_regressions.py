@@ -819,4 +819,3 @@ class LoginRegressionTests(unittest.TestCase):
     def test_malformed_login_request_200(self):
         response = self.client.post("/api/auth/login", json={'email': 'missing-200@example.test', 'password': 'not-a-password', 'role': 'student'})
         self.assertEqual(response.status_code, 401)
-
