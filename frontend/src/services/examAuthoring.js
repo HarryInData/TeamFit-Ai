@@ -6,9 +6,8 @@ export function emptyQuestion() {
 
 export function serializeQuestion(question) {
   const hasExample = question.includeExample === true || Boolean(question.exampleInput || question.exampleOutput);
-  const originalSample = question.sampleTest;
   const publicTests = question.publicTests ?? [];
-  const sample = hasExample && (question.useExampleAsTest ?? (Boolean(originalSample) || question.publicTests === undefined))
+  const sample = hasExample && (question.useExampleAsTest ?? question.publicTests === undefined)
     ? [{ stdin: question.exampleInput, expected_output: question.exampleOutput, hidden: false }]
     : [];
   return {

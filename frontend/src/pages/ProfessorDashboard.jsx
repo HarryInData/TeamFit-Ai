@@ -241,6 +241,10 @@ export default function ProfessorDashboard() {
           </div>
           {(!question.exampleInput && !question.exampleOutput) && <label className="assessment-inline-check"><input type="checkbox" checked={question.includeExample === true}
             onChange={(event) => updateQuestion(index, 'includeExample', event.target.checked)} /> Include an empty example</label>}
+          {(question.includeExample || question.exampleInput || question.exampleOutput) && <label className="assessment-inline-check">
+            <input type="checkbox" checked={question.useExampleAsTest ?? question.publicTests === undefined}
+              onChange={(event) => updateQuestion(index, 'useExampleAsTest', event.target.checked)} /> Run the example as a public test
+          </label>}
           <div className="portal-test-cases"><div className="portal-test-cases-heading"><strong>Hidden test cases</strong><span>Inputs and expected output stay private from students.</span></div>
             {question.testCases.map((testCase, caseIndex) => <div className="portal-form-columns portal-test-case" key={caseIndex}>
               <label>Input {caseIndex + 1}<textarea maxLength={10000} rows={3} value={testCase.stdin} onChange={(event) => updateTestCase(index, caseIndex, 'stdin', event.target.value)} /></label>
