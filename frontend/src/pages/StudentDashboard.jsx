@@ -50,8 +50,8 @@ export default function StudentDashboard() {
 
   return <AssessmentShell role="Student" user={user} logout={logout}
     links={[['overview', 'Overview'], ['open-exams', 'Practical exams'], ['performance', 'Performance'], ['marks-report', 'Marks']]}>
-    <section className="assessment-hero" id="overview">
-      <div><p className="portal-eyebrow">STUDENT WORKSPACE</p><h1>Welcome back{user?.name ? `, ${user.name.split(' ')[0]}` : ''}</h1>
+    <section className="assessment-header" id="overview">
+      <div><h1>Welcome back{user?.name ? `, ${user.name.split(' ')[0]}` : ''}</h1>
         <p>Join practical exams and see how your results change across assessments.</p></div>
       <a className="portal-button" href="#open-exams">Join with a code</a>
     </section>
