@@ -686,6 +686,12 @@ def join_session(user_name: str, session_id: str = None, join_code: str = None) 
         if session.get("status") != "open":
             conn.close()
             return None
+        if _use_postgres:
+            session = _fetchone(conn, f"SELECT * FROM sessions WHERE id = {_ph()} AND status = 'open' FOR UPDATE",
+                                (session["id"],))
+            if not session:
+                conn.close()
+                return None
 
         if session["access_mode"] == "invite" and not join_code:
             membership = _fetchone(conn,
