@@ -108,6 +108,8 @@ def join():
 
     if not session_id and not join_code:
         return jsonify({"error": "session_id or join_code required"}), 400
+    if session_id and not isinstance(session_id, str):
+        return jsonify({"error": "Invalid exam ID"}), 400
 
     session = join_session(
         user_name=user_name,
