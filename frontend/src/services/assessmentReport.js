@@ -99,3 +99,21 @@ export function questionParticipation(questions, results, rosterSize) {
     };
   });
 }
+
+
+export function scoreDistribution(leaderboard, graded) {
+  const bands = [
+    { label: '0–24%', count: 0 },
+    { label: '25–49%', count: 0 },
+    { label: '50–74%', count: 0 },
+    { label: '75–100%', count: 0 },
+  ];
+  for (const row of leaderboard) {
+    if (!graded.has(row.user_name) || row.max_score <= 0) continue;
+    const score = Math.round(100 * row.score / row.max_score);
+    bands[Math.min(3, Math.max(0, Math.floor(score / 25)))].count += 1;
+  }
+  const count = bands.reduce((total, row) => total + row.count, 0);
+  return count ? bands.map((row) => ({ id: row.label, label: row.label, value: percent(row.count, count),
+    detail: `${row.count} of ${count} graded students` })) : [];
+}
