@@ -17,13 +17,13 @@
   font: 14px/1.5 Inter, system-ui, sans-serif;
 }
 :root[data-theme="dark"] .coding-bench {
-  --bench-bg: #111b23;
-  --bench-panel: #1a2832;
-  --bench-text: #e5f2f6;
-  --bench-muted: #adc1cc;
-  --bench-line: #354a55;
-  --bench-accent: #83dfcd;
-  --bench-selected: #203e3b;
+  --bench-bg: #0c141c;
+  --bench-panel: #121e29;
+  --bench-text: #f1f8fa;
+  --bench-muted: #aabfcb;
+  --bench-line: #2a3c49;
+  --bench-accent: #99e9c9;
+  --bench-selected: #153834;
   --bench-warn: #3b3120;
   --bench-error: #ffb1a7;
 }
@@ -109,3 +109,5 @@
   .bench-actions .theme-toggle { margin-right: auto; }
   .bench-tabs small { display: none; }
 }
+
+:root[data-theme="dark"] .bench-primary { background: #99e9c9; color: #102d26; border-color: #99e9c9; }

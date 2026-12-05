@@ -273,6 +273,33 @@ def student_workspace(session_id):
     }), 200, {"Cache-Control": "no-store"}
 
 
+@session_bp.route("/session/<session_id>/question/<question_id>/draft/<int:language_id>", methods=["GET", "PUT"])
+@roles_required("student")
+def student_code_draft(session_id, question_id, language_id):
+    from models.database import get_account_draft, save_account_draft
+
+    session = get_session(session_id)
+    student = g.current_user
+    if not session or not any(member["user_name"] == student["name"] for member in get_session_members(session_id)):
+        return jsonify({"error": "Exam not found"}), 404
+    if not get_exam_question(question_id, session_id):
+        return jsonify({"error": "Question not found"}), 404
+    if language_id not in SUPPORTED_LANGUAGES:
+        return jsonify({"error": "Unsupported language"}), 400
+
+    key = f"student:code:{session_id}:{question_id}:{language_id}"
+    if request.method == "GET":
+        return jsonify({"draft": get_account_draft(student["id"], key)}), 200, {"Cache-Control": "no-store"}
+    if session["status"] != "open":
+        return jsonify({"error": "Exam is not open"}), 409
+    payload = request.get_json(silent=True)
+    code = payload.get("draft") if isinstance(payload, dict) else None
+    if not isinstance(code, str) or len(code.encode()) > MAX_SOURCE_BYTES:
+        return jsonify({"error": "Draft must be text of at most 64 KiB"}), 400
+    save_account_draft(student["id"], key, code)
+    return jsonify({"saved": True}), 200, {"Cache-Control": "no-store"}
+
+
 @session_bp.route("/session/<session_id>/question/<question_id>/run", methods=["POST"])
 @roles_required("student")
 def run_question(session_id, question_id):

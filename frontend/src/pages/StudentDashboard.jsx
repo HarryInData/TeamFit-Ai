@@ -44,17 +44,25 @@ export default function StudentDashboard() {
   const passed = submissions.reduce((sum, row) => sum + row.passed_tests, 0);
   const gradedTests = submissions.reduce((sum, row) => sum + row.total_tests, 0);
   const selected = exams.find((exam) => exam.id === selectedExamId) || exams[0];
+  const resumable = exams.find((exam) => exam.status === 'open' && exam.id === sessionId) || exams.find((exam) => exam.status === 'open');
+  const focus = submissions.find((row) => row.session_id === selected?.id && row.passed_tests < row.total_tests);
   const selectedResults = submissions.filter((row) => row.session_id === selected?.id);
 
   return <AssessmentShell role="Student" user={user} logout={logout}
     links={[['overview', 'Overview'], ['open-exams', 'Practical exams'], ['performance', 'Performance'], ['marks-report', 'Marks']]}>
     <section className="assessment-hero" id="overview">
-      <div><p className="portal-eyebrow">STUDENT WORKSPACE</p><h1>Your assessment dashboard</h1>
+      <div><p className="portal-eyebrow">STUDENT WORKSPACE</p><h1>Welcome back{user?.name ? `, ${user.name.split(' ')[0]}` : ''}</h1>
         <p>Join practical exams and see how your results change across assessments.</p></div>
-      {exams.some((exam) => exam.id === sessionId && exam.status === 'open') &&
-        <button className="portal-button portal-button--primary" onClick={() => navigate('/workspace')}>Resume current exam</button>}
+      <a className="portal-button" href="#open-exams">Join with a code</a>
     </section>
     {error && <div className="portal-alert" role="alert">{error}</div>}
+    {resumable && <section className="portal-panel assessment-resume">
+      <div><p className="portal-eyebrow">CONTINUE AN OPEN EXAM</p><h2>{resumable.title}</h2>
+        <p>Pick up your saved code and view your submissions.</p></div>
+      <button className="portal-button portal-button--primary" disabled={Boolean(loadingExam)} onClick={() => enterExam(resumable.id)}>
+        {loadingExam === resumable.id ? 'Opening…' : 'Resume coding →'}
+      </button>
+    </section>}
     <MetricStrip items={[
       ['Exams joined', data ? exams.length : '—', `${completedExams.length} completed with a grade`],
       ['Graded submissions', data ? attempts : '—', 'Includes repeat attempts'],
@@ -99,6 +107,9 @@ export default function StudentDashboard() {
       {selected && <p className="assessment-report-summary">
         {selected.status === 'open' ? 'In progress' : 'Closed'} · {selectedResults.length ? `${selected.earned_score} / ${selected.possible_score} points` : 'No graded submissions'}
       </p>}
+      {focus && <div className="assessment-review"><h3>What to review</h3>
+        <p><strong>{focus.concept || focus.question_title}</strong> · {focus.passed_tests}/{focus.total_tests} tests passed for {focus.question_title}. Review the problem and rerun its examples.</p>
+      </div>}
       {selectedResults.length ? <div className="assessment-table-wrap"><table className="assessment-table">
         <thead><tr><th>Question</th><th>Concept</th><th>Points</th><th>Tests passed</th><th>Attempts</th></tr></thead>
         <tbody>{selectedResults.map((row) => <tr key={row.question_id}>

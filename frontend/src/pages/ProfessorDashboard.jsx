@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/auth';
-import { createSession, generateQuestionDraft, getProfessorExams, startExam, closeExam } from '../services/api';
+import { createSession, generateQuestionDraft, getProfessorExams, startExam, closeExam, professorDraftPath } from '../services/api';
+import useAccountDraft from '../hooks/useAccountDraft';
 import { AssessmentShell, MetricStrip } from '../components/assessment/AssessmentUI';
 import ExamCommandCenter from '../components/assessment/ExamCommandCenter';
 import './ExamPortal.css';
@@ -15,11 +16,15 @@ export default function ProfessorDashboard() {
   const [saving, setSaving] = useState(false);
   const [generatingQuestion, setGeneratingQuestion] = useState(null);
   const [error, setError] = useState('');
-  const [title, setTitle] = useState('');
-  const [questions, setQuestions] = useState([emptyQuestion()]);
+  const draft = useAccountDraft(user?.id, professorDraftPath);
+  const title = draft.draft?.title ?? '';
+  const questions = draft.draft?.questions ?? [emptyQuestion()];
+  const setTitle = (next) => draft.update({ title: next, questions });
+  const setQuestions = (update) => draft.update({ title, questions: update(questions) });
   const [examId, setExamId] = useState('');
   const [filter, setFilter] = useState('all');
   const [changing, setChanging] = useState(false);
+  const [copiedCode, setCopiedCode] = useState('');
 
   const refresh = useCallback(async () => {
     try { setData(await getProfessorExams()); } catch (err) { setError(err.message); }
@@ -85,8 +90,7 @@ export default function ProfessorDashboard() {
       setExamId(created.session_id);
       setFilter('all');
       setCreating(false);
-      setTitle('');
-      setQuestions([emptyQuestion()]);
+      draft.update(null);
       await refresh();
     } catch (err) {
       setError(err.message);
@@ -115,7 +119,7 @@ export default function ProfessorDashboard() {
       links={[['overview', 'Overview'], ['exam-sessions', 'Exam sessions'], ['exam-analysis', 'Exam results']]}>
       <section className="assessment-hero" id="overview">
         <div><p className="portal-eyebrow">PROFESSOR WORKSPACE</p><h1>Assessment overview</h1><p>Publish practical exams and track performance as students submit.</p></div>
-        <button className="portal-button portal-button--primary" aria-expanded={creating} onClick={() => setCreating((value) => !value)}>{creating ? 'Close form' : '＋ Create exam'}</button>
+        <button className="portal-button portal-button--primary" aria-expanded={creating} onClick={() => setCreating((value) => !value)}>{creating ? 'Close form' : draft.draft ? 'Resume saved draft' : '＋ Create exam'}</button>
       </section>
       {error && <div className="portal-alert" role="alert">{error}</div>}
       <MetricStrip items={[
@@ -124,8 +128,10 @@ export default function ProfessorDashboard() {
         ['Total exams', data ? sessions.length : '—', 'Draft, open, and closed'],
       ]} />
 
-      {creating && <form id="exam-authoring" className="portal-panel portal-form" onSubmit={saveExam}>
-        <div className="portal-panel-heading"><div><p className="portal-eyebrow">NEW EXAM</p><h2>Set the practical</h2></div></div>
+      {creating && !draft.ready && <p role="status">{draft.status === 'load-error' ? <button className="portal-button" onClick={draft.retry}>Retry loading draft</button> : 'Loading your saved draft…'}</p>}
+      {creating && draft.ready && <form id="exam-authoring" className="portal-panel portal-form" onSubmit={saveExam}>
+        <div className="portal-panel-heading"><div><p className="portal-eyebrow">NEW EXAM</p><h2>Set the practical</h2></div><span className="assessment-live" role="status">{draft.status === 'save-error' ? 'Draft sync failed' : draft.status === 'saving' ? 'Syncing draft…' : draft.draft ? 'Draft saved to account' : 'Draft autosave is on'}</span>{draft.status === 'save-error' && <button className="portal-button" type="button" onClick={draft.retry}>Retry sync</button>}</div>
+        <fieldset disabled={generatingQuestion !== null || saving} className="assessment-authoring-fields">
         <label>Exam title<input required maxLength={120} placeholder="e.g. Data structures practical" value={title} onChange={(event) => setTitle(event.target.value)} /></label>
         {questions.map((question, index) => <fieldset className="portal-question-form" key={index}>
           <legend>Question {index + 1}</legend>
@@ -156,7 +162,8 @@ export default function ProfessorDashboard() {
           <label>Starter code<textarea rows={4} value={question.starterCode} onChange={(event) => updateQuestion(index, 'starterCode', event.target.value)} placeholder="Optional starter code shown in the editor." /></label>
           <label>Points<input type="number" min="1" max="1000" required value={question.maxScore} onChange={(event) => updateQuestion(index, 'maxScore', event.target.value)} /></label>
         </fieldset>)}
-        <div className="portal-form-actions"><button className="portal-button" type="button" onClick={() => setQuestions((current) => [...current, emptyQuestion()])}>Add question</button><button className="portal-button portal-button--primary" disabled={saving}>{saving ? 'Saving…' : 'Save exam as draft'}</button></div>
+        <div className="portal-form-actions"><button className="portal-button" type="button" disabled={questions.length >= 20} onClick={() => setQuestions((current) => [...current, emptyQuestion()])}>Add question</button><button className="portal-button portal-button--primary" disabled={saving}>{saving ? 'Saving…' : 'Save exam as draft'}</button></div>
+        </fieldset>
       </form>}
 
       <section className="portal-panel assessment-exam-picker" id="exam-sessions">
@@ -172,6 +179,10 @@ export default function ProfessorDashboard() {
         </div>
         {selected ? <div className="assessment-exam-actions">
           <span>Join code <strong className="assessment-code">{selected.join_code}</strong></span>
+          <button className="portal-button" onClick={async () => {
+            try { await navigator.clipboard.writeText(selected.join_code); setCopiedCode(selected.join_code); }
+            catch { setError('Could not copy the join code. You can select and copy it above.'); }
+          }}>{copiedCode === selected.join_code ? 'Copied' : 'Copy join code'}</button>
           {selected.status !== 'closed' && <button className={`portal-button ${selected.status === 'draft' ? 'portal-button--primary' : ''}`} disabled={changing} onClick={() => changeStatus(selected)}>
             {changing ? 'Updating…' : selected.status === 'draft' ? 'Publish exam' : 'Close exam'}
           </button>}

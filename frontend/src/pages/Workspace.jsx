@@ -3,26 +3,18 @@ import Editor from '@monaco-editor/react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/auth';
 import { useTheme } from '../context/useTheme';
-import { getStudentWorkspace, runExamQuestion } from '../services/api';
+import { getStudentWorkspace, runExamQuestion, studentDraftPath } from '../services/api';
+import useAccountDraft from '../hooks/useAccountDraft';
 import LANGUAGES from '../config/languages';
 import ThemeToggle from '../components/ThemeToggle';
 import './Workspace.css';
 
-const storageKey = 'teamfit_exam_drafts';
 const panes = [['problem', 'Problem'], ['editor', 'Code'], ['standings', 'Leaderboard']];
 const resultTabs = [['tests', 'Test results'], ['output', 'Console'], ['errors', 'Errors']];
 
-function readDraft(key, legacyKey) {
-  try {
-    const drafts = JSON.parse(localStorage.getItem(storageKey) || '{}');
-    return drafts[key] ?? drafts[legacyKey];
-  } catch { return undefined; }
-}
-
-function writeDraft(key, value) {
-  let drafts = {};
-  try { drafts = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch { /* replace corrupt storage */ }
-  localStorage.setItem(storageKey, JSON.stringify({ ...drafts, [key]: value }));
+function previousDraft(key) {
+  try { return JSON.parse(localStorage.getItem('teamfit_exam_drafts') || '{}')?.[key]; }
+  catch { return undefined; }
 }
 
 function ConsoleResult({ result, tab, running }) {
@@ -70,8 +62,6 @@ function ExamWorkspace({ sessionId }) {
   const [hideStandings, setHideStandings] = useState(false);
   const [running, setRunning] = useState('');
   const [results, setResults] = useState({});
-  const [drafts, setDrafts] = useState({});
-  const [saveError, setSaveError] = useState('');
   const runLock = useRef(false);
   const command = useRef(null);
   const reload = useRef(null);
@@ -114,24 +104,13 @@ function ExamWorkspace({ sessionId }) {
   const maxPoints = questions.reduce((sum, q) => sum + q.max_score, 0);
   const index = questions.indexOf(active);
   const resultKey = active?.id + ':' + language.id;
-  const legacyKey = sessionId + ':' + resultKey;
-  const draftKey = user?.id + ':' + legacyKey;
+  const draft = useAccountDraft(user?.id, active ? studentDraftPath(sessionId, active.id, language.id) : '', enabled);
   const starter = language.id === LANGUAGES[0].id ? active?.starter_code || '' : '';
-  const code = drafts[draftKey] ?? readDraft(draftKey, legacyKey) ?? starter;
+  const code = draft.draft ?? previousDraft(user?.id + ':' + sessionId + ':' + resultKey) ?? starter;
   const output = results[resultKey];
 
-  function saveDraft(value) {
-    try { writeDraft(draftKey, value); setSaveError(''); }
-    catch { setSaveError('This browser could not save your draft.'); }
-  }
-
-  function updateDraft(value) {
-    setDrafts((all) => ({ ...all, [draftKey]: value }));
-    saveDraft(value);
-  }
-
   async function run(submit) {
-    if (!active || !enabled || runLock.current) return;
+    if (!active || !enabled || !draft.ready || runLock.current) return;
     setConsoleTab('tests');
     setMobilePane('editor');
     if (!code.trim()) {
@@ -165,8 +144,8 @@ function ExamWorkspace({ sessionId }) {
       </div>
       <div className="bench-actions">
         <ThemeToggle inline />
-        <button className="bench-button" disabled={!enabled || !active || Boolean(running)} onClick={() => run(false)} title="Ctrl or Cmd + Enter">{running === 'run' ? 'Running…' : 'Run tests'}</button>
-        <button className="bench-button bench-primary" disabled={!enabled || !active || Boolean(running)} onClick={() => run(true)}>{running === 'submit' ? 'Submitting…' : 'Submit solution'}</button>
+        <button className="bench-button" disabled={!enabled || !active || !draft.ready || Boolean(running)} onClick={() => run(false)} title="Ctrl or Cmd + Enter">{running === 'run' ? 'Running…' : 'Run tests'}</button>
+        <button className="bench-button bench-primary" disabled={!enabled || !active || !draft.ready || Boolean(running)} onClick={() => run(true)}>{running === 'submit' ? 'Submitting…' : 'Submit solution'}</button>
       </div>
     </header>
 
@@ -185,8 +164,8 @@ function ExamWorkspace({ sessionId }) {
       <button key={id} aria-pressed={mobilePane === id} onClick={() => setMobilePane(id)}>{label}</button>
     )}</nav>
 
-    {(syncError || saveError || snapshot?.status === 'closed') && <div className="bench-banner" role="status">
-      {syncError || saveError || 'This exam has closed. You can still review your solution and results.'}
+    {(syncError || snapshot?.status === 'closed') && <div className="bench-banner" role="status">
+      {syncError || 'This exam has closed. You can still review your solution and results.'}
       {syncError && <button className="bench-button" onClick={() => reload.current?.()}>Retry</button>}
     </div>}
 
@@ -213,20 +192,21 @@ function ExamWorkspace({ sessionId }) {
           <label><span className="bench-sr">Language</span><select value={language.id} disabled={Boolean(running)} onChange={(event) => setLanguage(LANGUAGES.find((item) => item.id === Number(event.target.value)))}>
             {LANGUAGES.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select></label>
-          <button className="bench-button" disabled={!active || Boolean(running) || !enabled} onClick={() => {
+          <button className="bench-button" disabled={!active || !draft.ready || Boolean(running) || !enabled} onClick={() => {
             if (window.confirm('Replace this draft with the starter code?')) {
-              updateDraft(starter);
+              draft.update(starter);
               setResults((all) => ({ ...all, [resultKey]: undefined }));
             }
           }}>Reset draft</button>
         </div>
-        <div className="bench-monaco">{active && <Editor key={resultKey} height="100%" language={language.monaco}
-          value={code} theme={theme === 'dark' ? 'vs-dark' : 'vs'} onChange={(value) => updateDraft(value ?? '')}
+        <div className="bench-monaco">{active && !draft.ready ? <div className="bench-scroll">{draft.status === 'load-error' ? <button className="bench-button" onClick={draft.retry}>Retry loading saved code</button> : 'Loading saved code…'}</div> : active && <Editor key={resultKey} height="100%" language={language.monaco}
+          value={code} theme={theme === 'dark' ? 'vs-dark' : 'vs'} onChange={(value) => draft.update(value ?? '')}
           onMount={(editor, monaco) => editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => command.current?.())}
           options={{ ariaLabel: 'Solution code', readOnly: !enabled || Boolean(running), fontSize: 14, minimap: { enabled: false }, scrollBeyondLastLine: false, padding: { top: 14 }, automaticLayout: true }} />}</div>
         <section className="bench-console" aria-label="Execution results">
           <div className="bench-tabs">{resultTabs.map(([id, label]) => <button key={id} aria-pressed={consoleTab === id} onClick={() => setConsoleTab(id)}>{label}</button>)}
-            <small>{saveError ? 'Draft unsaved' : 'Drafts saved on this device'}</small>
+            <small role="status">{draft.status === 'save-error' ? 'Draft sync failed' : draft.status === 'saving' ? 'Syncing draft…' : draft.draft !== null && draft.ready ? 'Draft saved to account' : 'Account autosave is on'}</small>
+            {draft.status === 'save-error' && <button onClick={draft.retry}>Retry sync</button>}
           </div>
           <div className="bench-scroll" aria-live="polite"><ConsoleResult result={output} tab={consoleTab} running={running} /></div>
         </section>
