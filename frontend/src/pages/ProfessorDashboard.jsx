@@ -26,6 +26,7 @@ export default function ProfessorDashboard() {
   const receiveSummary = useCallback((id, summary) => setLiveSummary({ id, ...summary }), []);
   const [authorQuestion, setAuthorQuestion] = useState(0);
   const [filter, setFilter] = useState('all');
+  const [refreshVersion, setRefreshVersion] = useState(0);
   const [changing, setChanging] = useState(false);
   const [copiedCode, setCopiedCode] = useState('');
 
@@ -195,7 +196,7 @@ export default function ProfessorDashboard() {
       </form>}
 
       <section className="portal-panel assessment-exam-picker" id="exam-sessions">
-        <div className="portal-panel-heading"><h2>Exam sessions</h2><button className="portal-button" onClick={refresh}>Refresh</button></div>
+        <div className="portal-panel-heading"><h2>Exam sessions</h2><button className="portal-button" onClick={() => { setRefreshVersion((count) => count + 1); refresh(); }}>Refresh</button></div>
         <div className="assessment-picker-controls">
           <label>Status<select value={filter} onChange={(event) => setFilter(event.target.value)}>
             <option value="all">All exams</option><option value="open">Open</option><option value="draft">Draft</option><option value="closed">Closed</option>
@@ -216,7 +217,7 @@ export default function ProfessorDashboard() {
           </button>}
         </div> : <p className="portal-empty">{data ? (sessions.length ? 'No exams match this status.' : 'Create an exam to start collecting results.') : error ? 'Exam sessions could not be loaded.' : 'Loading exam sessions…'}</p>}
       </section>
-      {selected && <ExamCommandCenter key={selected.id} exam={selected} onSummary={receiveSummary} />}
+      {selected && <ExamCommandCenter key={selected.id} exam={selected} onSummary={receiveSummary} refreshVersion={refreshVersion} />}
     </AssessmentShell>
   );
 }
