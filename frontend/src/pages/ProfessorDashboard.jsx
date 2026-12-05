@@ -52,6 +52,17 @@ export default function ProfessorDashboard() {
     }));
   }
 
+  function moveQuestion(from, to) {
+    if (to < 0 || to >= questions.length) return;
+    setQuestions((current) => {
+      const reordered = [...current];
+      const [item] = reordered.splice(from, 1);
+      reordered.splice(to, 0, item);
+      return reordered;
+    });
+    setAuthorQuestion(to);
+  }
+
   async function generateQuestion(index) {
     const question = questions[index];
     if (!question?.idea?.trim()) {
@@ -210,6 +221,10 @@ export default function ProfessorDashboard() {
         <aside className="assessment-authoring-index" aria-label="Question list"><h3>Question list</h3>
           <p className="assessment-note">{questions.length} questions · {questions.reduce((sum, item) => sum + (Number(item.maxScore) || 0), 0)} points</p>
           {questions.map((item, index) => <button type="button" key={index} className="portal-button" aria-pressed={Math.min(authorQuestion, questions.length - 1) === index} onClick={() => setAuthorQuestion(index)}>{index + 1}. {item.title || 'Untitled question'}</button>)}
+          {questions.length > 1 && <div className="assessment-authoring-reorder">
+            <button type="button" className="portal-button" disabled={authorQuestion === 0} onClick={() => moveQuestion(authorQuestion, authorQuestion - 1)}>Move up</button>
+            <button type="button" className="portal-button" disabled={authorQuestion >= questions.length - 1} onClick={() => moveQuestion(authorQuestion, authorQuestion + 1)}>Move down</button>
+          </div>}
           {questions.length > 1 && <button className="portal-button" type="button" onClick={() => {
             const index = Math.min(authorQuestion, questions.length - 1);
             if (!window.confirm('Remove this question from the draft?')) return;
