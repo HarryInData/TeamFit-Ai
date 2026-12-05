@@ -22,6 +22,8 @@ export default function ProfessorDashboard() {
   const setTitle = (next) => draft.update({ title: next, questions });
   const setQuestions = (update) => draft.update({ title, questions: update(questions) });
   const [examId, setExamId] = useState('');
+  const [liveSummary, setLiveSummary] = useState(null);
+  const receiveSummary = useCallback((id, summary) => setLiveSummary({ id, ...summary }), []);
   const [filter, setFilter] = useState('all');
   const [changing, setChanging] = useState(false);
   const [copiedCode, setCopiedCode] = useState('');
@@ -114,6 +116,8 @@ export default function ProfessorDashboard() {
   const selected = filtered.find((session) => session.id === examId)
     || filtered.find((session) => session.status === 'open') || filtered[0];
 
+  const currentSummary = liveSummary?.id === selected?.id ? liveSummary : null;
+
   return (
     <AssessmentShell role="Professor" user={user} logout={logout}
       links={[['overview', 'Overview'], ['exam-sessions', 'Exam sessions'], ['exam-analysis', 'Exam results']]}>
@@ -125,7 +129,8 @@ export default function ProfessorDashboard() {
       <MetricStrip items={[
         ['Active exams', data ? activeCount : '—', 'Accepting submissions'],
         ['Students', data ? data.total_students : '—', 'Unique participants across your exams'],
-        ['Total exams', data ? sessions.length : '—', 'Draft, open, and closed'],
+        ['Average score', currentSummary?.average == null ? '—' : currentSummary.average + '%', 'Across everyone who joined'],
+        ['Awaiting submission', currentSummary?.awaiting ?? '—', 'For the selected exam'],
       ]} />
 
       {creating && !draft.ready && <p role="status">{draft.status === 'load-error' ? <button className="portal-button" onClick={draft.retry}>Retry loading draft</button> : 'Loading your saved draft…'}</p>}
@@ -188,7 +193,7 @@ export default function ProfessorDashboard() {
           </button>}
         </div> : <p className="portal-empty">{data ? (sessions.length ? 'No exams match this status.' : 'Create an exam to start collecting results.') : error ? 'Exam sessions could not be loaded.' : 'Loading exam sessions…'}</p>}
       </section>
-      {selected && <ExamCommandCenter key={selected.id} exam={selected} />}
+      {selected && <ExamCommandCenter key={selected.id} exam={selected} onSummary={receiveSummary} />}
     </AssessmentShell>
   );
 }

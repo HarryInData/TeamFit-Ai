@@ -8,7 +8,7 @@ import { summarizeExam } from '../../services/studioMetrics';
 
 const tabs = [['standings', 'Leaderboard'], ['overview', 'Overview analysis'], ['reports', 'Reports']];
 
-export default function ExamCommandCenter({ exam }) {
+export default function ExamCommandCenter({ exam, onSummary }) {
   const [snapshot, setSnapshot] = useState(null);
   const [updated, setUpdated] = useState(null);
   const [problem, setProblem] = useState('');
@@ -47,6 +47,7 @@ export default function ExamCommandCenter({ exam }) {
   const summary = summarizeExam(board, results);
   const participants = summary.submitted;
   const questionRows = questionChart(snapshot?.questions ?? [], results, board.length);
+  useEffect(() => { if (snapshot && snapshot.exam.id === exam.id) onSummary(exam.id, summarizeExam(snapshot.leaderboard, snapshot.question_results)); }, [exam.id, snapshot, onSummary]);
   const visible = board.filter((student) => student.user_name.toLowerCase().includes(search.trim().toLowerCase()));
 
   return <section className="portal-panel assessment-analysis" id="exam-analysis">
