@@ -215,7 +215,7 @@ export default function ProfessorDashboard() {
         }
         saveExam(event);
       }}>
-        <div className="portal-panel-heading"><div><p className="portal-eyebrow">NEW EXAM</p><h2>{editing ? 'Edit unpublished exam' : 'Set the practical'}</h2></div><StudioStatus announce tone={editing ? 'neutral' : sync.tone}>{editing ? 'Editing unpublished exam' : sync.label}</StudioStatus>{!editing && draft.status === 'save-error' && <button className="portal-button" type="button" onClick={draft.retry}>Retry sync</button>}</div>
+        <div className="portal-panel-heading"><div><p className="portal-eyebrow">{editing ? 'EXAM DRAFT' : 'NEW EXAM'}</p><h2>{editing ? 'Edit unpublished exam' : 'Set the practical'}</h2></div><StudioStatus announce tone={editing ? 'neutral' : sync.tone}>{editing ? 'Editing unpublished exam' : sync.label}</StudioStatus>{!editing && draft.status === 'save-error' && <button className="portal-button" type="button" onClick={draft.retry}>Retry sync</button>}</div>
         <fieldset disabled={generatingQuestion !== null || saving} className="assessment-authoring-fields">
         <label>Exam title<input required maxLength={120} placeholder="e.g. Data structures practical" value={title} onChange={(event) => setTitle(event.target.value)} /></label>
         <div className="assessment-authoring-layout">
