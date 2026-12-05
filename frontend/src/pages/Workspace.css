@@ -132,3 +132,6 @@
 .bench-history-filter select { color: var(--bench-text); background: var(--bench-panel); border: 1px solid var(--bench-line); border-radius: 6px; padding: 5px; }
 
 .bench-own-score { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; padding: 8px; border-radius: 7px; background: var(--bench-selected); color: var(--bench-accent); font-size: 12px; }
+
+.bench-monaco { margin: 8px 10px 0; border: 1px solid var(--bench-line); border-radius: 8px; }
+.bench-console { margin-top: 10px; }
