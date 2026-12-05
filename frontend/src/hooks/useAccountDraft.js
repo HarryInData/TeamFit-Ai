@@ -81,6 +81,7 @@ export default function useAccountDraft(userId, path, canSave = true) {
   }, [canSave, feedback, key]);
 
   function update(draft) {
+    if (!key || !canSave) return;
     const pending = { draft, revision: `${Date.now()}:${++draftRevision}` };
     try { localStorage.setItem(key, JSON.stringify(pending)); } catch { /* still try account storage */ }
     unsynced.current = { key, pending };
