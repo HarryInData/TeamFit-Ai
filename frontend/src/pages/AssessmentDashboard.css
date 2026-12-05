@@ -191,3 +191,7 @@
 .assessment-invite { display: flex; gap: 12px; justify-content: space-between; align-items: center; flex-wrap: wrap; padding: 12px; margin-bottom: 14px; border-radius: 8px; background: var(--assessment-tint); }
 
 .assessment-authoring-reorder { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.assessment-review-queue { margin: 0; padding: 0; list-style: none; }
+.assessment-review-queue li { padding: 9px 0; border-bottom: 1px solid var(--portal-line); }
+.assessment-review-queue span { display: block; margin-top: 3px; color: var(--portal-muted); font-size: 12px; }

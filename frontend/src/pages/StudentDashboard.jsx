@@ -55,7 +55,8 @@ export default function StudentDashboard() {
     .reduce((latest, exam) => !latest || Date.parse(exam.last_submitted_at) > Date.parse(latest.last_submitted_at) ? exam : latest, null);
   const recentMark = mostRecentGraded ? percent(mostRecentGraded.earned_score, mostRecentGraded.possible_score) : null;
   const resumable = exams.find((exam) => exam.status === 'open' && exam.id === sessionId) || exams.find((exam) => exam.status === 'open');
-  const [focus] = questionsToReview(submissions.filter((row) => row.session_id === selected?.id));
+  const reviewQueue = questionsToReview(submissions.filter((row) => row.session_id === selected?.id));
+  const [focus] = reviewQueue;
   const completedInOpen = submissions.filter((row) => row.session_id === resumable?.id && row.score === row.max_score).length;
   const selectedResults = submissions.filter((row) => row.session_id === selected?.id);
 
@@ -94,7 +95,9 @@ export default function StudentDashboard() {
 
     <section className="portal-panel" aria-label="Review next">
       <div className="portal-panel-heading"><h2>What to review</h2></div>
-      {focus ? <><h3>{focus.concept || focus.question_title}</h3><p className="assessment-note">{focus.passed_tests}/{focus.total_tests} cases passed for {focus.question_title}.</p></> : <p className="assessment-note">Your graded results will show which questions may need more practice.</p>}
+      {reviewQueue.length ? <ul className="assessment-review-queue">{reviewQueue.slice(0, 3).map((row) => <li key={row.question_id}>
+        <strong>{row.concept || row.question_title}</strong><span>{row.question_title} · {row.passed_tests}/{row.total_tests} tests passed</span>
+      </li>)}</ul> : <p className="assessment-note">Your graded results will show which questions may need more practice.</p>}
       <a className="portal-button assessment-table-more assessment-link-button" href="#marks-report">Review marks</a>
     </section>
     </div>
