@@ -49,6 +49,8 @@ export default function ExamCommandCenter({ exam, onSummary }) {
   const summary = summarizeExam(board, results);
   const participants = summary.submitted;
   const questionRows = questionChart(snapshot?.questions ?? [], results, board.length);
+  const weakest = questionRows.filter((row) => row.value != null && row.value < 100)
+    .reduce((lowest, row) => !lowest || row.value < lowest.value ? row : lowest, null);
   useEffect(() => { if (snapshot && snapshot.exam.id === exam.id) onSummary(exam.id, summarizeExam(snapshot.leaderboard, snapshot.question_results)); }, [exam.id, snapshot, onSummary]);
   const [expanded, setExpanded] = useState(false);
   const [submissionFilter, setSubmissionFilter] = useState('all');
@@ -101,6 +103,8 @@ export default function ExamCommandCenter({ exam, onSummary }) {
       ]} />}
       <p className="assessment-note">Average marks by question</p>
       <ScoreChart rows={questionRows} />
+      {weakest && <div className="assessment-review"><h3>Review next</h3><p>{weakest.label} has the lowest average among submissions ({weakest.value}%).</p></div>}
+      <button className="portal-button assessment-table-more" onClick={() => { setStudentName(''); setTab('reports'); }}>Open class report</button>
       </section>
     </div>)}
   </section>;
