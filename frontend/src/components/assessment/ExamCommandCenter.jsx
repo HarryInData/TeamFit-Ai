@@ -4,7 +4,7 @@ import { getExamAnalysis } from '../../services/api';
 import { MetricStrip, ScoreChart, StudioStatus } from './AssessmentUI';
 
 import AssessmentReport from './AssessmentReport';
-import { questionChart, questionParticipation } from '../../services/assessmentReport';
+import { questionChart, questionParticipation, scoreDistribution } from '../../services/assessmentReport';
 import { summarizeExam } from '../../services/studioMetrics';
 
 const tabs = [['standings', 'Leaderboard'], ['overview', 'Overview analysis'], ['reports', 'Reports']];
@@ -121,6 +121,11 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
         <option value="marks">Average marks among submissions</option><option value="participation">Participation among joined students</option>
       </select></label>
       <ScoreChart rows={chartView === 'marks' ? questionRows : questionParticipation(snapshot.questions, results, board.length)} />
+      {tab === 'overview' && <section aria-label="Score distribution">
+        <h3>Score distribution</h3>
+        <p className="assessment-note">Percentage of graded students in each score band.</p>
+        <ScoreChart rows={scoreDistribution(board, participants)} empty="Score bands appear after the first graded submission." />
+      </section>}
       {weakest && <div className="assessment-review"><h3>Review next</h3><p>{weakest.label} has the lowest average among submissions ({weakest.value}%).</p></div>}
       <button className="portal-button assessment-table-more" onClick={() => { setStudentName(''); setTab('reports'); }}>Open class report</button>
       </section>
