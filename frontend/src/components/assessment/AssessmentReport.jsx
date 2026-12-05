@@ -3,9 +3,12 @@ import { MetricStrip, ScoreChart } from './AssessmentUI';
 import { makeReport } from '../../services/assessmentReport';
 
 export default function AssessmentReport({ snapshot, studentName, onStudentChange }) {
+  const [marksFilter, setMarksFilter] = useState('all');
   const [downloading, setDownloading] = useState('');
   const [error, setError] = useState('');
   const report = makeReport(snapshot, studentName);
+
+  const visibleMarks = report.marks.filter((row) => marksFilter === 'all' || (row.at(-1) === 'No submission') === (marksFilter === 'pending'));
 
   async function download(format) {
     setDownloading(format);
@@ -44,11 +47,15 @@ export default function AssessmentReport({ snapshot, studentName, onStudentChang
     <section className="assessment-analysis-card"><h3>Areas to review</h3><p>{report.insightNote}</p>
       {report.insights.length > 0 && <ul>{report.insights.map((line) => <li key={line}>{line}</li>)}</ul>}
     </section></div>
-    <h3>{report.marksTitle}</h3>
+    <div className="assessment-table-tools"><h3>{report.marksTitle}</h3>
+      <label>Marksheet rows<select value={marksFilter} onChange={(event) => setMarksFilter(event.target.value)}>
+        <option value="all">All rows</option><option value="graded">Graded</option><option value="pending">No submission</option>
+      </select></label></div>
     <div className="assessment-table-wrap"><table className="assessment-table">
       <thead><tr>{report.headers.map((header) => <th key={header} scope="col">{header}</th>)}</tr></thead>
-      <tbody>{report.marks.map((row, index) => <tr key={index}>{row.map((value, column) => <td key={column}>{value === '' ? '—' : value}</td>)}</tr>)}</tbody>
+      <tbody>{visibleMarks.map((row, index) => <tr key={index}>{row.map((value, column) => <td key={column}>{value === '' ? '—' : value}</td>)}</tr>)}</tbody>
     </table></div>
-    {!report.marks.length && <p className="portal-empty">No marks to show yet.</p>}
+    {!visibleMarks.length && <p className="portal-empty">{report.marks.length ? 'No rows match this filter.' : 'No marks to show yet.'}</p>}
+    {marksFilter !== 'all' && <p className="assessment-note">Downloads include the complete marksheet.</p>}
   </div>;
 }
