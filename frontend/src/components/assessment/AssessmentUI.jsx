@@ -1,4 +1,5 @@
 import { useLocation } from 'react-router-dom';
+import './StudioStatus.css';
 
 export function AssessmentShell({ role, user, logout, links, children }) {
   const { hash } = useLocation();
@@ -37,3 +38,8 @@ export function ScoreChart({ rows, empty = 'Scores will appear here after gradin
   )}</ul>;
 }
 
+
+
+export function StudioStatus({ tone = 'neutral', children, announce = false, title }) {
+  return <span className="studio-status" data-tone={tone} role={announce ? 'status' : undefined} title={title}>{children}</span>;
+}
