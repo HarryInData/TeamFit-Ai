@@ -255,9 +255,9 @@ export default function ProfessorDashboard() {
             {!question.testCases.length && <p className="assessment-note">No hidden cases added.</p>}
             <button className="portal-button" type="button" disabled={serializeQuestion(question).test_cases.length >= 10} onClick={() => updateQuestion(index, 'testCases', [...question.testCases, { stdin: '', expectedOutput: '' }])}>＋ Add hidden test case</button>
           </div>
-          <QuestionPreview question={question} />
           <label>Starter code<textarea maxLength={16384} rows={4} value={question.starterCode} onChange={(event) => updateQuestion(index, 'starterCode', event.target.value)} placeholder="Optional starter code shown in the editor." /></label>
           <label>Points<input type="number" min="1" max="1000" required value={question.maxScore} onChange={(event) => updateQuestion(index, 'maxScore', event.target.value)} /></label>
+          <QuestionPreview question={question} />
         </fieldset>)}
         </div>
         <aside className="assessment-authoring-index" aria-label="Question list"><h3>Question list</h3>
