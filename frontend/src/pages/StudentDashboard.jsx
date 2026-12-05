@@ -71,12 +71,12 @@ export default function StudentDashboard() {
   const attempts = submissions.reduce((sum, row) => sum + row.attempts, 0);
   const passed = submissions.reduce((sum, row) => sum + row.passed_tests, 0);
   const gradedTests = submissions.reduce((sum, row) => sum + row.total_tests, 0);
-  const selected = exams.find((exam) => exam.id === selectedExamId) || exams[0];
   const mostRecentGraded = exams.filter((exam) => gradedExamIds.has(exam.id))
     .reduce((latest, exam) => !latest || Date.parse(exam.last_submitted_at) > Date.parse(latest.last_submitted_at) ? exam : latest, null);
+  const selected = exams.find((exam) => exam.id === selectedExamId) || mostRecentGraded || exams[0];
   const recentMark = mostRecentGraded ? percent(mostRecentGraded.earned_score, mostRecentGraded.possible_score) : null;
   const resumable = exams.find((exam) => exam.status === 'open' && exam.id === sessionId) || exams.find((exam) => exam.status === 'open');
-  const reviewExam = selectedExamId ? selected : mostRecentGraded;
+  const reviewExam = selected;
   const reviewQueue = questionsToReview(submissions.filter((row) => row.session_id === reviewExam?.id));
   const [focus] = reviewQueue;
   const completedInOpen = submissions.filter((row) => row.session_id === resumable?.id && row.score === row.max_score).length;
