@@ -85,7 +85,7 @@ def duplicate_exam(session_id):
         return jsonify({"error": "There are no questions to duplicate"}), 409
     suffix = " (copy)"
     title = source["title"][:MAX_EXAM_TITLE - len(suffix)].rstrip() + suffix
-    session = create_session(professor, title, questions)
+    session = create_session(professor, title, questions, source["access_mode"])
     return jsonify(session), 201
 
 
