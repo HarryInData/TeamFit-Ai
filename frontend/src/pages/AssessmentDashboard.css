@@ -162,3 +162,5 @@
 .assessment-analysis-card { padding: 16px; border: 1px solid var(--portal-line); border-radius: 12px; }
 .assessment-analysis-card h3 { font-size: 17px; margin: 0 0 8px; }
 .assessment-note { color: var(--portal-muted); font-size: 13px; margin: 0; }
+
+.assessment-table-more { margin-top: 12px; }

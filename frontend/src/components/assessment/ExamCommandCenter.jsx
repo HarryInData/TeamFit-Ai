@@ -50,6 +50,7 @@ export default function ExamCommandCenter({ exam, onSummary }) {
   const participants = summary.submitted;
   const questionRows = questionChart(snapshot?.questions ?? [], results, board.length);
   useEffect(() => { if (snapshot && snapshot.exam.id === exam.id) onSummary(exam.id, summarizeExam(snapshot.leaderboard, snapshot.question_results)); }, [exam.id, snapshot, onSummary]);
+  const [expanded, setExpanded] = useState(false);
   const [submissionFilter, setSubmissionFilter] = useState('all');
   const visible = board.filter((student) => student.user_name.toLowerCase().includes(search.trim().toLowerCase())
     && (submissionFilter === 'all' || participants.has(student.user_name) === (submissionFilter === 'submitted')));
@@ -80,12 +81,15 @@ export default function ExamCommandCenter({ exam, onSummary }) {
       </div>
       <div className="assessment-table-wrap"><table className="assessment-table">
         <thead><tr><th>Rank</th><th>Student</th><th>Points</th><th>Solved</th><th>Status</th><th>Report</th></tr></thead>
-        <tbody>{visible.map((row) => <tr key={row.user_name}>
+        <tbody>{(expanded ? visible : visible.slice(0, 8)).map((row) => <tr key={row.user_name}>
           <td>#{row.rank}</td><th scope="row">{row.user_name}</th><td>{row.score} / {row.max_score}</td>
           <td>{row.questions_solved} / {row.questions_total}</td><td>{participants.has(row.user_name) ? 'Submitted' : 'Awaiting submission'}</td>
           <td><button className="portal-button" aria-label={`View report for ${row.user_name}`} onClick={() => { setStudentName(row.user_name); setTab('reports'); }}>View report</button></td>
         </tr>)}</tbody>
       </table></div>
+      {visible.length > 8 && <button className="portal-button assessment-table-more" onClick={() => setExpanded((value) => !value)}>
+        {expanded ? 'Show top 8' : 'View all ' + visible.length + ' students'}
+      </button>}
       {!visible.length && <p className="portal-empty">{board.length ? 'No students match these filters.' : 'Students will appear here as they join.'}</p>}
       </section>
       <section className="assessment-analysis-card" aria-label="Overview analysis" ref={analysisPanel} tabIndex={-1}>
