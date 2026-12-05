@@ -120,6 +120,14 @@ async function createWord(report) {
         altText: { title: 'Question scores', description: 'Bar chart showing percentage scores by question.', name: 'Scores' } }),
     ], spacing: { after: 120 } })),
     ...(!report.chart.length ? [paragraph('No question results available.')] : []),
+    ...(report.distribution?.length ? [
+      heading('Score distribution'),
+      ...[drawChart(report.distribution)].map((chart) => new Paragraph({ children: [
+        new ImageRun({ type: 'png', data: chart.data, transformation: { width: 500, height: chart.height },
+          altText: { title: 'Score distribution', description: 'Class score bands by share of graded students.', name: 'Distribution' } }),
+      ] })),
+      ...report.distribution.map((row) => paragraph(row.label + ' · ' + row.detail)),
+    ] : []),
     heading('Areas to review'), paragraph(report.insightNote),
     ...report.insights.map((line) => new Paragraph({ text: line, bullet: { level: 0 } })),
     heading(report.marksTitle),
