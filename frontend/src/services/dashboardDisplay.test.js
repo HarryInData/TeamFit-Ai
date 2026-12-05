@@ -13,3 +13,7 @@ test('formats a missing refresh timestamp', () => {
 test('dashboard display case 001 handles unknown density', () => {
   assert.equal(normalizeDashboardDensity('unsupported-density-1'), 'comfortable');
 });
+
+test('dashboard display case 002 handles unknown density', () => {
+  assert.equal(normalizeDashboardDensity('unsupported-density-2'), 'comfortable');
+});
