@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { getExamAnalysis } from '../../services/api';
 import { MetricStrip, ScoreChart } from './AssessmentUI';
 
@@ -12,7 +13,13 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
   const [snapshot, setSnapshot] = useState(null);
   const [updated, setUpdated] = useState(null);
   const [problem, setProblem] = useState('');
-  const [tab, setTab] = useState(exam.status === 'open' ? 'standings' : 'overview');
+  const { pathname, search: urlSearch, hash } = useLocation();
+  const navigate = useNavigate();
+  const tab = hash === '#exam-reports' ? 'reports' : hash === '#exam-overview' || (!hash && exam.status !== 'open') ? 'overview' : 'standings';
+  function setTab(next) {
+    const anchor = { standings: 'exam-analysis', overview: 'exam-overview', reports: 'exam-reports' }[next];
+    navigate({ pathname, search: urlSearch, hash: '#' + anchor }, { replace: true, preventScrollReset: true });
+  }
   const [search, setSearch] = useState('');
   const analysisPanel = useRef(null);
   const standingsPanel = useRef(null);
@@ -64,6 +71,7 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
         {exam.status === 'open' ? (problem ? 'Refresh interrupted' : updated ? 'Live · every 5s' : 'Connecting…') : exam.status === 'draft' ? 'Draft' : 'Final results'}
       </div>
     </div>
+    <span id="exam-reports" aria-hidden="true" />
     <div className="assessment-tabs" aria-label="Exam results views">
       {tabs.map(([id, label]) => <button key={id} aria-pressed={tab === id} onClick={() => {
         setTab(id);
@@ -94,7 +102,7 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
       </button>}
       {!visible.length && <p className="portal-empty">{board.length ? 'No students match these filters.' : 'Students will appear here as they join.'}</p>}
       </section>
-      <section className="assessment-analysis-card" aria-label="Overview analysis" ref={analysisPanel} tabIndex={-1}>
+      <section id="exam-overview" className="assessment-analysis-card" aria-label="Overview analysis" ref={analysisPanel} tabIndex={-1}>
       <h3>Overview analysis</h3>
       {tab === 'overview' && <MetricStrip items={[
         ['Participation', board.length ? `${participants.size} / ${board.length}` : '—', 'Students with graded submissions'],

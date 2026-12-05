@@ -122,7 +122,7 @@ export default function ProfessorDashboard() {
 
   return (
     <AssessmentShell role="Professor" user={user} logout={logout}
-      links={[['overview', 'Overview'], ['exam-sessions', 'Exam sessions'], ['exam-analysis', 'Exam results']]}>
+      links={[['overview', 'Overview'], ['exam-sessions', 'Exam sessions'], ['exam-analysis', 'Leaderboard'], ['exam-reports', 'Reports']]}>
       <section className="assessment-header" id="overview">
         <div><h1>Assessment overview</h1><p>Publish practical exams and track performance as students submit.</p></div>
         <button className="portal-button portal-button--primary" aria-expanded={creating} onClick={() => setCreating((value) => !value)}>{creating ? 'Close form' : draft.draft ? 'Resume saved draft' : '＋ Create exam'}</button>
