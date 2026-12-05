@@ -218,6 +218,7 @@ def init_db():
         cur.execute("ALTER TABLE exam_questions ADD COLUMN IF NOT EXISTS concept TEXT NOT NULL DEFAULT ''")
         cur.execute("ALTER TABLE sessions ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'open'")
         cur.execute("ALTER TABLE sessions ADD COLUMN IF NOT EXISTS draft_version INTEGER NOT NULL DEFAULT 0")
+        cur.execute("ALTER TABLE sessions ADD COLUMN IF NOT EXISTS access_mode TEXT NOT NULL DEFAULT 'listed'")
     else:
         # SQLite DDL
         cur.executescript("""
@@ -308,6 +309,9 @@ def init_db():
 
         if "draft_version" not in session_columns:
             conn.execute("ALTER TABLE sessions ADD COLUMN draft_version INTEGER NOT NULL DEFAULT 0")
+
+        if "access_mode" not in session_columns:
+            conn.execute("ALTER TABLE sessions ADD COLUMN access_mode TEXT NOT NULL DEFAULT 'listed'")
 
         question_columns = {row[1] for row in conn.execute("PRAGMA table_info(exam_questions)").fetchall()}
         if "concept" not in question_columns:
