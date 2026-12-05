@@ -1038,15 +1038,18 @@ def save_account_draft(user_id: str, key: str, draft):
             conn.close()
 
 
-def update_draft_exam(session_id, professor_name, title, questions):
+def update_draft_exam(session_id, professor_name, title, questions, version=None):
     """Replace a draft atomically, retaining the session and join code."""
     with _db_lock:
         conn = get_db()
         try:
-            cursor = _execute(conn,
-                f"UPDATE sessions SET title = {_ph()} WHERE id = {_ph()} AND created_by = {_ph()} AND status = 'draft'",
-                (title, session_id, professor_name),
-            )
+            sql = f"""UPDATE sessions SET title = {_ph()}, draft_version = draft_version + 1
+                      WHERE id = {_ph()} AND created_by = {_ph()} AND status = 'draft'"""
+            params = (title, session_id, professor_name)
+            if version is not None:
+                sql += f" AND draft_version = {_ph()}"
+                params += (version,)
+            cursor = _execute(conn, sql, params)
             changed = cursor.rowcount == 1
             cursor.close()
             if not changed:
