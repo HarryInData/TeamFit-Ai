@@ -83,3 +83,19 @@ export function makeReport(snapshot, studentName = '') {
     insightNote: 'Question averages only include students who submitted that question. The marksheet includes everyone who joined.',
   };
 }
+
+
+export function questionParticipation(questions, results, rosterSize) {
+  const counts = new Map();
+  for (const row of results) {
+    counts.set(row.question_id, (counts.get(row.question_id) ?? 0) + 1);
+  }
+  return questions.map((question) => {
+    const submitted = counts.get(question.id) ?? 0;
+    return {
+      id: question.id, label: question.title,
+      value: percent(submitted, rosterSize),
+      detail: rosterSize ? `${submitted} of ${rosterSize} submitted` : 'Waiting for students to join',
+    };
+  });
+}
