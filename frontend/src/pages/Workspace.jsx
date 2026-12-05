@@ -144,7 +144,7 @@ function ExamWorkspace({ sessionId }) {
       </div>
       <div className="bench-actions">
         <ThemeToggle inline />
-        <button className="bench-button" disabled={!enabled || !active || !draft.ready || Boolean(running)} onClick={() => run(false)} title="Ctrl or Cmd + Enter">{running === 'run' ? 'Running…' : 'Run tests'}</button>
+        <button className="bench-button" disabled={!enabled || !active || !draft.ready || Boolean(running)} onClick={() => run(false)} title="Ctrl or Cmd + Enter">{running === 'run' ? 'Running…' : 'Run public tests'}</button>
         <button className="bench-button bench-primary" disabled={!enabled || !active || !draft.ready || Boolean(running)} onClick={() => run(true)}>{running === 'submit' ? 'Submitting…' : 'Submit solution'}</button>
       </div>
     </header>

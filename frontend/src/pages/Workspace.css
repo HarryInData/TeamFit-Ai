@@ -111,3 +111,8 @@
 }
 
 :root[data-theme="dark"] .bench-primary { background: #99e9c9; color: #102d26; border-color: #99e9c9; }
+
+.bench-header { min-height: 64px; padding-inline: clamp(12px, 2vw, 24px); }
+.bench-heading strong { font-size: 17px; }
+.bench-heading small { font-size: 12px; }
+.bench-button { min-height: 39px; }
