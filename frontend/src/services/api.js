@@ -32,7 +32,8 @@ function authHeaders(extra = {}) {
 async function apiFetch(url, options = {}) {
   const headers = options.headers || {};
   const originalToken = getToken();
-  const hasBearerToken = Boolean(headers.Authorization || headers.authorization || getToken());
+  const sentAuthorization = headers.Authorization || headers.authorization;
+  const hasBearerToken = sentAuthorization === 'Bearer ' + originalToken && Boolean(originalToken);
   let res;
   try {
     res = await fetch(url, options);
