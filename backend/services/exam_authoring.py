@@ -1,0 +1,62 @@
+"""Validate exam drafts before writing them to the database."""
+
+
+def validate_exam(data):
+    if not isinstance(data, dict):
+        raise ValueError("Request body must be a JSON object")
+    title = data.get("title", "Practical Exam")
+    if not isinstance(title, str) or not title.strip() or len(title.strip()) > 120:
+        raise ValueError("Session title must be between 1 and 120 characters")
+    title = title.strip()
+
+    questions = data.get("questions")
+    if not isinstance(questions, list) or not 1 <= len(questions) <= 20:
+        raise ValueError("Add between 1 and 20 questions before creating the exam")
+    clean_questions = []
+    for position, question in enumerate(questions):
+        if not isinstance(question, dict):
+            raise ValueError(f"Question {position + 1} must be an object")
+        q_title = question.get("title")
+        statement = question.get("statement")
+        starter_code = question.get("starter_code", "")
+        examples = question.get("examples", [])
+        test_cases = question.get("test_cases")
+        max_score = question.get("max_score", 100)
+        concept = question.get("concept", "")
+        if not isinstance(concept, str) or len(concept) > 80:
+            raise ValueError(f"Question {position + 1} concept must be at most 80 characters")
+        if not isinstance(q_title, str) or not q_title.strip() or len(q_title) > 160:
+            raise ValueError(f"Question {position + 1} needs a title (maximum 160 characters)")
+        if not isinstance(statement, str) or not statement.strip() or len(statement) > 20000:
+            raise ValueError(f"Question {position + 1} needs a problem statement (maximum 20,000 characters)")
+        if not isinstance(starter_code, str) or len(starter_code) > 16384:
+            raise ValueError(f"Question {position + 1} starter code is too large")
+        if not isinstance(examples, list) or len(examples) > 10:
+            raise ValueError(f"Question {position + 1} can have at most 10 examples")
+        if not isinstance(test_cases, list) or not 1 <= len(test_cases) <= 10:
+            raise ValueError(f"Question {position + 1} needs between 1 and 10 test cases")
+        if isinstance(max_score, bool) or not isinstance(max_score, int) or not 1 <= max_score <= 1000:
+            raise ValueError(f"Question {position + 1} max_score must be from 1 to 1000")
+        normalized_tests = []
+        for case in test_cases:
+            if (not isinstance(case, dict) or not isinstance(case.get("stdin", ""), str)
+                    or not isinstance(case.get("expected_output"), str)
+                    or len(case.get("stdin", "")) > 10000 or len(case["expected_output"]) > 10000):
+                raise ValueError(f"Question {position + 1} has an invalid test case")
+            normalized_tests.append({
+                "stdin": case.get("stdin", ""),
+                "expected_output": case["expected_output"],
+                "hidden": bool(case.get("hidden", True)),
+            })
+        clean_examples = []
+        for example in examples:
+            if not isinstance(example, dict) or not isinstance(example.get("input", ""), str) or not isinstance(example.get("output", ""), str):
+                raise ValueError(f"Question {position + 1} has an invalid example")
+            clean_examples.append({"input": example.get("input", ""), "output": example.get("output", "")})
+        clean_questions.append({
+            "title": q_title.strip(), "statement": statement.strip(),
+            "starter_code": starter_code, "examples": clean_examples,
+            "test_cases": normalized_tests, "max_score": max_score, "concept": concept.strip(),
+        })
+
+    return title, clean_questions
