@@ -108,6 +108,7 @@ async function requestBackendToken(originalToken) {
     if (!savedUser || !['student', 'professor'].includes(savedUser.role)) return null;
 
     const idToken = await firebaseUser.getIdToken(true);
+    if (originalToken !== getToken()) return null;
     const response = await fetch(`${API_BASE}/auth/google`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
