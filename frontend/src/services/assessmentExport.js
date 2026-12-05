@@ -73,6 +73,11 @@ async function createPdf(report) {
           ...(report.chart.length ? chartsFor(report).map((chart) => ({
             image: chart.data, width: 500, margin: [0, 0, 0, 8],
           })) : ['No question results available.']),
+          ...(report.distribution?.length ? [
+            { text: 'Score distribution', style: 'heading' },
+            { image: drawChart(report.distribution).data, width: 500, margin: [0, 0, 0, 8] },
+            { text: report.distribution.map((row) => row.label + ' · ' + row.detail).join('   |   '), fontSize: 9 },
+          ] : []),
           { text: 'Areas to review', style: 'heading' },
           { text: report.insightNote, margin: [0, 0, 0, 6] },
           ...(report.insights.length ? [{ ul: report.insights }] : []),
