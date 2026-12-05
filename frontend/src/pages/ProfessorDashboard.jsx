@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/auth';
-import { createSession, generateQuestionDraft, getProfessorExams, startExam, closeExam, professorDraftPath, getExamDraft } from '../services/api';
+import { createSession, generateQuestionDraft, getProfessorExams, startExam, closeExam, professorDraftPath, getExamDraft, updateExamDraft } from '../services/api';
 import { emptyQuestion, serializeQuestion, restoreQuestion } from '../services/examAuthoring';
 import useAccountDraft from '../hooks/useAccountDraft';
 import { AssessmentShell, MetricStrip } from '../components/assessment/AssessmentUI';
@@ -85,11 +85,12 @@ export default function ProfessorDashboard() {
     setError('');
     const examQuestions = questions.map(serializeQuestion);
     try {
-      const created = await createSession(title, examQuestions);
+      const created = await (editing ? updateExamDraft(editing.id, title, examQuestions) : createSession(title, examQuestions));
       setExamId(created.session_id);
       setFilter('all');
       setCreating(false);
-      draft.update(null);
+      if (editing) setEditing(null);
+      else draft.update(null);
       await refresh();
     } catch (err) {
       setError(err.message);
@@ -159,7 +160,7 @@ export default function ProfessorDashboard() {
         }
         saveExam(event);
       }}>
-        <div className="portal-panel-heading"><div><p className="portal-eyebrow">NEW EXAM</p><h2>{editing ? 'Edit unpublished exam' : 'Set the practical'}</h2></div><span className="assessment-live" role="status">{draft.status === 'save-error' ? 'Draft sync failed' : draft.status === 'saving' ? 'Syncing draft…' : draft.draft ? 'Draft saved to account' : 'Draft autosave is on'}</span>{draft.status === 'save-error' && <button className="portal-button" type="button" onClick={draft.retry}>Retry sync</button>}</div>
+        <div className="portal-panel-heading"><div><p className="portal-eyebrow">NEW EXAM</p><h2>{editing ? 'Edit unpublished exam' : 'Set the practical'}</h2></div><span className="assessment-live" role="status">{editing ? 'Editing unpublished exam' : draft.status === 'save-error' ? 'Draft sync failed' : draft.status === 'saving' ? 'Syncing draft…' : draft.draft ? 'Draft saved to account' : 'Draft autosave is on'}</span>{!editing && draft.status === 'save-error' && <button className="portal-button" type="button" onClick={draft.retry}>Retry sync</button>}</div>
         <fieldset disabled={generatingQuestion !== null || saving} className="assessment-authoring-fields">
         <label>Exam title<input required maxLength={120} placeholder="e.g. Data structures practical" value={title} onChange={(event) => setTitle(event.target.value)} /></label>
         <div className="assessment-authoring-layout">
@@ -198,7 +199,7 @@ export default function ProfessorDashboard() {
           <p className="assessment-note">{questions.length} questions · {questions.reduce((sum, item) => sum + (Number(item.maxScore) || 0), 0)} points</p>
           {questions.map((item, index) => <button type="button" key={index} className="portal-button" aria-pressed={Math.min(authorQuestion, questions.length - 1) === index} onClick={() => setAuthorQuestion(index)}>{index + 1}. {item.title || 'Untitled question'}</button>)}
           <button className="portal-button" type="button" disabled={questions.length >= 20} onClick={() => { setAuthorQuestion(questions.length); setQuestions((current) => [...current, emptyQuestion()]); }}>Add question</button>
-          <button className="portal-button portal-button--primary" disabled={saving}>{saving ? 'Saving…' : 'Save exam as draft'}</button>
+          <button className="portal-button portal-button--primary" disabled={saving}>{saving ? 'Saving…' : editing ? 'Save draft changes' : 'Save exam as draft'}</button>
         </aside></div>
         </fieldset>
       </form>}
