@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/auth';
 import { useTheme } from '../context/useTheme';
 import { getStudentWorkspace, runExamQuestion, studentDraftPath } from '../services/api';
+import { StudioStatus } from '../components/assessment/AssessmentUI';
+import { draftStatus, examStatus } from '../services/studioStatus';
 import useAccountDraft from '../hooks/useAccountDraft';
 import { getWorkspacePosition, saveWorkspacePosition } from '../services/workspacePosition';
 import LANGUAGES from '../config/languages';
@@ -114,6 +116,8 @@ function ExamWorkspace({ sessionId }) {
   const starter = language.id === LANGUAGES[0].id ? active?.starter_code || '' : '';
   const code = draft.draft ?? previousDraft(user?.id + ':' + sessionId + ':' + resultKey) ?? starter;
   const output = results[resultKey];
+  const sync = draftStatus(draft.status, draft.draft !== null);
+  const stage = examStatus(snapshot?.status);
   const attempts = (snapshot?.submissions || []).filter((attempt) => submissionScope === 'all' || attempt.question_id === active?.id);
 
   async function run(submit) {
@@ -147,7 +151,7 @@ function ExamWorkspace({ sessionId }) {
     <header className="bench-header">
       <div className="bench-heading">
         <button className="bench-button" onClick={() => navigate('/session')}>← Dashboard</button>
-        <div><strong>{snapshot?.title || 'Coding workspace'}</strong><small>{enabled ? 'Exam open' : snapshot?.status === 'closed' ? 'Exam closed' : 'Exam session'}{syncError ? ' · Updates interrupted' : ''}</small></div>
+        <div><strong>{snapshot?.title || 'Coding workspace'}</strong>{snapshot && <StudioStatus tone={stage.tone}>{stage.label}</StudioStatus>}</div>
       </div>
       <div className="bench-actions">
         <ThemeToggle inline />
@@ -212,7 +216,7 @@ function ExamWorkspace({ sessionId }) {
           options={{ ariaLabel: 'Solution code', readOnly: !enabled || Boolean(running), fontSize: 14, minimap: { enabled: false }, scrollBeyondLastLine: false, padding: { top: 14 }, automaticLayout: true }} />}</div>
         <section className="bench-console" aria-label="Execution results">
           <div className="bench-tabs">{resultTabs.map(([id, label]) => <button key={id} aria-pressed={consoleTab === id} onClick={() => setConsoleTab(id)}>{label}</button>)}
-            <small className="bench-inline-sync" role="status">{draft.status === 'save-error' ? 'Draft sync failed' : draft.status === 'saving' ? 'Syncing draft…' : draft.draft !== null && draft.ready ? 'Draft saved to account' : 'Account autosave is on'}</small>
+
             {draft.status === 'save-error' && <button onClick={draft.retry}>Retry sync</button>}
           </div>
           <div className="bench-scroll" aria-live="polite"><ConsoleResult result={output} tab={consoleTab} running={running} /></div>
@@ -241,6 +245,6 @@ function ExamWorkspace({ sessionId }) {
         </div>
       </aside>
     </div>
-    <footer className="bench-footer"><span>{draft.status === 'save-error' ? 'Draft sync failed' : draft.status === 'saving' ? 'Syncing draft…' : draft.draft !== null && draft.ready ? 'Saved to your TeamFit account' : 'Account autosave is on'}</span><kbd>Ctrl / ⌘ + Enter to run tests</kbd></footer>
+    <footer className="bench-footer"><StudioStatus announce tone={sync.tone}>{sync.label}</StudioStatus><kbd>Ctrl / ⌘ + Enter to run tests</kbd></footer>
   </main>;
 }
