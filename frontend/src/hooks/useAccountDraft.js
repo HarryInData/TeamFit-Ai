@@ -25,7 +25,7 @@ export default function useAccountDraft(userId, path, canSave = true) {
         if (controller.signal.aborted) return;
         setEntry({ key, draft: payload.draft });
         if (pending && canSave) setDirty({ key, pending });
-        setFeedback(null);
+        setFeedback(pending && !canSave ? { key, status: 'local-only' } : null);
       } catch {
         if (!controller.signal.aborted) setFeedback({ key, status: 'load-error' });
       }
