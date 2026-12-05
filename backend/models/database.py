@@ -846,13 +846,17 @@ def list_exam_questions(session_id: str, include_tests: bool = False) -> list:
     return _decode_exam_questions(rows, include_tests)
 
 
-def list_open_exams() -> list:
+def list_open_exams(student_name=None) -> list:
     conn = get_db()
     rows = _fetchall(conn,
-        """SELECT id, title, join_code, created_by, created_at FROM sessions s
+        f"""SELECT id, title, created_by, created_at, access_mode FROM sessions s
            WHERE status = 'open' AND EXISTS (
              SELECT 1 FROM exam_questions q WHERE q.session_id = s.id
-           ) ORDER BY created_at DESC"""
+           ) AND (access_mode = 'listed' OR EXISTS (
+             SELECT 1 FROM session_members sm WHERE sm.session_id = s.id AND sm.user_name = {_ph()}
+               AND sm.role != 'professor'
+           )) ORDER BY created_at DESC, id""",
+        (student_name,),
     )
     for row in rows:
         count = _fetchone(conn,

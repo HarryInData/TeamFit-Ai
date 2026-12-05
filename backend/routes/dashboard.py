@@ -124,7 +124,7 @@ def professor_exam_analysis(session_id):
 @roles_required("student")
 def student_dashboard():
     progress = get_student_exam_progress(g.current_user.get("name", ""))
-    progress["open_exams"] = list_open_exams()
+    progress["open_exams"] = list_open_exams(g.current_user["name"])
     return jsonify(progress), 200, {"Cache-Control": "no-store"}
 
 

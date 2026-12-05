@@ -202,7 +202,7 @@ def list_sessions():
 @session_bp.route("/sessions/open", methods=["GET"])
 @roles_required("student")
 def open_sessions():
-    return jsonify({"sessions": list_open_exams()})
+    return jsonify({"sessions": list_open_exams(g.current_user["name"])})
 
 
 @session_bp.route("/session/<session_id>/questions", methods=["GET"])
