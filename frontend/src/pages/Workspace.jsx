@@ -5,6 +5,7 @@ import { useAuth } from '../context/auth';
 import { useTheme } from '../context/useTheme';
 import { getStudentWorkspace, runExamQuestion, studentDraftPath } from '../services/api';
 import useAccountDraft from '../hooks/useAccountDraft';
+import { getWorkspacePosition, saveWorkspacePosition } from '../services/workspacePosition';
 import LANGUAGES from '../config/languages';
 import ThemeToggle from '../components/ThemeToggle';
 import './Workspace.css';
@@ -54,10 +55,12 @@ function ExamWorkspace({ sessionId }) {
   const navigate = useNavigate();
   const [snapshot, setSnapshot] = useState(null);
   const [syncError, setSyncError] = useState('');
-  const [questionId, setQuestionId] = useState('');
-  const [language, setLanguage] = useState(LANGUAGES[0]);
+  const [initialPosition] = useState(() => getWorkspacePosition(user?.id, sessionId));
+  const [questionId, setQuestionId] = useState(initialPosition.questionId || '');
+  const [language, setLanguage] = useState(() => LANGUAGES.find(({ id }) => id === initialPosition.languageId) || LANGUAGES[0]);
   const [mobilePane, setMobilePane] = useState('problem');
   const [consoleTab, setConsoleTab] = useState('tests');
+  const [submissionScope, setSubmissionScope] = useState('all');
   const [sideTab, setSideTab] = useState('rank');
   const [hideStandings, setHideStandings] = useState(false);
   const [running, setRunning] = useState('');
@@ -103,11 +106,15 @@ function ExamWorkspace({ sessionId }) {
   const enabled = snapshot?.status === 'open';
   const maxPoints = questions.reduce((sum, q) => sum + q.max_score, 0);
   const index = questions.indexOf(active);
+  useEffect(() => {
+    if (active?.id && user?.id) saveWorkspacePosition(user.id, sessionId, { questionId: active.id, languageId: language.id });
+  }, [active?.id, language.id, user?.id, sessionId]);
   const resultKey = active?.id + ':' + language.id;
   const draft = useAccountDraft(user?.id, active ? studentDraftPath(sessionId, active.id, language.id) : '', enabled);
   const starter = language.id === LANGUAGES[0].id ? active?.starter_code || '' : '';
   const code = draft.draft ?? previousDraft(user?.id + ':' + sessionId + ':' + resultKey) ?? starter;
   const output = results[resultKey];
+  const attempts = (snapshot?.submissions || []).filter((attempt) => submissionScope === 'all' || attempt.question_id === active?.id);
 
   async function run(submit) {
     if (!active || !enabled || !draft.ready || runLock.current) return;
@@ -144,7 +151,7 @@ function ExamWorkspace({ sessionId }) {
       </div>
       <div className="bench-actions">
         <ThemeToggle inline />
-        <button className="bench-button" disabled={!enabled || !active || !draft.ready || Boolean(running)} onClick={() => run(false)} title="Ctrl or Cmd + Enter">{running === 'run' ? 'Running…' : 'Run tests'}</button>
+        <button className="bench-button" disabled={!enabled || !active || !draft.ready || Boolean(running)} onClick={() => run(false)} title="Ctrl or Cmd + Enter">{running === 'run' ? 'Running…' : 'Run public tests'}</button>
         <button className="bench-button bench-primary" disabled={!enabled || !active || !draft.ready || Boolean(running)} onClick={() => run(true)}>{running === 'submit' ? 'Submitting…' : 'Submit solution'}</button>
       </div>
     </header>
@@ -205,7 +212,7 @@ function ExamWorkspace({ sessionId }) {
           options={{ ariaLabel: 'Solution code', readOnly: !enabled || Boolean(running), fontSize: 14, minimap: { enabled: false }, scrollBeyondLastLine: false, padding: { top: 14 }, automaticLayout: true }} />}</div>
         <section className="bench-console" aria-label="Execution results">
           <div className="bench-tabs">{resultTabs.map(([id, label]) => <button key={id} aria-pressed={consoleTab === id} onClick={() => setConsoleTab(id)}>{label}</button>)}
-            <small role="status">{draft.status === 'save-error' ? 'Draft sync failed' : draft.status === 'saving' ? 'Syncing draft…' : draft.draft !== null && draft.ready ? 'Draft saved to account' : 'Account autosave is on'}</small>
+            <small className="bench-inline-sync" role="status">{draft.status === 'save-error' ? 'Draft sync failed' : draft.status === 'saving' ? 'Syncing draft…' : draft.draft !== null && draft.ready ? 'Draft saved to account' : 'Account autosave is on'}</small>
             {draft.status === 'save-error' && <button onClick={draft.retry}>Retry sync</button>}
           </div>
           <div className="bench-scroll" aria-live="polite"><ConsoleResult result={output} tab={consoleTab} running={running} /></div>
@@ -221,15 +228,19 @@ function ExamWorkspace({ sessionId }) {
         <div className="bench-scroll">
           {sideTab === 'rank' ? <>
             <p className="bench-muted">{syncError ? 'Showing last available scores' : enabled ? 'Updates every 5 seconds' : 'Saved scores'}</p>
+            {me && <p className="bench-own-score"><strong>Your rank #{me.rank}</strong><span>{me.score} / {me.max_score} points</span></p>}
             {leaderboard.length ? <ol className="bench-ranks">{leaderboard.map((student) => <li key={student.user_name} data-self={student.user_name === user?.name}>
               <span>#{student.rank}</span><strong>{student.user_name}{student.user_name === user?.name && <small> You</small>}</strong><b>{student.score}</b>
             </li>)}</ol> : <p className="bench-muted">No students in the standings yet.</p>}
-          </> : snapshot?.submissions.length ? <ul className="bench-history">{snapshot.submissions.map((attempt) => <li key={attempt.id}>
+          </> : <><label className="bench-history-filter">Show <select value={submissionScope} onChange={(event) => setSubmissionScope(event.target.value)}>
+            <option value="all">All questions</option><option value="current">Current question</option>
+          </select></label>{attempts.length ? <ul className="bench-history">{attempts.map((attempt) => <li key={attempt.id}>
             <strong>{questions.find((q) => q.id === attempt.question_id)?.title || 'Question'}</strong>
             <span>{attempt.status} · {attempt.score} points · {attempt.passed_tests}/{attempt.total_tests} passed</span>
-          </li>)}</ul> : <p className="bench-muted">Graded submissions will appear here.</p>}
+          </li>)}</ul> : <p className="bench-muted">No graded submissions for this selection.</p>}</>}
         </div>
       </aside>
     </div>
+    <footer className="bench-footer"><span>{draft.status === 'save-error' ? 'Draft sync failed' : draft.status === 'saving' ? 'Syncing draft…' : draft.draft !== null && draft.ready ? 'Saved to your TeamFit account' : 'Account autosave is on'}</span><kbd>Ctrl / ⌘ + Enter to run tests</kbd></footer>
   </main>;
 }

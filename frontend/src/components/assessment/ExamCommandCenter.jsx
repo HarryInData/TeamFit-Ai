@@ -1,17 +1,28 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { getExamAnalysis } from '../../services/api';
 import { MetricStrip, ScoreChart } from './AssessmentUI';
 
 import AssessmentReport from './AssessmentReport';
-import { percent, questionChart } from '../../services/assessmentReport';
+import { questionChart } from '../../services/assessmentReport';
+import { summarizeExam } from '../../services/studioMetrics';
+
 const tabs = [['standings', 'Leaderboard'], ['overview', 'Overview analysis'], ['reports', 'Reports']];
 
-export default function ExamCommandCenter({ exam }) {
+export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
   const [snapshot, setSnapshot] = useState(null);
   const [updated, setUpdated] = useState(null);
   const [problem, setProblem] = useState('');
-  const [tab, setTab] = useState(exam.status === 'open' ? 'standings' : 'overview');
+  const { pathname, search: urlSearch, hash } = useLocation();
+  const navigate = useNavigate();
+  const tab = hash === '#exam-reports' ? 'reports' : hash === '#exam-overview' || (!hash && exam.status !== 'open') ? 'overview' : 'standings';
+  function setTab(next) {
+    const anchor = { standings: 'exam-analysis', overview: 'exam-overview', reports: 'exam-reports' }[next];
+    navigate({ pathname, search: urlSearch, hash: '#' + anchor }, { replace: true, preventScrollReset: true });
+  }
   const [search, setSearch] = useState('');
+  const analysisPanel = useRef(null);
+  const standingsPanel = useRef(null);
   const [studentName, setStudentName] = useState('');
 
   useEffect(() => {
@@ -38,48 +49,71 @@ export default function ExamCommandCenter({ exam }) {
     }
     requestSnapshot();
     return () => { controller.abort(); window.clearTimeout(timer); };
-  }, [exam.id, exam.status]);
+  }, [exam.id, exam.status, refreshVersion]);
 
   const board = snapshot?.leaderboard ?? [];
   const results = snapshot?.question_results ?? [];
-  const participants = new Set(results.map((result) => result.student_name));
+  const summary = summarizeExam(board, results);
+  const participants = summary.submitted;
   const questionRows = questionChart(snapshot?.questions ?? [], results, board.length);
-  const visible = board.filter((student) => student.user_name.toLowerCase().includes(search.trim().toLowerCase()));
+  const weakest = questionRows.filter((row) => row.value != null && row.value < 100)
+    .reduce((lowest, row) => !lowest || row.value < lowest.value ? row : lowest, null);
+  useEffect(() => { if (snapshot && snapshot.exam.id === exam.id) onSummary(exam.id, summarizeExam(snapshot.leaderboard, snapshot.question_results)); }, [exam.id, snapshot, onSummary]);
+  const [expanded, setExpanded] = useState(false);
+  const [submissionFilter, setSubmissionFilter] = useState('all');
+  const visible = board.filter((student) => student.user_name.toLowerCase().includes(search.trim().toLowerCase())
+    && (submissionFilter === 'all' || participants.has(student.user_name) === (submissionFilter === 'submitted')));
 
   return <section className="portal-panel assessment-analysis" id="exam-analysis">
     <div className="portal-panel-heading">
       <div><p className="portal-eyebrow">EXAM RESULTS</p><h2>{exam.title}</h2></div>
-      <div className="assessment-live" data-live={exam.status === 'open' && !problem && Boolean(updated)}>
+      <div className="assessment-live" title={updated ? 'Last updated at ' + updated.toLocaleTimeString() : undefined} data-live={exam.status === 'open' && !problem && Boolean(updated)}>
         {exam.status === 'open' ? (problem ? 'Refresh interrupted' : updated ? 'Live · every 5s' : 'Connecting…') : exam.status === 'draft' ? 'Draft' : 'Final results'}
       </div>
     </div>
+    <span id="exam-reports" aria-hidden="true" />
     <div className="assessment-tabs" aria-label="Exam results views">
-      {tabs.map(([id, label]) => <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}
+      {tabs.map(([id, label]) => <button key={id} aria-pressed={tab === id} onClick={() => {
+        setTab(id);
+        if (tab !== 'reports') (id === 'overview' ? analysisPanel : id === 'standings' ? standingsPanel : null)?.current?.focus({ preventScroll: false });
+      }}>{label}</button>)}
     </div>
     {problem && <div className="portal-alert" role="alert">{problem}</div>}
     {!snapshot && !problem && <p className="portal-empty" role="status">Loading exam results…</p>}
-    {snapshot && (tab === 'reports' ? <AssessmentReport snapshot={snapshot} studentName={studentName} onStudentChange={setStudentName} /> : tab === 'standings' ? <>
+    {snapshot && (tab === 'reports' ? <AssessmentReport snapshot={snapshot} studentName={studentName} onStudentChange={setStudentName} /> : <div className="assessment-split">
+      <section aria-label="Leaderboard" ref={standingsPanel} tabIndex={-1}>
       <div className="assessment-table-tools">
         <label>Find a student<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name" /></label>
+        <label>Submission<select value={submissionFilter} onChange={(event) => setSubmissionFilter(event.target.value)}>
+          <option value="all">All students</option><option value="submitted">Submitted</option><option value="awaiting">Awaiting submission</option>
+        </select></label>
         <span>{board.length} joined · {participants.size} submitted</span>
       </div>
       <div className="assessment-table-wrap"><table className="assessment-table">
         <thead><tr><th>Rank</th><th>Student</th><th>Points</th><th>Solved</th><th>Status</th><th>Report</th></tr></thead>
-        <tbody>{visible.map((row) => <tr key={row.user_name}>
+        <tbody>{(expanded ? visible : visible.slice(0, 8)).map((row) => <tr key={row.user_name}>
           <td>#{row.rank}</td><th scope="row">{row.user_name}</th><td>{row.score} / {row.max_score}</td>
           <td>{row.questions_solved} / {row.questions_total}</td><td>{participants.has(row.user_name) ? 'Submitted' : 'Awaiting submission'}</td>
           <td><button className="portal-button" aria-label={`View report for ${row.user_name}`} onClick={() => { setStudentName(row.user_name); setTab('reports'); }}>View report</button></td>
         </tr>)}</tbody>
       </table></div>
-      {!visible.length && <p className="portal-empty">{board.length ? 'No students match this search.' : 'Students will appear here as they join.'}</p>}
-    </> : <>
-      <MetricStrip items={[
+      {visible.length > 8 && <button className="portal-button assessment-table-more" onClick={() => setExpanded((value) => !value)}>
+        {expanded ? 'Show top 8' : 'View all ' + visible.length + ' students'}
+      </button>}
+      {!visible.length && <p className="portal-empty">{board.length ? 'No students match these filters.' : 'Students will appear here as they join.'}</p>}
+      </section>
+      <section id="exam-overview" className="assessment-analysis-card" aria-label="Overview analysis" ref={analysisPanel} tabIndex={-1}>
+      <h3>Overview analysis</h3>
+      {tab === 'overview' && <MetricStrip items={[
         ['Participation', board.length ? `${participants.size} / ${board.length}` : '—', 'Students with graded submissions'],
-        ['Average score', participants.size ? percent(board.reduce((sum, row) => sum + row.score, 0), board.reduce((sum, row) => sum + row.max_score, 0)) + '%' : '—', 'Across everyone who joined'],
-        ['Graded attempts', results.reduce((sum, result) => sum + result.attempts, 0), 'Recorded submissions'],
-      ]} />
-      <h3>Performance by question</h3>
+        ['Average score', summary.average == null ? '—' : summary.average + '%', 'Across everyone who joined'],
+        ['Graded attempts', summary.attempts, 'Recorded submissions'],
+      ]} />}
+      <p className="assessment-note">Average marks by question</p>
       <ScoreChart rows={questionRows} />
-    </>)}
+      {weakest && <div className="assessment-review"><h3>Review next</h3><p>{weakest.label} has the lowest average among submissions ({weakest.value}%).</p></div>}
+      <button className="portal-button assessment-table-more" onClick={() => { setStudentName(''); setTab('reports'); }}>Open class report</button>
+      </section>
+    </div>)}
   </section>;
 }
