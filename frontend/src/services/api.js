@@ -319,3 +319,16 @@ export function saveAccountDraft(path, draft) {
     method: 'PUT', headers: authHeaders(), body: JSON.stringify({ draft }), cache: 'no-store',
   });
 }
+
+
+export function getExamDraft(id) {
+  return apiFetch(API_BASE + '/session/' + encodeURIComponent(id) + '/draft', {
+    headers: authHeaders(), cache: 'no-store',
+  });
+}
+
+export function updateExamDraft(id, title, questions) {
+  return apiFetch(API_BASE + '/session/' + encodeURIComponent(id) + '/draft', {
+    method: 'PUT', headers: authHeaders(), body: JSON.stringify({ title, questions }),
+  });
+}
