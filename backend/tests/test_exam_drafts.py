@@ -168,3 +168,11 @@ class ExamDraftTests(unittest.TestCase):
         resume = self.client.post("/api/session/join", headers=headers, json={"session_id": exam_id})
         self.assertEqual(resume.status_code, 200)
         self.assertEqual([row["user_name"] for row in database.get_exam_leaderboard(exam_id)], [student["name"]])
+
+    def test_owner_can_change_access_on_draft_and_copy_preserves_it(self):
+        change = {**self.payload, "access_mode": "invite"}
+        edited = self.client.put(self.base + "/draft", headers=self.owner_headers, json=change)
+        self.assertEqual(edited.status_code, 200)
+        self.assertEqual(self.client.get(self.base + "/draft", headers=self.owner_headers).json["access_mode"], "invite")
+        duplicate = self.client.post(self.base + "/duplicate", headers=self.owner_headers)
+        self.assertEqual(duplicate.json["access_mode"], "invite")
