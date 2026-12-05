@@ -229,3 +229,21 @@
   background: var(--assessment-card);
   border-radius: 6px;
 }
+
+.dashboard-display-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+  color: var(--portal-muted);
+  font-size: 12px;
+}
+.dashboard-display-tools__updated { margin-right: auto; }
+.dashboard-display-tools label { display: inline-flex; align-items: center; gap: 7px; font-weight: 650; }
+.dashboard-display-tools select { padding: 7px 9px; font-size: 12px; }
+.assessment-shell[data-density='compact'] .portal-panel { padding: 16px; }
+.assessment-shell[data-density='compact'] .assessment-metrics > div { padding: 12px; gap: 3px; }
+.assessment-shell[data-density='compact'] .assessment-main { padding-bottom: 56px; }
+@media (max-width: 530px) { .dashboard-display-tools { justify-content: flex-start; } .dashboard-display-tools__updated { width: 100%; } }

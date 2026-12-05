@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/auth';
 import { getStudentDashboard, joinSession } from '../services/api';
+import DashboardDisplayTools from '../components/assessment/DashboardDisplayTools';
 import { AssessmentShell, MetricStrip, ScoreChart } from '../components/assessment/AssessmentUI';
 import { filterQuestionResults, questionsToReview } from '../services/studentReview';
 import { percent } from '../services/assessmentReport';
@@ -14,6 +15,7 @@ export default function StudentDashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
   const inviteCode = searchParams.get('join')?.slice(0, 40).toUpperCase() || '';
   const [data, setData] = useState(null);
+  const [refreshedAt, setRefreshedAt] = useState(0);
   const [joinCode, setJoinCode] = useState('');
   const [error, setError] = useState('');
   const [loadingExam, setLoadingExam] = useState('');
@@ -26,7 +28,7 @@ export default function StudentDashboard() {
   const refresh = useCallback(async () => {
     setRefreshing(true);
     setError('');
-    try { setData(await getStudentDashboard()); } catch (err) { setError(err.message); }
+    try { setData(await getStudentDashboard()); setRefreshedAt(Date.now()); } catch (err) { setError(err.message); }
     finally { setRefreshing(false); }
   }, []);
 
@@ -85,6 +87,7 @@ export default function StudentDashboard() {
   const visibleResults = filterQuestionResults(selectedResults, resultFilter);
 
   return <AssessmentShell role="Student" user={user} logout={logout}
+    displayTools={<DashboardDisplayTools role="student" refreshedAt={refreshedAt} refreshing={refreshing} onRefresh={refresh} />}
     links={[['overview', 'Overview'], ['open-exams', 'Practical exams'], ['performance', 'Performance'], ['marks-report', 'Marks']]}>
     <section className="assessment-header" id="overview">
       <div><h1>Welcome back{user?.name ? `, ${user.name.split(' ')[0]}` : ''}</h1>
