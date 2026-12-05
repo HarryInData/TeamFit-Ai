@@ -60,7 +60,7 @@ export default function ExamCommandCenter({ exam, onSummary }) {
   return <section className="portal-panel assessment-analysis" id="exam-analysis">
     <div className="portal-panel-heading">
       <div><p className="portal-eyebrow">EXAM RESULTS</p><h2>{exam.title}</h2></div>
-      <div className="assessment-live" data-live={exam.status === 'open' && !problem && Boolean(updated)}>
+      <div className="assessment-live" title={updated ? \`Last updated at \${updated.toLocaleTimeString()}\` : undefined} data-live={exam.status === 'open' && !problem && Boolean(updated)}>
         {exam.status === 'open' ? (problem ? 'Refresh interrupted' : updated ? 'Live · every 5s' : 'Connecting…') : exam.status === 'draft' ? 'Draft' : 'Final results'}
       </div>
     </div>
