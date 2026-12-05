@@ -5,6 +5,7 @@ import { useAuth } from '../context/auth';
 import { useTheme } from '../context/useTheme';
 import { getStudentWorkspace, runExamQuestion, studentDraftPath } from '../services/api';
 import useAccountDraft from '../hooks/useAccountDraft';
+import { getWorkspacePosition, saveWorkspacePosition } from '../services/workspacePosition';
 import LANGUAGES from '../config/languages';
 import ThemeToggle from '../components/ThemeToggle';
 import './Workspace.css';
@@ -54,8 +55,9 @@ function ExamWorkspace({ sessionId }) {
   const navigate = useNavigate();
   const [snapshot, setSnapshot] = useState(null);
   const [syncError, setSyncError] = useState('');
-  const [questionId, setQuestionId] = useState('');
-  const [language, setLanguage] = useState(LANGUAGES[0]);
+  const [initialPosition] = useState(() => getWorkspacePosition(user?.id, sessionId));
+  const [questionId, setQuestionId] = useState(initialPosition.questionId || '');
+  const [language, setLanguage] = useState(() => LANGUAGES.find(({ id }) => id === initialPosition.languageId) || LANGUAGES[0]);
   const [mobilePane, setMobilePane] = useState('problem');
   const [consoleTab, setConsoleTab] = useState('tests');
   const [submissionScope, setSubmissionScope] = useState('all');
@@ -104,6 +106,9 @@ function ExamWorkspace({ sessionId }) {
   const enabled = snapshot?.status === 'open';
   const maxPoints = questions.reduce((sum, q) => sum + q.max_score, 0);
   const index = questions.indexOf(active);
+  useEffect(() => {
+    if (active?.id && user?.id) saveWorkspacePosition(user.id, sessionId, { questionId: active.id, languageId: language.id });
+  }, [active?.id, language.id, user?.id, sessionId]);
   const resultKey = active?.id + ':' + language.id;
   const draft = useAccountDraft(user?.id, active ? studentDraftPath(sessionId, active.id, language.id) : '', enabled);
   const starter = language.id === LANGUAGES[0].id ? active?.starter_code || '' : '';
