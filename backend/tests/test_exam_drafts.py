@@ -65,3 +65,13 @@ class ExamDraftTests(unittest.TestCase):
         self.assertEqual(self.client.get(self.base + "/draft", headers=student).status_code, 403)
         self.assertEqual(self.client.put(self.base + "/draft", headers=student, json=self.payload).status_code, 403)
         self.assertEqual(self.client.post(self.base + "/duplicate", headers=student).status_code, 403)
+
+    def test_draft_update_preserves_join_code_and_question_order(self):
+        self.payload["questions"] = [{**self.question, "title": "Loops"}, self.question]
+        self.assertEqual(self.client.put(self.base + "/draft", headers=self.owner_headers, json=self.payload).status_code, 200)
+        exam = database.get_session(self.exam["session_id"])
+        self.assertEqual(exam["join_code"], self.exam["join_code"])
+        self.assertEqual(exam["title"], "Updated exam")
+        saved = self.client.get(self.base + "/draft", headers=self.owner_headers).json
+        self.assertEqual(saved["version"], 1)
+        self.assertEqual([question["title"] for question in saved["questions"]], ["Loops", "Pair Sum"])
