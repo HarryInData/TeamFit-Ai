@@ -900,27 +900,26 @@ def store_exam_submission(session_id: str, question_id: str, student_name: str,
             "total_tests": total_tests, "status": status}
 
 
-def get_exam_leaderboard(session_id: str) -> list:
-    conn = get_db()
-    rows = _fetchall(conn,
-        f"""SELECT sm.user_name,
-                  COALESCE(SUM(best.score), 0) AS score,
-                  COALESCE(SUM(q.max_score), 0) AS max_score,
-                  COUNT(DISTINCT q.id) AS questions_total,
-                  COUNT(DISTINCT CASE WHEN best.score = q.max_score THEN q.id END) AS questions_solved
-           FROM session_members sm
-           LEFT JOIN exam_questions q ON q.session_id = sm.session_id
-           LEFT JOIN (
-               SELECT session_id, question_id, student_name, MAX(score) AS score
-               FROM exam_submissions GROUP BY session_id, question_id, student_name
-           ) best ON best.session_id = sm.session_id AND best.question_id = q.id
-                AND best.student_name = sm.user_name
-           WHERE sm.session_id = {_ph()} AND sm.role != 'professor'
-           GROUP BY sm.user_name
-           ORDER BY score DESC, sm.user_name ASC""",
-        (session_id,),
-    )
-    conn.close()
+def get_exam_leaderboard(session_id: str, *, connection=None) -> list:
+    with nullcontext(connection) if connection is not None else closing(get_db()) as conn:
+        rows = _fetchall(conn,
+            f"""SELECT sm.user_name,
+                      COALESCE(SUM(best.score), 0) AS score,
+                      COALESCE(SUM(q.max_score), 0) AS max_score,
+                      COUNT(DISTINCT q.id) AS questions_total,
+                      COUNT(DISTINCT CASE WHEN best.score = q.max_score THEN q.id END) AS questions_solved
+               FROM session_members sm
+               LEFT JOIN exam_questions q ON q.session_id = sm.session_id
+               LEFT JOIN (
+                   SELECT session_id, question_id, student_name, MAX(score) AS score
+                   FROM exam_submissions GROUP BY session_id, question_id, student_name
+               ) best ON best.session_id = sm.session_id AND best.question_id = q.id
+                    AND best.student_name = sm.user_name
+               WHERE sm.session_id = {_ph()} AND sm.role != 'professor'
+               GROUP BY sm.user_name
+               ORDER BY score DESC, sm.user_name ASC""",
+            (session_id,),
+        )
     for index, row in enumerate(rows, start=1):
         row["rank"] = index
     return rows
