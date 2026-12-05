@@ -24,6 +24,7 @@ export default function ProfessorDashboard() {
   const [examId, setExamId] = useState('');
   const [liveSummary, setLiveSummary] = useState(null);
   const receiveSummary = useCallback((id, summary) => setLiveSummary({ id, ...summary }), []);
+  const [authorQuestion, setAuthorQuestion] = useState(0);
   const [filter, setFilter] = useState('all');
   const [changing, setChanging] = useState(false);
   const [copiedCode, setCopiedCode] = useState('');
@@ -133,6 +134,10 @@ export default function ProfessorDashboard() {
         ['Awaiting submission', currentSummary?.awaiting ?? '—', 'For the selected exam'],
       ]} />
 
+      {!creating && draft.draft && <section className="portal-panel assessment-resume" aria-label="Unfinished exam draft">
+        <div><h2>Continue writing your exam</h2><p>{title || 'Untitled exam'} · {questions.length} {questions.length === 1 ? 'question' : 'questions'}</p></div>
+        <button className="portal-button portal-button--primary" onClick={() => setCreating(true)}>Resume saved draft</button>
+      </section>}
       {creating && !draft.ready && <p role="status">{draft.status === 'load-error' ? <button className="portal-button" onClick={draft.retry}>Retry loading draft</button> : 'Loading your saved draft…'}</p>}
       {creating && draft.ready && <form id="exam-authoring" className="portal-panel portal-form" onSubmit={saveExam}>
         <div className="portal-panel-heading"><div><p className="portal-eyebrow">NEW EXAM</p><h2>Set the practical</h2></div><span className="assessment-live" role="status">{draft.status === 'save-error' ? 'Draft sync failed' : draft.status === 'saving' ? 'Syncing draft…' : draft.draft ? 'Draft saved to account' : 'Draft autosave is on'}</span>{draft.status === 'save-error' && <button className="portal-button" type="button" onClick={draft.retry}>Retry sync</button>}</div>
