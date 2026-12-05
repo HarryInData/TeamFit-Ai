@@ -48,6 +48,9 @@ export default function AssessmentReport({ snapshot, studentName, onStudentChang
     <section className="assessment-analysis-card"><h3>Areas to review</h3><p>{report.insightNote}</p>
       {report.insights.length > 0 && <ul>{report.insights.map((line) => <li key={line}>{line}</li>)}</ul>}
     </section></div>
+    {report.distribution?.length > 0 && <section className="assessment-analysis-card">
+      <h3>Score distribution</h3><ScoreChart rows={report.distribution} />
+    </section>}
     <div className="assessment-table-tools"><h3>{report.marksTitle}</h3>
       <label>Marksheet rows<select value={marksFilter} onChange={(event) => setMarksFilter(event.target.value)}>
         <option value="all">All rows</option><option value="graded">Graded</option><option value="pending">No submission</option>

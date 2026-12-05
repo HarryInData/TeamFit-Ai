@@ -65,6 +65,7 @@ export function makeReport(snapshot, studentName = '') {
   return {
     ...report,
     marksTitle: 'Class marksheet',
+    distribution: scoreDistribution(leaderboard, graded),
     questionRows: results.map((row) => [row.student_name, row.question_title, row.score, row.max_score,
       row.passed_tests, row.total_tests, row.attempts, row.status]),
     metrics: [
