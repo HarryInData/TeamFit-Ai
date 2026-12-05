@@ -1441,3 +1441,7 @@ test('dashboard display case 357 handles supported density', () => {
 test('dashboard display case 358 handles supported density', () => {
   assert.equal(normalizeDashboardDensity('comfortable'), 'comfortable');
 });
+
+test('dashboard display case 359 handles supported density', () => {
+  assert.equal(normalizeDashboardDensity('compact'), 'compact');
+});
