@@ -317,6 +317,8 @@ def init_db():
             PRIMARY KEY (user_id, draft_key)
         )
     """)
+    cur.execute("""CREATE INDEX IF NOT EXISTS exam_questions_position_idx
+                   ON exam_questions(session_id, position)""")
     cur.execute("""CREATE INDEX IF NOT EXISTS exam_submissions_results_idx
                    ON exam_submissions(session_id, student_name, question_id, score DESC)""")
     cur.execute("""CREATE INDEX IF NOT EXISTS exam_submissions_student_idx
