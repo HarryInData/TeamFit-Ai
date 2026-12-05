@@ -1044,9 +1044,8 @@ def update_draft_exam(session_id, professor_name, title, questions, version):
         conn = get_db()
         try:
             sql = f"""UPDATE sessions SET title = {_ph()}, draft_version = draft_version + 1
-                      WHERE id = {_ph()} AND created_by = {_ph()} AND status = 'draft'"""
-            params = (title, session_id, professor_name)
-            cursor = _execute(conn, sql + f" AND draft_version = {_ph()}", params + (version,))
+                      WHERE id = {_ph()} AND created_by = {_ph()} AND status = 'draft' AND draft_version = {_ph()}"""
+            cursor = _execute(conn, sql, (title, session_id, professor_name, version))
             changed = cursor.rowcount == 1
             cursor.close()
             if not changed:
@@ -1063,7 +1062,7 @@ def get_owned_exam_content(session_id, professor_name):
     """Read the exam metadata and questions at the same database snapshot."""
     with closing(get_db()) as conn:
         rows = _fetchall(conn,
-            f"""SELECT s.id AS exam_id, s.title AS exam_title, s.status AS exam_status, s.draft_version, q.*
+            f"""SELECT s.title AS exam_title, s.status AS exam_status, s.draft_version, q.*
                 FROM sessions s LEFT JOIN exam_questions q ON q.session_id = s.id
                 WHERE s.id = {_ph()} AND s.created_by = {_ph()} ORDER BY q.position""",
             (session_id, professor_name),
@@ -1073,7 +1072,7 @@ def get_owned_exam_content(session_id, professor_name):
     first = rows[0]
     exam = {"title": first["exam_title"], "status": first["exam_status"], "version": first["draft_version"]}
     for row in rows:
-        for field in ("exam_id", "exam_title", "exam_status", "draft_version"):
+        for field in ("exam_title", "exam_status", "draft_version"):
             del row[field]
     exam["questions"] = _decode_exam_questions([row for row in rows if row["id"] is not None], True)
     return exam
