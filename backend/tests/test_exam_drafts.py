@@ -98,3 +98,21 @@ class ExamDraftTests(unittest.TestCase):
         self.assertEqual(self.client.post(self.base + "/close", headers=self.owner_headers).status_code, 200)
         self.assertEqual(self.client.put(self.base + "/draft", headers=self.owner_headers, json=self.payload).status_code, 409)
         self.assertEqual(self.client.post(self.base + "/start", headers=self.owner_headers).status_code, 403)
+
+    def test_duplicate_has_fresh_code_and_questions_without_roster_or_results(self):
+        database.start_session(self.exam["session_id"], self.owner["name"])
+        student, _ = self.account("student")
+        database.join_session(student["name"], session_id=self.exam["session_id"])
+        question_id = database.list_exam_questions(self.exam["session_id"])[0]["id"]
+        database.store_exam_submission(self.exam["session_id"], question_id, student["name"], 25, 2, 2, "Accepted")
+
+        copied = self.client.post(self.base + "/duplicate", headers=self.owner_headers)
+        self.assertEqual(copied.status_code, 201)
+        self.assertNotEqual(copied.json["join_code"], self.exam["join_code"])
+        self.assertEqual(copied.json["status"], "draft")
+        copied_id = copied.json["session_id"]
+        self.assertEqual(database.get_exam_leaderboard(copied_id), [])
+        self.assertEqual(database.get_exam_question_breakdown(copied_id), [])
+        questions = database.list_exam_questions(copied_id, include_tests=True)
+        self.assertNotEqual(questions[0]["id"], question_id)
+        self.assertEqual(questions[0]["test_cases"], self.question["test_cases"])
