@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getExamAnalysis } from '../../services/api';
 import { MetricStrip, ScoreChart } from './AssessmentUI';
 
@@ -14,6 +14,8 @@ export default function ExamCommandCenter({ exam, onSummary }) {
   const [problem, setProblem] = useState('');
   const [tab, setTab] = useState(exam.status === 'open' ? 'standings' : 'overview');
   const [search, setSearch] = useState('');
+  const analysisPanel = useRef(null);
+  const standingsPanel = useRef(null);
   const [studentName, setStudentName] = useState('');
 
   useEffect(() => {
@@ -58,12 +60,15 @@ export default function ExamCommandCenter({ exam, onSummary }) {
       </div>
     </div>
     <div className="assessment-tabs" aria-label="Exam results views">
-      {tabs.map(([id, label]) => <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}
+      {tabs.map(([id, label]) => <button key={id} aria-pressed={tab === id} onClick={() => {
+        setTab(id);
+        if (tab !== 'reports') (id === 'overview' ? analysisPanel : id === 'standings' ? standingsPanel : null)?.current?.focus({ preventScroll: false });
+      }}>{label}</button>)}
     </div>
     {problem && <div className="portal-alert" role="alert">{problem}</div>}
     {!snapshot && !problem && <p className="portal-empty" role="status">Loading exam results…</p>}
     {snapshot && (tab === 'reports' ? <AssessmentReport snapshot={snapshot} studentName={studentName} onStudentChange={setStudentName} /> : <div className="assessment-split">
-      <section aria-label="Leaderboard">
+      <section aria-label="Leaderboard" ref={standingsPanel} tabIndex={-1}>
       <div className="assessment-table-tools">
         <label>Find a student<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name" /></label>
         <span>{board.length} joined · {participants.size} submitted</span>
@@ -78,7 +83,7 @@ export default function ExamCommandCenter({ exam, onSummary }) {
       </table></div>
       {!visible.length && <p className="portal-empty">{board.length ? 'No students match this search.' : 'Students will appear here as they join.'}</p>}
       </section>
-      <section className="assessment-analysis-card" aria-label="Overview analysis">
+      <section className="assessment-analysis-card" aria-label="Overview analysis" ref={analysisPanel} tabIndex={-1}>
       <h3>Overview analysis</h3>
       {tab === 'overview' && <MetricStrip items={[
         ['Participation', board.length ? `${participants.size} / ${board.length}` : '—', 'Students with graded submissions'],
