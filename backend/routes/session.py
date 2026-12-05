@@ -8,7 +8,7 @@ from models.database import (
     get_session_by_code, get_all_sessions, get_session, list_exam_questions,
     list_open_exams, start_session, close_session, auto_idle_stale_students,
     get_exam_question, store_exam_submission, get_exam_leaderboard,
-    get_recent_exam_submissions, get_exam_question_breakdown
+    get_recent_exam_submissions, get_exam_question_breakdown, update_draft_exam
 )
 from services.judge0 import execute_code_cases, ExecutionUnavailable, SUPPORTED_LANGUAGES, MAX_SOURCE_BYTES
 from services.ai_summary import generate_ai_summary
@@ -41,6 +41,28 @@ def create():
         "created_by": session["created_by"],
         "status": session["status"],
     }), 201
+
+
+@session_bp.route("/session/<session_id>/draft", methods=["GET", "PUT"])
+@roles_required("professor")
+def exam_draft(session_id):
+    session = get_session(session_id)
+    professor = g.current_user["name"]
+    if not session or session["created_by"] != professor:
+        return jsonify({"error": "Exam not found"}), 404
+    if session["status"] != "draft":
+        return jsonify({"error": "Only unpublished drafts can be edited"}), 409
+
+    if request.method == "GET":
+        return jsonify({"title": session["title"], "questions": list_exam_questions(session_id, include_tests=True)}), 200, {"Cache-Control": "no-store"}
+
+    try:
+        title, questions = validate_exam(request.get_json(silent=True))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    if not update_draft_exam(session_id, professor, title, questions):
+        return jsonify({"error": "This exam is no longer a draft"}), 409
+    return jsonify({"session_id": session_id, "status": "draft", "title": title})
 
 
 @session_bp.route("/session/join", methods=["POST"])
