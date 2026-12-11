@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MetricStrip, ScoreChart, StudioStatus } from './AssessmentUI';
+import { MetricStrip, ScoreChart, DistributionChart, StudioStatus } from './AssessmentUI';
 import { makeReport } from '../../services/assessmentReport';
 
 export default function AssessmentReport({ snapshot, studentName, onStudentChange }) {
@@ -38,7 +38,7 @@ export default function AssessmentReport({ snapshot, studentName, onStudentChang
       </select></label>
     </div>
       <div className="assessment-downloads" aria-label="Download report">
-        {['PDF', 'DOCX', 'XLSX'].map((format) => <button key={format} type="button" className="portal-button" disabled={Boolean(downloading)} onClick={() => download(format)}>
+        {['PDF', 'DOCX', 'XLSX'].map((format) => <button key={format} type="button" className={'portal-button' + (format === 'PDF' ? ' portal-button--primary' : '')} disabled={Boolean(downloading)} onClick={() => download(format)}>
           {downloading === format ? 'Preparing…' : 'Download ' + ({ PDF: 'PDF', DOCX: 'Word', XLSX: 'Excel' })[format]}
         </button>)}
       </div>
@@ -53,7 +53,7 @@ export default function AssessmentReport({ snapshot, studentName, onStudentChang
       {report.insights.length > 0 && <ul>{report.insights.map((line) => <li key={line}>{line}</li>)}</ul>}
     </section></div>
     {report.distribution?.length > 0 && <section className="assessment-analysis-card">
-      <h3>Score distribution</h3><ScoreChart rows={report.distribution} />
+      <h3>Score distribution</h3><DistributionChart rows={report.distribution} />
     </section>}
     <div className="assessment-table-tools"><h3>{report.marksTitle}</h3>
       <label>Search marksheet<input type="search" value={marksSearch} onChange={(event) => setMarksSearch(event.target.value)} placeholder={studentName ? 'Question or concept' : 'Student name'} /></label>

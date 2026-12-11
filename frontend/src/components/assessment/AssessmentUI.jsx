@@ -1,4 +1,4 @@
-import { useLocation } from 'react-router-dom';
+import { useLocation, Link } from 'react-router-dom';
 import { cloneElement, useEffect, useState } from 'react';
 import { dashboardDensityKey, normalizeDashboardDensity } from '../../services/dashboardDisplay';
 import './StudioStatus.css';
@@ -11,14 +11,15 @@ export function AssessmentShell({ role, user, logout, links, displayTools, child
   useEffect(() => {
     try { localStorage.setItem(dashboardDensityKey(role), density); } catch { /* storage is optional */ }
   }, [density, role]);
-  const current = hash.slice(1) || 'overview';
+  const current = links.some(([id]) => id === hash.slice(1)) ? hash.slice(1) : 'overview';
+  const activeLabel = links.find(([id]) => id === current)?.[1] || 'Overview';
   const tools = displayTools ? cloneElement(displayTools, { density, onDensityChange: setDensity }) : null;
   return <main className="assessment-shell" data-density={density}>
     <aside className="assessment-sidebar">
-      <a href="#overview" className="assessment-brand"><b>TF</b> TeamFit</a>
-      <span className="assessment-role">{role} workspace</span>
+      <Link to="#overview" className="assessment-brand"><b>TF</b><span>TeamFit <small>AI</small></span></Link>
+      <span className="assessment-role">{role === "Professor" ? "Faculty" : "Student"} workspace</span>
       <nav aria-label={role + ' dashboard'}>
-        {links.map(([id, label]) => <a key={id} href={'#' + id} aria-current={id === current ? 'location' : undefined}>{label}</a>)}
+        {links.map(([id, label]) => <Link key={id} to={'#' + id} aria-current={id === current ? 'location' : undefined}>{label}</Link>)}
       </nav>
       <div className="assessment-account">
         <span className="assessment-avatar" aria-hidden="true">{user?.name?.slice(0, 2).toUpperCase() || 'TF'}</span>
@@ -26,7 +27,7 @@ export function AssessmentShell({ role, user, logout, links, displayTools, child
         <button type="button" onClick={logout}>Log out</button>
       </div>
     </aside>
-    <div className="assessment-main">{tools}{children}</div>
+    <div className="assessment-main"><header className="studio-topbar"><span className="studio-breadcrumb">{role === "Professor" ? "Faculty studio" : "Student studio"} <span aria-hidden="true">/</span> <strong>{activeLabel}</strong></span>{tools}</header>{children}</div>
   </main>;
 }
 
@@ -51,4 +52,13 @@ export function ScoreChart({ rows, empty = 'Scores will appear here after gradin
 
 export function StudioStatus({ tone = 'neutral', children, announce = false, title }) {
   return <span className="studio-status" data-tone={tone} role={announce ? 'status' : undefined} title={title}>{children}</span>;
+}
+
+
+export function DistributionChart({ rows, empty = 'Score bands appear after the first graded submission.' }) {
+  if (!rows.length) return <p className="portal-empty">{empty}</p>;
+  return <ul className="studio-distribution" aria-label="Share of graded students by score band">{rows.map(({ id, label, value, detail }) => <li key={id}>
+    <span className="studio-distribution-value">{value == null ? '—' : value + '%'}</span><div className="studio-distribution-track" aria-hidden="true"><i style={{height: (value ?? 0) + '%'}} /></div>
+    <strong>{label}</strong><small>{detail}</small>
+  </li>)}</ul>;
 }

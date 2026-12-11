@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/auth';
-import { getStudentDashboard, joinSession } from '../services/api';
+import { getStudentDashboard, joinSession, getStudentWorkspace } from '../services/api';
 import DashboardDisplayTools from '../components/assessment/DashboardDisplayTools';
 import { AssessmentShell, MetricStrip, ScoreChart } from '../components/assessment/AssessmentUI';
 import { filterQuestionResults, questionsToReview } from '../services/studentReview';
@@ -24,6 +24,7 @@ export default function StudentDashboard() {
   const [resultFilter, setResultFilter] = useState('all');
   const [examQuery, setExamQuery] = useState('');
   const [onlyJoined, setOnlyJoined] = useState(false);
+  const [rankSnapshot, setRankSnapshot] = useState(null);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -77,7 +78,6 @@ export default function StudentDashboard() {
   const mostRecentGraded = exams.filter((exam) => gradedExamIds.has(exam.id))
     .reduce((latest, exam) => !latest || Date.parse(exam.last_submitted_at) > Date.parse(latest.last_submitted_at) ? exam : latest, null);
   const selected = exams.find((exam) => exam.id === selectedExamId) || mostRecentGraded || exams[0];
-  const recentMark = mostRecentGraded ? percent(mostRecentGraded.earned_score, mostRecentGraded.possible_score) : null;
   const resumable = exams.find((exam) => exam.status === 'open' && exam.id === sessionId) || exams.find((exam) => exam.status === 'open');
   const reviewExam = selected;
   const reviewQueue = questionsToReview(submissions.filter((row) => row.session_id === reviewExam?.id));
@@ -85,43 +85,58 @@ export default function StudentDashboard() {
   const completedInOpen = submissions.filter((row) => row.session_id === resumable?.id && row.score === row.max_score).length;
   const selectedResults = submissions.filter((row) => row.session_id === selected?.id);
   const visibleResults = filterQuestionResults(selectedResults, resultFilter);
+  const rankExam = resumable || mostRecentGraded;
+  const rankExamId = rankExam?.id;
+  useEffect(() => {
+    if (!rankExamId) return;
+    const controller = new AbortController();
+    getStudentWorkspace(rankExamId, controller.signal).then(snapshot => {
+      if (!controller.signal.aborted) setRankSnapshot({id: rankExamId, rows: snapshot.leaderboard || []});
+    }).catch(() => { if (!controller.signal.aborted) setRankSnapshot({id: rankExamId, rows: []}); });
+    return () => controller.abort();
+  }, [rankExamId, refreshedAt]);
+  const ranked = rankSnapshot?.id === rankExamId ? rankSnapshot.rows : [];
+  const myRank = ranked.find(row => row.user_name === user?.name);
+  const solved = rankExam ? submissions.filter(row => row.session_id === rankExam.id && row.score === row.max_score).length : null;
+  const rankMark = rankExam && gradedExamIds.has(rankExam.id) ? percent(rankExam.earned_score, rankExam.possible_score) : null;
 
   return <AssessmentShell role="Student" user={user} logout={logout}
     displayTools={<DashboardDisplayTools role="student" refreshedAt={refreshedAt} refreshing={refreshing} onRefresh={refresh} />}
-    links={[['overview', 'Overview'], ['open-exams', 'Practical exams'], ['performance', 'Performance'], ['marks-report', 'Marks']]}>
+    links={[['overview', 'Overview'], ['open-exams', 'Practical exams'], ['performance', 'My performance'], ['marks-report', 'Marks & results']]}>
     <section className="assessment-header" id="overview">
       <div><h1>Welcome back{user?.name ? `, ${user.name.split(' ')[0]}` : ''}</h1>
         <p>Join practical exams and see how your results change across assessments.</p></div>
-      <a className="portal-button" href="#open-exams">Join with a code</a>
+      <a className="portal-button portal-button--primary assessment-link-button" href="#open-exams">Join with a code</a>
     </section>
     {error && <div className="portal-alert" role="alert">{error}</div>}
+    <MetricStrip items={[
+      ['Exams joined', data ? exams.length : '—', `${completedExams.length} completed with a grade`],
+      [resumable ? 'Current mark' : 'Most recent mark', rankMark == null ? '—' : rankMark + '%', rankExam?.title || 'Awaiting your first grade'],
+      ['Rank', myRank ? '#' + myRank.rank : '—', ranked.length ? `Of ${ranked.length} joined students` : 'Rank for selected practical'],
+      ['Questions solved', solved == null ? '—' : `${solved} / ${rankExam.questions_total}`, rankExam?.title || 'Complete questions to see progress'],
+    ]} />
     {resumable && <section className="portal-panel assessment-resume">
       <div><p className="portal-eyebrow">CONTINUE AN OPEN EXAM</p><h2>{resumable.title}</h2>
         <p>{completedInOpen} of {resumable.questions_total} questions solved · Reopen your saved code</p></div>
       <button className="portal-button portal-button--primary" disabled={Boolean(loadingExam)} onClick={() => enterExam(resumable.id)}>
         {loadingExam === resumable.id ? 'Opening…' : 'Resume coding →'}
       </button>
+      <div className="studio-resume-progress"><div className="assessment-track" role="progressbar" aria-label="Questions solved" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent(completedInOpen, resumable.questions_total) ?? 0}><i style={{width: (percent(completedInOpen, resumable.questions_total) ?? 0) + '%'}} /></div></div>
     </section>}
-    <MetricStrip items={[
-      ['Exams joined', data ? exams.length : '—', `${completedExams.length} completed with a grade`],
-      ['Graded submissions', data ? attempts : '—', 'Includes repeat attempts'],
-      ['Most recent mark', recentMark == null ? '—' : recentMark + '%', mostRecentGraded?.title || 'Awaiting your first grade'],
-      ['Test cases passed', gradedTests ? `${passed} / ${gradedTests}` : '—', 'Across your best graded attempt per question'],
-    ]} />
-
     <div className="assessment-split">
     <section className="portal-panel" id="performance">
-      <div className="portal-panel-heading"><h2>Performance history</h2></div>
+      <div className="portal-panel-heading"><h2>Performance history</h2></div><p className="assessment-note">Completed practical exams</p>
       <ScoreChart empty="Scores for completed exams appear here once you have a grade."
         rows={completedExams.slice(0, 12).reverse().map((exam) => ({
           id: exam.id, label: exam.title, value: percent(exam.earned_score, exam.possible_score),
           detail: `${exam.earned_score} / ${exam.possible_score} points`,
         }))} />
+      <p className="studio-student-history-note">{attempts} graded attempts · {gradedTests ? `${passed} / ${gradedTests} tests passed` : 'No graded tests yet'}</p>
       {completedExams.length > 12 && <p className="portal-empty">Showing your 12 most recent completed exams. All exams are available in Marks below.</p>}
     </section>
 
     <section className="portal-panel" aria-label="Review next">
-      <div className="portal-panel-heading"><h2>What to review</h2>{reviewExam && <span>{reviewExam.title}</span>}</div>
+      <div className="portal-panel-heading"><h2>Recommended practice</h2>{reviewExam && <span>{reviewExam.title}</span>}</div>
       {reviewQueue.length ? <ul className="assessment-review-queue">{reviewQueue.slice(0, 3).map((row) => <li key={row.question_id}>
         <strong>{row.concept || row.question_title}</strong><span>{row.question_title} · {row.passed_tests}/{row.total_tests} tests passed</span>
         {reviewExam && <button type="button" className="portal-button" disabled={Boolean(loadingExam)} onClick={() => reviewExam.status === 'open' ? enterExam(row.session_id, row.question_id) : reviewClosedExam(reviewExam, row.question_id)}>{reviewExam.status === 'open' ? 'Open question' : 'Review question'}</button>}
