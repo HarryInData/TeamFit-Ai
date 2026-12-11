@@ -4,7 +4,7 @@ import { dashboardDensityKey, normalizeDashboardDensity } from '../../services/d
 import './StudioStatus.css';
 
 export function AssessmentShell({ role, user, logout, links, displayTools, children }) {
-  const { hash } = useLocation();
+  const { hash, pathname, search } = useLocation();
   const [density, setDensity] = useState(() => {
     try { return normalizeDashboardDensity(localStorage.getItem(dashboardDensityKey(role))); } catch { return 'comfortable'; }
   });
@@ -13,8 +13,12 @@ export function AssessmentShell({ role, user, logout, links, displayTools, child
   }, [density, role]);
   const current = links.some(([id]) => id === hash.slice(1)) ? hash.slice(1) : 'overview';
   const activeLabel = links.find(([id]) => id === current)?.[1] || 'Overview';
+  const mobileLabels = {overview: 'Home', 'exam-sessions': 'Exams', 'exam-overview': 'Analytics', 'exam-analysis': 'Ranks', 'exam-reports': 'Reports', 'open-exams': 'Exams', performance: 'Progress', 'marks-report': 'Marks'};
+  useEffect(() => {
+    if (window.matchMedia('(max-width: 820px)').matches) window.scrollTo({top: 0, behavior: 'instant'});
+  }, [current]);
   const tools = displayTools ? cloneElement(displayTools, { density, onDensityChange: setDensity }) : null;
-  return <main className="assessment-shell" data-density={density}>
+  return <main className="assessment-shell" data-density={density} data-role={role.toLowerCase()} data-view={current}>
     <aside className="assessment-sidebar">
       <Link to="#overview" className="assessment-brand"><b>TF</b><span>TeamFit <small>AI</small></span></Link>
       <span className="assessment-role">{role === "Professor" ? "Faculty" : "Student"} workspace</span>
@@ -27,7 +31,9 @@ export function AssessmentShell({ role, user, logout, links, displayTools, child
         <button type="button" onClick={logout}>Log out</button>
       </div>
     </aside>
+    <header className="studio-mobile-appbar"><Link to={{ pathname, search, hash: "#overview" }}>TeamFit AI</Link><span>{role === "Professor" ? "Faculty" : "Student"}{user?.demo ? " · Demo" : ""}</span><details className="studio-mobile-account"><summary>Account</summary><div><strong>{user?.name}</strong><small>{role}</small><button type="button" onClick={logout}>Log out</button></div></details></header>
     <div className="assessment-main"><header className="studio-topbar"><span className="studio-breadcrumb">{role === "Professor" ? "Faculty studio" : "Student studio"} <span aria-hidden="true">/</span> <strong>{activeLabel}</strong></span>{tools}</header>{children}</div>
+    <nav className="studio-mobile-nav" aria-label={role + " mobile navigation"}>{links.map(([id,label]) => <Link key={id} to={{pathname, search, hash: "#" + id}} aria-current={id === current ? "location" : undefined} aria-label={label}>{mobileLabels[id] || label}</Link>)}</nav>
   </main>;
 }
 

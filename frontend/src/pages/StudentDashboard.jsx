@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/auth';
 import { getStudentDashboard, joinSession, getStudentWorkspace } from '../services/api';
 import DashboardDisplayTools from '../components/assessment/DashboardDisplayTools';
@@ -8,10 +8,12 @@ import { filterQuestionResults, questionsToReview } from '../services/studentRev
 import { percent } from '../services/assessmentReport';
 import './ExamPortal.css';
 import './AssessmentDashboard.css';
+import './AssessmentMobile.css';
 
 export default function StudentDashboard() {
   const { user, logout, sessionId, setSession } = useAuth();
   const navigate = useNavigate();
+  const {pathname, search, hash} = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const inviteCode = searchParams.get('join')?.slice(0, 40).toUpperCase() || '';
   const [data, setData] = useState(null);
@@ -106,7 +108,7 @@ export default function StudentDashboard() {
     <section className="assessment-header" id="overview">
       <div><h1>Welcome back{user?.name ? `, ${user.name.split(' ')[0]}` : ''}</h1>
         <p>Join practical exams and see how your results change across assessments.</p></div>
-      <a className="portal-button portal-button--primary assessment-link-button" href="#open-exams">Join with a code</a>
+      <Link className="portal-button portal-button--primary assessment-link-button" to={{pathname, search, hash:"#open-exams"}}>Join with a code</Link>
     </section>
     {error && <div className="portal-alert" role="alert">{error}</div>}
     <MetricStrip items={[
@@ -123,7 +125,7 @@ export default function StudentDashboard() {
       </button>
       <div className="studio-resume-progress"><div className="assessment-track" role="progressbar" aria-label="Questions solved" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent(completedInOpen, resumable.questions_total) ?? 0}><i style={{width: (percent(completedInOpen, resumable.questions_total) ?? 0) + '%'}} /></div></div>
     </section>}
-    <div className="assessment-split">
+    <div className="assessment-split studio-student-progress">
     <section className="portal-panel" id="performance">
       <div className="portal-panel-heading"><h2>Performance history</h2></div><p className="assessment-note">Completed practical exams</p>
       <ScoreChart empty="Scores for completed exams appear here once you have a grade."
@@ -141,7 +143,7 @@ export default function StudentDashboard() {
         <strong>{row.concept || row.question_title}</strong><span>{row.question_title} · {row.passed_tests}/{row.total_tests} tests passed</span>
         {reviewExam && <button type="button" className="portal-button" disabled={Boolean(loadingExam)} onClick={() => reviewExam.status === 'open' ? enterExam(row.session_id, row.question_id) : reviewClosedExam(reviewExam, row.question_id)}>{reviewExam.status === 'open' ? 'Open question' : 'Review question'}</button>}
       </li>)}</ul> : <p className="assessment-note">Your graded results will show which questions may need more practice.</p>}
-      <a className="portal-button assessment-table-more assessment-link-button" href="#marks-report">Review marks</a>
+      <Link className="portal-button assessment-table-more assessment-link-button" to={{pathname, search, hash:"#marks-report"}}>Review marks</Link>
     </section>
     </div>
 
@@ -165,15 +167,13 @@ export default function StudentDashboard() {
         {available.length > 0 && !visibleExams.length && <p className="portal-empty">No exams match your filters.</p>}
         {!available.length && <p className="portal-empty">{data ? 'No exams are open right now.' : error ? 'Exams could not be loaded.' : 'Loading exams…'}</p>}
       </div>
+      <div className="studio-mobile-only studio-past-exams"><h3>Previous exams</h3>{completedExams.length ? completedExams.map(exam => <article key={exam.id} className="studio-mobile-result"><strong>{exam.title}</strong><span>{exam.earned_score} / {exam.possible_score} marks · Closed</span><button type="button" className="portal-button" onClick={() => {const params=new URLSearchParams(search);params.set("marks",exam.id);navigate({pathname,search:"?"+params.toString(),hash:"#marks-report"});}}>Review results</button></article>) : <p className="portal-empty">Completed assessments will appear here.</p>}</div>
     </section>
 
     <section className="portal-panel" id="marks-report" aria-busy={refreshing}>
       <div className="portal-panel-heading"><h2>Marks and test results</h2></div>
       <div className="assessment-picker-controls">
-        <label>Exam<select value={selected?.id || ''} disabled={!exams.length} onChange={(event) => setSearchParams((current) => {
-          current.set('marks', event.target.value);
-          return current;
-        }, { replace: true, preventScrollReset: true })}>
+        <label>Exam<select value={selected?.id || ''} disabled={!exams.length} onChange={(event) => { const params = new URLSearchParams(search); params.set("marks", event.target.value); navigate({pathname,search:"?"+params.toString(),hash}, {replace:true,preventScrollReset:true}); }}>
           {!exams.length && <option value="">No exams joined</option>}
           {exams.map((exam) => <option key={exam.id} value={exam.id}>{exam.title}</option>)}
         </select></label>
@@ -189,7 +189,7 @@ export default function StudentDashboard() {
       {selectedResults.length > 0 && <label className="assessment-filter">Question results<select value={resultFilter} onChange={(event) => setResultFilter(event.target.value)}>
         <option value="all">All graded questions</option><option value="review">Needs practice</option><option value="solved">All tests passed</option>
       </select></label>}
-      {visibleResults.length ? <div className="assessment-table-wrap"><table className="assessment-table">
+      {visibleResults.length ? <><div className="assessment-table-wrap studio-desktop-table"><table className="assessment-table">
         <thead><tr><th>Question</th><th>Concept</th><th>Points</th><th>Tests passed</th><th>Attempts</th><th>Workspace</th></tr></thead>
         <tbody>{visibleResults.map((row) => <tr key={row.question_id}>
           <th scope="row">{row.question_title}</th><td>{row.concept || '—'}</td>
@@ -199,7 +199,7 @@ export default function StudentDashboard() {
             else reviewClosedExam(selected, row.question_id);
           }}>{selected.status === 'open' ? 'Open' : 'Review'}</button></td>
         </tr>)}</tbody>
-      </table></div> : <p className="portal-empty">{selectedResults.length ? 'No questions match this filter.' : 'Submit a solution for grading to see the question breakdown.'}</p>}
+      </table></div><div className="studio-mobile-only studio-mobile-results">{visibleResults.map(row => <article key={row.question_id} className="studio-mobile-result"><strong>{row.question_title}</strong><span>{row.concept || "General"} · {row.score} / {row.max_score} points</span><span>{row.passed_tests} / {row.total_tests} tests passed · {row.attempts} attempts</span><button type="button" className="portal-button" disabled={Boolean(loadingExam)} onClick={() => selected.status === "open" ? enterExam(selected.id,row.question_id) : reviewClosedExam(selected,row.question_id)}>{selected.status === "open" ? "Open question" : "Review question"}</button></article>)}</div></> : <p className="portal-empty">{selectedResults.length ? 'No questions match this filter.' : 'Submit a solution for grading to see the question breakdown.'}</p>}
     </section>
   </AssessmentShell>;
 }

@@ -102,7 +102,7 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
           </section>
         </div>
       </>}
-      <section className="studio-leaderboard-panel" aria-label="Leaderboard" ref={standingsPanel} tabIndex={-1}>
+      <section className="studio-leaderboard-panel" data-active-tab={tab} aria-label="Leaderboard" ref={standingsPanel} tabIndex={-1}>
       <div className="studio-section-heading"><div><h3>Student results</h3><p className="assessment-note">{summary.attempts} graded attempts · Open a report for any student.</p></div><button className="portal-button" onClick={() => { setStudentName(''); setTab('reports'); }}>Open class report</button></div>
       <div className="assessment-table-tools">
         <label>Find a student<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name" /></label>
@@ -114,7 +114,7 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
         </select></label>
         <span>{board.length} joined · {participants.size} submitted</span>
       </div>
-      <div className="assessment-table-wrap"><table className="assessment-table">
+      <div className="assessment-table-wrap studio-desktop-table"><table className="assessment-table">
         <thead><tr><th>Rank</th><th>Student</th><th>Points</th><th>Solved</th><th>Status</th><th>Report</th></tr></thead>
         <tbody>{(expanded ? sorted : sorted.slice(0, 8)).map((row) => <tr key={row.user_name}>
           <td><span className="studio-rank">#{row.rank}</span></td><th scope="row">{row.user_name}</th><td><strong>{row.score}</strong> / {row.max_score}</td>
@@ -122,6 +122,7 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
           <td><button className="portal-button" aria-label={`View report for ${row.user_name}`} onClick={() => { setStudentName(row.user_name); setTab('reports'); }}>View report</button></td>
         </tr>)}</tbody>
       </table></div>
+      <div className="studio-mobile-only studio-mobile-results">{(expanded ? sorted : sorted.slice(0,8)).map(row => <article className="studio-mobile-result" key={row.user_name}><div className="studio-mobile-result-heading"><strong>#{row.rank} · {row.user_name}</strong><strong>{row.score} / {row.max_score}</strong></div><span>{row.questions_solved} / {row.questions_total} solved · {participants.has(row.user_name) ? "Submitted" : "Awaiting submission"}</span><button type="button" className="portal-button" aria-label={`View report for ${row.user_name}`} onClick={() => {setStudentName(row.user_name);setTab("reports");}}>View report</button></article>)}</div>
       {visible.length > 8 && <button className="portal-button assessment-table-more" onClick={() => setExpanded((value) => !value)}>
         {expanded ? 'Show first 8' : 'View all ' + visible.length + ' students'}
       </button>}

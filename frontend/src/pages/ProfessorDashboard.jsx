@@ -11,6 +11,7 @@ import QuestionPreview from '../components/assessment/QuestionPreview';
 import ExamCommandCenter from '../components/assessment/ExamCommandCenter';
 import './ExamPortal.css';
 import './AssessmentDashboard.css';
+import './AssessmentMobile.css';
 
 
 export default function ProfessorDashboard() {
@@ -198,7 +199,7 @@ export default function ProfessorDashboard() {
     <AssessmentShell role="Professor" user={user} logout={logout}
       displayTools={<DashboardDisplayTools role="professor" refreshedAt={refreshedAt} refreshing={refreshing} onRefresh={() => { setRefreshVersion(count => count + 1); refresh(); }} />}
       links={[['overview', 'Overview'], ['exam-sessions', 'Manage exams'], ['exam-overview', 'Class analytics'], ['exam-analysis', 'Leaderboard'], ['exam-reports', 'Reports']]}>
-      <section className="assessment-header" id="overview">
+      <section className="assessment-header" id="overview" data-authoring={creating}>
         <div><h1>{viewTitles[view]}</h1><p>{viewDescriptions[view]}</p></div>
         <button className="portal-button portal-button--primary" disabled={saving || generatingQuestion !== null || loadingDraft} aria-expanded={creating} onClick={() => {
           if (creating && editing && !window.confirm('Close the editor and discard unsaved changes?')) return;
@@ -316,8 +317,9 @@ export default function ProfessorDashboard() {
             {filtered.map((session) => <option key={session.id} value={session.id}>{session.title} · {session.status}</option>)}
           </select></label>
         </div>
+        {view === "exam-sessions" && filtered.length > 0 && <div className="studio-mobile-only studio-mobile-results studio-mobile-exams">{filtered.map(exam => <article key={exam.id} className="studio-mobile-result"><div className="studio-mobile-result-heading"><strong>{exam.title}</strong><StudioStatus tone={examStatus(exam.status).tone}>{examStatus(exam.status).label}</StudioStatus></div><span>{exam.member_count} joined · Join code {exam.join_code}</span><div className="studio-mobile-exam-buttons"><button type="button" className="portal-button" onClick={() => setExamId(exam.id)}>{selected?.id === exam.id ? "Selected" : "Manage exam"}</button>{exam.status !== "draft" && <Link className="portal-button" to={exam.status === "closed" ? "#exam-reports" : "#exam-overview"} onClick={() => setExamId(exam.id)}>{exam.status === "closed" ? "View report" : "View results"}</Link>}</div></article>)}</div>}
         {view === 'overview' && filtered.length > 0 && <div className="assessment-table-wrap"><table className="assessment-table"><thead><tr><th>Assessment</th><th>Status</th><th>Students</th><th>Action</th></tr></thead><tbody>{filtered.map(exam => <tr key={exam.id}><th scope="row">{exam.title}</th><td><StudioStatus tone={examStatus(exam.status).tone}>{examStatus(exam.status).label}</StudioStatus></td><td>{exam.member_count} joined</td><td><Link className="portal-button" to={exam.status === 'draft' ? '#exam-sessions' : '#exam-overview'} onClick={() => setExamId(exam.id)}>{exam.status === 'draft' ? 'Manage draft' : 'View results'}</Link></td></tr>)}</tbody></table></div>}
-        {selected ? <div className="assessment-exam-actions">
+        {selected ? <div className="assessment-exam-actions" data-studio-actions="selected">
           <StudioStatus tone={stage.tone}>{stage.label}</StudioStatus>
           <StudioStatus tone="neutral">{selected.access_mode === 'invite' ? 'Invite only' : 'Listed'}</StudioStatus>
           <span>Join code <strong className="assessment-code">{selected.join_code}</strong></span>

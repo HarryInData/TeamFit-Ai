@@ -61,10 +61,11 @@ export default function AssessmentReport({ snapshot, studentName, onStudentChang
       <label>Marksheet rows<select value={marksFilter} onChange={(event) => setMarksFilter(event.target.value)}>
         <option value="all">All rows</option><option value="graded">Graded</option><option value="pending">No submission</option>
       </select></label></div>
-    <div className="assessment-table-wrap"><table className="assessment-table">
+    <div className="assessment-table-wrap studio-desktop-table"><table className="assessment-table">
       <thead><tr>{report.headers.map((header) => <th key={header} scope="col">{header}</th>)}</tr></thead>
       <tbody>{visibleMarks.map((row, index) => <tr key={index}>{row.map((value, column) => <td key={column}>{value === '' ? '—' : value}</td>)}</tr>)}</tbody>
     </table></div>
+    <div className="studio-mobile-only studio-mobile-results">{visibleMarks.map((row,index) => <article className="studio-mobile-result" key={index}><strong>{studentName ? row[0] : `#${row[0]} · ${row[1]}`}</strong><dl className="studio-mobile-mark-details">{report.headers.map((label,i) => (studentName ? i !== 0 : i > 1) && <div key={label}><dt>{label}</dt><dd>{row[i] === "" ? "—" : row[i]}</dd></div>)}</dl></article>)}</div>
     {!visibleMarks.length && <p className="portal-empty">{report.marks.length ? 'No rows match this filter.' : 'No marks to show yet.'}</p>}
     {(marksFilter !== 'all' || marksSearch.trim()) && <p className="assessment-note">Downloads include the complete marksheet.</p>}
   </div>;
