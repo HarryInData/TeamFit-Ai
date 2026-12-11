@@ -1,0 +1,90 @@
+/* Mobile-only TeamFit Studio. Desktop visual baseline: 282d0cd8ca406432e9d84eaa71a24d0de51124f8.
+   Figma: 390px mobile frames 10:84–11:232. All values are data-driven in React. */
+.studio-mobile-appbar,.studio-mobile-nav,.studio-mobile-only{display:none}
+@media(max-width:820px){
+  .assessment-shell{display:block;min-width:0;min-height:100dvh}
+  .assessment-shell .assessment-sidebar{display:none}
+  .assessment-shell .studio-mobile-appbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:66px;padding:12px 16px;background:#153148;color:#fff;position:relative;z-index:21}
+  .studio-mobile-appbar>a{color:#fff;text-decoration:none;font-size:19px;font-weight:700;white-space:nowrap}
+  .studio-mobile-appbar>span{color:#d0e0e9;font-size:12px;text-align:right}
+  .studio-mobile-account{position:relative;flex:none}
+  .studio-mobile-account summary{cursor:pointer;list-style:none;min-height:44px;display:flex;align-items:center;font-size:13px;font-weight:600;padding-inline:4px}
+  .studio-mobile-account summary::-webkit-details-marker{display:none}
+  .studio-mobile-account[open]>div{position:absolute;right:0;top:100%;background:var(--assessment-card);color:var(--portal-ink);border:1px solid var(--portal-line);border-radius:12px;padding:14px;width:min(240px,85vw);box-shadow:0 10px 30px #0002;display:grid;gap:8px}
+  .studio-mobile-account small{color:var(--portal-muted)}
+  .studio-mobile-account button{min-height:44px;border:1px solid var(--portal-line);background:var(--assessment-bg);color:var(--portal-ink);border-radius:8px;cursor:pointer}
+  .assessment-shell .studio-mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:100;align-items:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--portal-line);background:var(--assessment-card);min-height:66px}
+  .studio-mobile-nav>a{flex:1;min-width:0;text-align:center;display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:8px;font-size:11px;font-weight:600;color:var(--portal-muted);text-decoration:none;white-space:nowrap}
+  .studio-mobile-nav>a[aria-current]{background:var(--assessment-tint);color:var(--portal-blue);font-weight:700}
+  .assessment-shell .assessment-main{padding:16px 16px calc(100px + env(safe-area-inset-bottom,0px));min-width:0;max-width:100%;margin:0}
+  .assessment-shell .studio-topbar{margin-bottom:12px;min-height:0;gap:8px}
+  .assessment-shell .studio-breadcrumb{display:none}
+  .assessment-shell .dashboard-display-tools{font-size:11px;gap:8px;flex-wrap:wrap}
+  .assessment-shell .dashboard-display-tools label{display:none}
+  .assessment-shell .dashboard-display-tools .portal-button{min-height:44px;padding:8px 12px}
+  .assessment-shell .assessment-header{display:grid;gap:10px;margin-bottom:14px}
+  .assessment-shell .assessment-header h1{font-size:24px;line-height:1.25}
+  .assessment-shell .assessment-header p{font-size:13px;margin-top:5px}
+  .assessment-shell .assessment-header>.portal-button{justify-self:start}
+  .assessment-shell .assessment-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+  .assessment-shell .assessment-metrics>div{min-height:104px;padding:12px;gap:4px;border-radius:12px}
+  .assessment-shell .assessment-metrics dt{font-size:12px;line-height:1.35}
+  .assessment-shell .assessment-metrics dd{font-size:26px}
+  .assessment-shell .assessment-metrics small{font-size:11px;overflow-wrap:anywhere}
+  .assessment-shell .portal-panel,.assessment-shell .assessment-analysis-card{padding:14px;border-radius:12px;margin-bottom:12px;min-width:0}
+  .assessment-shell .portal-panel-heading{align-items:flex-start;flex-wrap:wrap;gap:8px}
+  .assessment-shell .portal-panel-heading h2,.assessment-shell .studio-section-heading h2,.assessment-shell .assessment-resume h2{font-size:17px;line-height:1.4}
+  .assessment-shell .assessment-analysis-card h3{font-size:17px}
+  .assessment-shell .assessment-split{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+  .assessment-shell .assessment-chart{gap:12px}
+  .assessment-shell .assessment-chart li>div:first-child{font-size:13px;align-items:baseline}
+  .assessment-shell .assessment-chart li>div:first-child span{min-width:0}
+  .assessment-shell .assessment-chart small{font-size:11px}
+  .assessment-shell .portal-button{min-height:44px;font-size:13px;padding:10px 12px;white-space:normal}
+  .assessment-shell input:not([type=checkbox]),.assessment-shell select,.assessment-shell textarea{font-size:16px;min-height:44px;width:100%;max-width:100%}
+  .assessment-shell input[type=checkbox]{min-height:0;width:18px;height:18px}
+  .assessment-shell .assessment-picker-controls,.assessment-shell .portal-form-columns{grid-template-columns:minmax(0,1fr)}
+  .assessment-shell .assessment-filter{max-width:none}
+  .assessment-shell .assessment-exam-actions{align-items:center;gap:8px}
+  .assessment-shell .assessment-exam-actions .portal-button{flex:1 1 135px}
+  .assessment-shell .assessment-tabs{display:none}
+  .assessment-shell .studio-distribution{gap:7px}
+  .assessment-shell .studio-distribution li{grid-template-rows:auto 112px auto auto}
+  .assessment-shell .studio-distribution-track{height:112px}
+  .assessment-shell .assessment-report-toolbar{padding:12px}
+  .assessment-shell .assessment-downloads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:6px}
+  .assessment-shell .assessment-downloads .portal-button{font-size:12px;padding:8px 5px}
+  .assessment-shell .assessment-table-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+  .assessment-shell .assessment-table-tools label:first-of-type,.assessment-shell .assessment-table-tools>span,.assessment-shell .assessment-table-tools>h3{grid-column:1/-1}
+  .assessment-shell .assessment-table-tools label{min-width:0}
+  .assessment-shell .studio-desktop-table{display:none}
+  .assessment-shell .studio-mobile-only{display:block}
+  .assessment-shell .studio-mobile-results{display:grid;gap:10px;margin:14px 0}
+  .studio-mobile-result{display:grid;gap:7px;min-width:0;padding:12px;background:var(--studio-track);border-radius:9px;overflow-wrap:anywhere}
+  .studio-mobile-result>strong{font-size:15px}.studio-mobile-result>span{font-size:12px;color:var(--portal-muted)}
+  .studio-mobile-result-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;font-size:14px}
+  .studio-mobile-result-heading>strong:first-child{min-width:0}
+  .studio-mobile-result-heading>strong:last-child{flex:none;color:var(--portal-blue)}
+  .studio-mobile-result>.portal-button{justify-self:start}
+  .studio-mobile-mark-details{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .studio-mobile-mark-details dt{font-size:11px;color:var(--portal-muted)}.studio-mobile-mark-details dd{font-size:13px;font-weight:600;margin:0}
+  .studio-mobile-exam-buttons{display:flex;flex-wrap:wrap;gap:8px}
+  .studio-mobile-exams{margin:16px 0}
+  .studio-past-exams h3{font-size:16px;margin:20px 0 10px}.studio-past-exams article{margin-bottom:10px}
+  .assessment-shell .assessment-resume{display:flex;flex-direction:column;align-items:stretch;gap:12px}.assessment-resume .studio-resume-progress{order:-0}.assessment-resume>.portal-button{order:2;align-self:flex-start}
+  .assessment-shell .portal-join-form{flex-direction:column;gap:8px}
+  .assessment-shell .portal-row{flex-direction:column;align-items:stretch;padding:12px;gap:10px;margin-top:8px;border:1px solid var(--portal-line);border-radius:9px}.assessment-shell .portal-row>.portal-button{align-self:flex-start}
+  .assessment-shell .assessment-authoring-layout{grid-template-columns:minmax(0,1fr)}.assessment-shell .assessment-authoring-index{position:static}
+  .assessment-shell[data-role=professor]:not([data-view=overview]):not([data-view=exam-sessions]) .assessment-header[data-authoring=false]>.portal-button{display:none}
+  .assessment-shell[data-role=professor]:not([data-view=exam-sessions]) .assessment-exam-actions{display:none}
+  .assessment-shell[data-role=professor][data-view=overview] .assessment-exam-picker{display:none}
+  .assessment-shell[data-role=professor][data-view=exam-overview] .studio-leaderboard-panel[data-active-tab=overview]{display:none}
+  .assessment-shell[data-role=student][data-view=overview] :is(#open-exams,#marks-report){display:none}
+  .assessment-shell[data-role=student]:not([data-view=overview]) .assessment-header,.assessment-shell[data-role=student]:not([data-view=overview]) .assessment-main>.assessment-metrics,.assessment-shell[data-role=student]:not([data-view=overview]) .assessment-resume{display:none}
+  .assessment-shell[data-role=student]:not([data-view=overview]):not([data-view=performance]) .studio-student-progress{display:none}
+  .assessment-shell[data-role=student]:not([data-view=open-exams]) #open-exams,.assessment-shell[data-role=student]:not([data-view=marks-report]) #marks-report{display:none}
+  .assessment-shell[data-role=student][data-view=marks-report] .assessment-report-summary{font-size:16px;font-weight:600}
+  body:has(.assessment-shell) .theme-toggle{bottom:calc(76px + env(safe-area-inset-bottom,0px));right:10px}
+}
+@media(max-width:360px){.assessment-shell .assessment-main{padding-inline:12px}.assessment-shell .studio-mobile-appbar{padding-inline:12px}.studio-mobile-appbar>a{font-size:17px}.studio-mobile-nav>a{font-size:10px}.assessment-shell .assessment-metrics>div{padding:10px}.assessment-shell .assessment-metrics dd{font-size:23px}.studio-mobile-result-heading{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.studio-mobile-nav *,.studio-mobile-appbar *{transition:none!important}}

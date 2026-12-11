@@ -1,19 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/auth';
 import { createSession, generateQuestionDraft, getProfessorExams, startExam, closeExam, professorDraftPath, getExamDraft, updateExamDraft, duplicateExam } from '../services/api';
 import { emptyQuestion, serializeQuestion, restoreQuestion } from '../services/examAuthoring';
 import { draftStatus, examStatus } from '../services/studioStatus';
 import useAccountDraft from '../hooks/useAccountDraft';
 import DashboardDisplayTools from '../components/assessment/DashboardDisplayTools';
-import { AssessmentShell, MetricStrip, StudioStatus } from '../components/assessment/AssessmentUI';
+import { AssessmentShell, MetricStrip, ScoreChart, StudioStatus } from '../components/assessment/AssessmentUI';
 import QuestionPreview from '../components/assessment/QuestionPreview';
 import ExamCommandCenter from '../components/assessment/ExamCommandCenter';
 import './ExamPortal.css';
 import './AssessmentDashboard.css';
+import './AssessmentMobile.css';
 
 
 export default function ProfessorDashboard() {
   const { user, logout } = useAuth();
+  const { hash } = useLocation();
+  const view = ['#exam-sessions', '#exam-overview', '#exam-analysis', '#exam-reports'].includes(hash) ? hash.slice(1) : 'overview';
   const [data, setData] = useState(null);
   const [refreshedAt, setRefreshedAt] = useState(0);
   const [editing, setEditing] = useState(null);
@@ -186,13 +190,17 @@ export default function ProfessorDashboard() {
   const sync = draftStatus(draft.status, Boolean(draft.draft));
   const stage = examStatus(selected?.status);
   const currentSummary = liveSummary?.id === selected?.id ? liveSummary : null;
+  const questionRows = currentSummary?.questionRows || [];
+  const weakest = questionRows.filter(row => row.value != null && row.value < 100).reduce((low, row) => !low || row.value < low.value ? row : low, null);
+  const viewTitles = {overview: 'Assessment overview', 'exam-sessions': 'Manage exams', 'exam-overview': 'Class analytics', 'exam-analysis': 'Leaderboard', 'exam-reports': 'Reports & marksheets'};
+  const viewDescriptions = {overview: 'Create practical exams, follow progress and access class results.', 'exam-sessions': 'Create, publish, share or close practical exams.', 'exam-overview': 'Understand how your students performed in the selected assessment.', 'exam-analysis': 'Compare student marks and open individual results.', 'exam-reports': 'Choose an assessment and download a class or individual marksheet.'};
 
   return (
     <AssessmentShell role="Professor" user={user} logout={logout}
-      displayTools={<DashboardDisplayTools role="professor" refreshedAt={refreshedAt} refreshing={false} onRefresh={refresh} />}
-      links={[['overview', 'Overview'], ['exam-sessions', 'Exam sessions'], ['exam-analysis', 'Leaderboard'], ['exam-reports', 'Reports']]}>
-      <section className="assessment-header" id="overview">
-        <div><h1>Assessment overview</h1><p>Publish practical exams and track performance as students submit.</p></div>
+      displayTools={<DashboardDisplayTools role="professor" refreshedAt={refreshedAt} refreshing={refreshing} onRefresh={() => { setRefreshVersion(count => count + 1); refresh(); }} />}
+      links={[['overview', 'Overview'], ['exam-sessions', 'Manage exams'], ['exam-overview', 'Class analytics'], ['exam-analysis', 'Leaderboard'], ['exam-reports', 'Reports']]}>
+      <section className="assessment-header" id="overview" data-authoring={creating}>
+        <div><h1>{viewTitles[view]}</h1><p>{viewDescriptions[view]}</p></div>
         <button className="portal-button portal-button--primary" disabled={saving || generatingQuestion !== null || loadingDraft} aria-expanded={creating} onClick={() => {
           if (creating && editing && !window.confirm('Close the editor and discard unsaved changes?')) return;
           if (creating) setEditing(null);
@@ -202,12 +210,15 @@ export default function ProfessorDashboard() {
       </section>
       {notice && !error && <div className="assessment-notice" role="status">{notice}<button className="portal-button" onClick={() => setNotice('')}>Dismiss</button></div>}
       {error && <div className="portal-alert" role="alert">{error}</div>}
-      <MetricStrip items={[
+      {view === 'overview' && <><MetricStrip items={[
         ['Active exams', data ? activeCount : '—', 'Accepting submissions'],
         ['Students', data ? data.total_students : '—', 'Unique participants across your exams'],
-        ['Average score', currentSummary?.average == null ? '—' : currentSummary.average + '%', 'Across everyone who joined'],
+        ['Class average', currentSummary?.average == null ? '—' : currentSummary.average + '%', 'Selected exam · all joined students'],
         ['Awaiting submission', currentSummary?.awaiting ?? '—', 'For the selected exam'],
       ]} />
+      {selected && <><section className="portal-panel studio-active-exam"><div className="studio-section-heading"><div><p className="portal-eyebrow">SELECTED ASSESSMENT</p><h2>{selected.title}</h2></div><Link className="portal-button portal-button--primary" to="#exam-overview">View analytics</Link></div><div className="studio-exam-meta"><StudioStatus tone={stage.tone}>{stage.label}</StudioStatus><span>{currentSummary?.joined ?? selected.member_count} joined</span><span>{currentSummary ? currentSummary.submitted.size + ' submitted' : 'Loading results'}</span><span>Join code <strong className="assessment-code">{selected.join_code}</strong></span>{currentSummary?.capturedAt && <span>As of {new Date(currentSummary.capturedAt).toLocaleTimeString()}</span>}</div></section>
+      <div className="assessment-split studio-chart-grid"><section className="portal-panel"><div className="portal-panel-heading"><h2>Question performance</h2></div><p className="assessment-note">Average marks among students who submitted each question.</p><ScoreChart rows={questionRows} /></section><section className="portal-panel"><div className="portal-panel-heading"><h2>Needs attention</h2></div><p className="assessment-note">What to review with your class</p>{currentSummary ? <><div className="studio-attention"><strong>{currentSummary.awaiting} students awaiting submission</strong><p>Follow up with students who have not submitted.</p></div>{weakest && <div className="studio-attention"><strong>{weakest.label}</strong><p>Lowest question average among submissions: {weakest.value}%.</p></div>}</> : <p className="portal-empty">Results are loading.</p>}<Link to="#exam-reports" className="portal-button assessment-link-button assessment-table-more">Open class report</Link></section></div></>}
+      </>}
 
       {!creating && draft.draft && <section className="portal-panel assessment-resume" aria-label="Unfinished exam draft">
         <div><h2>Continue writing your exam</h2><p>{title || 'Untitled exam'} · {questions.length} {questions.length === 1 ? 'question' : 'questions'}</p></div>
@@ -295,7 +306,7 @@ export default function ProfessorDashboard() {
       </form>}
 
       <section className="portal-panel assessment-exam-picker" id="exam-sessions">
-        <div className="portal-panel-heading"><h2>Exam sessions</h2><button className="portal-button" onClick={() => { setRefreshVersion((count) => count + 1); refresh(); }} disabled={refreshing}>{refreshing ? 'Refreshing…' : 'Refresh'}</button></div>
+        <div className="portal-panel-heading"><h2>{view === 'overview' ? 'Your assessments' : 'Select assessment'}</h2><button className="portal-button" onClick={() => { setRefreshVersion((count) => count + 1); refresh(); }} disabled={refreshing}>{refreshing ? 'Refreshing…' : 'Refresh'}</button></div>
         {sessions.length > 1 && <label className="assessment-filter">Find an exam<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by title" /></label>}
         <div className="assessment-picker-controls">
           <label>Status<select value={filter} onChange={(event) => setFilter(event.target.value)}>
@@ -306,7 +317,9 @@ export default function ProfessorDashboard() {
             {filtered.map((session) => <option key={session.id} value={session.id}>{session.title} · {session.status}</option>)}
           </select></label>
         </div>
-        {selected ? <div className="assessment-exam-actions">
+        {view === "exam-sessions" && filtered.length > 0 && <div className="studio-mobile-only studio-mobile-results studio-mobile-exams">{filtered.map(exam => <article key={exam.id} className="studio-mobile-result"><div className="studio-mobile-result-heading"><strong>{exam.title}</strong><StudioStatus tone={examStatus(exam.status).tone}>{examStatus(exam.status).label}</StudioStatus></div><span>{exam.member_count} joined · Join code {exam.join_code}</span><div className="studio-mobile-exam-buttons"><button type="button" className="portal-button" onClick={() => setExamId(exam.id)}>{selected?.id === exam.id ? "Selected" : "Manage exam"}</button>{exam.status !== "draft" && <Link className="portal-button" to={exam.status === "closed" ? "#exam-reports" : "#exam-overview"} onClick={() => setExamId(exam.id)}>{exam.status === "closed" ? "View report" : "View results"}</Link>}</div></article>)}</div>}
+        {view === 'overview' && filtered.length > 0 && <div className="assessment-table-wrap"><table className="assessment-table"><thead><tr><th>Assessment</th><th>Status</th><th>Students</th><th>Action</th></tr></thead><tbody>{filtered.map(exam => <tr key={exam.id}><th scope="row">{exam.title}</th><td><StudioStatus tone={examStatus(exam.status).tone}>{examStatus(exam.status).label}</StudioStatus></td><td>{exam.member_count} joined</td><td><Link className="portal-button" to={exam.status === 'draft' ? '#exam-sessions' : '#exam-overview'} onClick={() => setExamId(exam.id)}>{exam.status === 'draft' ? 'Manage draft' : 'View results'}</Link></td></tr>)}</tbody></table></div>}
+        {selected ? <div className="assessment-exam-actions" data-studio-actions="selected">
           <StudioStatus tone={stage.tone}>{stage.label}</StudioStatus>
           <StudioStatus tone="neutral">{selected.access_mode === 'invite' ? 'Invite only' : 'Listed'}</StudioStatus>
           <span>Join code <strong className="assessment-code">{selected.join_code}</strong></span>
@@ -326,7 +339,7 @@ export default function ProfessorDashboard() {
           </button>}
         </div> : <p className="portal-empty">{data ? (sessions.length ? 'No exams match these filters.' : 'Create an exam to start collecting results.') : error ? 'Exam sessions could not be loaded.' : 'Loading exam sessions…'}</p>}
       </section>
-      {selected && <ExamCommandCenter key={selected.id} exam={selected} onSummary={receiveSummary} refreshVersion={refreshVersion} />}
+      {selected && <div hidden={view === 'overview' || view === 'exam-sessions'}><ExamCommandCenter key={selected.id} exam={selected} onSummary={receiveSummary} refreshVersion={refreshVersion} /></div>}
     </AssessmentShell>
   );
 }
