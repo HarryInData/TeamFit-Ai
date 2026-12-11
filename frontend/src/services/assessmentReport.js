@@ -32,7 +32,8 @@ export function makeReport(snapshot, studentName = '') {
   const report = {
     title: student ? 'Student performance report' : 'Class performance report',
     subject: student ? student.user_name + ' · ' + exam.title : exam.title,
-    status: exam.status === 'closed' ? 'Final results' : 'Provisional results',
+    demo: snapshot.demo === true,
+    status: (snapshot.demo ? 'DEMO DATA · ' : '') + (exam.status === 'closed' ? 'Final results' : 'Provisional results'),
     generatedAt: new Date(),
     capturedAt: snapshot.captured_at ? new Date(snapshot.captured_at) : null,
     chart: student ? details : questionChart(questions, results, leaderboard.length),

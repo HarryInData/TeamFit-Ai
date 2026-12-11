@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getAccountDraft, saveAccountDraft } from '../services/api';
+import { isDemoPath } from '../services/demoStore';
 
 const writes = new Map();
 let draftRevision = 0;
@@ -39,8 +40,10 @@ export default function useAccountDraft(userId, path, canSave = true) {
     // Serialize writes to a given draft, including across mounts in this tab.
     const previous = writes.get(key) || Promise.resolve();
     const next = previous.catch(() => {}).then(async () => {
-      const account = JSON.parse(localStorage.getItem('teamfit_user') || 'null');
-      if (account?.id !== userId) throw new Error('Sign-in changed');
+      if (!isDemoPath()) {
+        const account = JSON.parse(localStorage.getItem('teamfit_user') || 'null');
+        if (account?.id !== userId) throw new Error('Sign-in changed');
+      } else if (!userId.startsWith('teamfit-demo-')) throw new Error('Invalid demo account');
       await saveAccountDraft(path, pending.draft);
       if (unsynced.current?.pending.revision === pending.revision) unsynced.current = null;
       try { if (readPending(key)?.revision === pending.revision) localStorage.removeItem(key); } catch { /* Account copy is already saved. */ }
