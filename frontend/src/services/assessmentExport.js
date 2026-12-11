@@ -74,6 +74,7 @@ async function createPdf(report) {
           { text: report.status + ' · ' + reportDate(report), margin: [0, 4, 0, 8] },
           ...(snapshotLine(report) ? [{ text: snapshotLine(report), fontSize: 9 }] : []),
           { text: report.summary.join(' · '), fillColor: '#e7f4f0', margin: [0, 4, 0, 6] },
+          ...(report.demo ? [{ text: 'Assessment dashboard · simulated data', style: 'heading' }, { table: { widths: report.metrics.map(() => '*'), body: [report.metrics.map(([label,value,detail]) => ({ stack: [{text:label,fontSize:9},{text:String(value),fontSize:19,bold:true},{text:detail,fontSize:8}],fillColor:'#e7f4f0',margin:[4,7,4,7]}))] }, layout:'noBorders' }] : []),
           { text: 'Performance by question', style: 'heading' },
           ...(report.chart.length ? chartsFor(report).map((chart) => ({
             image: chart.data, width: 500, margin: [0, 0, 0, 8],
@@ -120,6 +121,7 @@ async function createWord(report) {
     paragraph(report.status + ' · ' + reportDate(report)),
     ...(snapshotLine(report) ? [paragraph(snapshotLine(report))] : []),
     paragraph(report.summary.join(' · ')),
+    ...(report.demo ? [heading('Assessment dashboard · simulated data'), new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:[new TableRow({children:report.metrics.map(([label,value,detail])=>new TableCell({shading:{fill:'E7F4F0'},children:[paragraph(label),new Paragraph({children:[new TextRun({text:String(value),bold:true,size:36})]}),paragraph(detail)]}))})]})] : []),
     heading('Performance by question'),
     ...chartsFor(report).map((chart) => new Paragraph({ children: [
       new ImageRun({ type: 'png', data: chart.data, transformation: { width: 500, height: chart.height },

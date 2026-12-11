@@ -127,3 +127,17 @@ code or link from the professor, then resume the open exam from their
 dashboard. Existing exams use listed access. Report previews and all export
 formats include when results were captured. A runner result that arrives after
 an exam closes cannot modify final marks.
+
+
+## Interactive product demo (isolated)
+
+Open `/demo` or use **Explore demo accounts** on the regular login page.
+
+| Role | Demo email | Demo password |
+|---|---|---|
+| Student | demo.student@teamfit.ai | TeamFitDemo123! |
+| Professor | demo.professor@teamfit.ai | TeamFitDemo123! |
+
+The demo uses the existing dashboards, workspace, report preview and PDF/Word/Excel exporters. All exam data and actions are browser-local, fictional and clearly labeled; no demo credential is valid against the real authentication service. The dataset has 12 fictional students, two closed practicals, an active practical and a draft. Sample grading and question drafting are simulated (no code execution or AI provider). Use **Simulate peer submission** in the demo header to see standings, analytics and new exports reflect changes. Switch roles without reloading to keep the sample state; full page reload resets the assessment data. The production login, backend routes, database and real grading are not changed.
+
+To preview locally: `cd frontend && npm ci && npm run dev`, then open http://localhost:5173/demo. No backend or Firebase credentials are needed for this demo. Run `npm test`, `npm run lint` and `npm run build` before merging.

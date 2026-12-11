@@ -1,5 +1,6 @@
 import { onAuthStateChanged } from '@firebase/auth';
 import { auth } from '../config/firebase';
+import { demoStore, isDemoPath } from './demoStore';
 
 /**
  * ═══════════════════════════════════════════
@@ -15,6 +16,7 @@ import { auth } from '../config/firebase';
 const API_BASE = import.meta.env.PROD ? '/api' : (import.meta.env.VITE_API_URL?.replace(/\/+$/, '') || '/api');
 
 function getToken() {
+  if (isDemoPath()) return '';
   return localStorage.getItem('teamfit_token') || '';
 }
 
@@ -30,6 +32,12 @@ function authHeaders(extra = {}) {
  * Prevents crashes from network failures or non-JSON responses.
  */
 async function apiFetch(url, options = {}) {
+  // Fail closed: demo requests never reach fetch or the real auth flow.
+  if (isDemoPath()) {
+    if (!url.startsWith(API_BASE + '/')) throw new Error('Invalid demo API path.');
+    if (options.signal?.aborted) throw new Error('Demo request cancelled.');
+    return demoStore.request(url.slice(API_BASE.length), options.method || 'GET', options.body ? JSON.parse(options.body) : {});
+  }
   const headers = options.headers || {};
   const originalToken = getToken();
   const sentAuthorization = headers.Authorization || headers.authorization;

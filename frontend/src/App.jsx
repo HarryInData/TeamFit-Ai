@@ -4,6 +4,8 @@ import { ThemeProvider } from "./context/ThemeContext";
 import { useAuth } from "./context/auth";
 import HeroSection from "./pages/HeroSection";
 import LoginPage from "./pages/LoginPage";
+import DemoApp from "./pages/DemoApp";
+import { isDemoPath } from "./services/demoStore";
 
 import Workspace from "./pages/Workspace";
 import LandingPage from "./pages/LandingPage";
@@ -75,7 +77,7 @@ function AppRoutes() {
               replace
             />
           ) : (
-            <LoginPage />
+            <><LoginPage /><a href="/demo" style={{position:"fixed",bottom:16,left:16,zIndex:50,padding:"10px 14px",background:"#103c3a",color:"#fff",borderRadius:8,fontSize:13}}>Explore demo accounts</a></>
           )
         }
       />
@@ -118,6 +120,7 @@ function AppRoutes() {
 }
 
 export default function App() {
+  if (isDemoPath()) return <DemoApp />;
   return (
     <BrowserRouter>
       <AuthProvider>
