@@ -226,7 +226,9 @@ export default function ProfessorDashboard() {
         {createButton}
       </section>}
       {notice && !error && <div className="assessment-notice" role="status">{notice}<button className="portal-button" onClick={() => setNotice('')}>Dismiss</button></div>}
-      {error && <div className="portal-alert" role="alert">{error}</div>}
+      {error && <div className="portal-alert" role="alert">{error}
+        {!data && <button type="button" className="portal-button" disabled={refreshing} onClick={refresh}>Retry</button>}
+      </div>}
       {view === 'overview' && !creating && <><MetricStrip progress={[
         percent(activeCount, sessions.length), null, currentSummary?.average,
         currentSummary && percent(currentSummary.submitted.size, currentSummary.joined),
