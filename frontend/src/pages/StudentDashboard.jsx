@@ -90,7 +90,8 @@ export default function StudentDashboard() {
   const resumable = exams.find((exam) => exam.status === 'open' && exam.id === sessionId) || exams.find((exam) => exam.status === 'open');
   const selected = exams.find((exam) => exam.id === selectedExamId)
     || (gradedExamIds.has(resumable?.id) ? resumable : mostRecentGraded) || exams[0];
-  const reviewExam = mostRecentGraded;
+  const reviewExam = graded.find(exam => submissions.some(row =>
+    row.session_id === exam.id && row.total_tests > 0 && row.passed_tests < row.total_tests)) || mostRecentGraded;
   const selectedResults = submissions.filter((row) => row.session_id === selected?.id);
   const practiceRows = submissions.filter(row => row.session_id === reviewExam?.id);
   const reviewQueue = questionsToReview(practiceRows);
