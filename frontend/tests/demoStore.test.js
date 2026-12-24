@@ -35,3 +35,12 @@ test('demo data is consistent and private to its roles',()=>{
  assert.equal(s.request('/dashboard/exams/demo-live').exam.status,'closed');
  assert.equal(createDemoStore().login('demo.student@teamfit.ai',pw).role,'student');
 });
+
+test('The dashboard receives the same class positions as the live workspace without exam content', () => {
+  const store = createDemoStore();
+  store.login('demo.student@teamfit.ai', pw);
+  const { leaderboard } = store.request('/session/demo-live/workspace');
+  assert.deepEqual(store.request('/session/demo-live/leaderboard'), {
+    session_id: 'demo-live', leaderboard,
+  });
+});
