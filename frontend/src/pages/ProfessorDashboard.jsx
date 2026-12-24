@@ -194,6 +194,11 @@ export default function ProfessorDashboard() {
     || filtered.find((session) => session.status === 'closed') || filtered[0];
 
   const sync = draftStatus(draft.status, Boolean(draft.draft));
+  function chooseExam(id) {
+    setExamId(id);
+    setFilter('all');
+    setQuery('');
+  }
   const currentSummary = selected && liveSummary?.id === selected.id ? liveSummary : null;
   const questionRows = currentSummary?.questionRows || [];
   const viewTitles = {overview: 'Assessment overview', 'exam-sessions': 'Manage exams', 'exam-overview': 'Class analytics', 'exam-analysis': 'Leaderboard', 'exam-reports': 'Reports & marksheets'};
@@ -236,7 +241,10 @@ export default function ProfessorDashboard() {
             <h2>Question performance</h2>
             <Link className="kinetic-more" to="#exam-overview">Class analytics <StudioIcon name="arrow" size={16} /></Link>
           </div>
-          <p className="assessment-note">{selected.title} · Average marks by question</p>
+          <select className="kinetic-exam-select" aria-label="Overview exam" value={selected.id}
+            onChange={event => chooseExam(event.target.value)}>
+            {sessions.map(exam => <option key={exam.id} value={exam.id}>{exam.title} · {exam.status}</option>)}
+          </select>
           <ScoreChart rows={questionRows} />
         </section>
         <StudioLeaders key={selected.id} summary={currentSummary} exam={selected} />

@@ -535,3 +535,17 @@
     scroll-behavior: auto !important;
   }
 }
+
+.kinetic .kinetic-question-chart select.kinetic-exam-select {
+  width: 100%;
+  max-width: 100%;
+  margin: 8px 0 4px;
+  padding: 8px 12px;
+  color: var(--portal-ink);
+  font-size: 13px;
+  font-weight: 550;
+  border-radius: 10px;
+  border: 1px solid var(--portal-line);
+  background: var(--assessment-bg);
+  text-overflow: ellipsis;
+}
