@@ -235,6 +235,10 @@ export default function ProfessorDashboard() {
         ['Class average', currentSummary?.average == null ? '—' : currentSummary.average + '%', selected?.title || 'Awaiting the first grade'],
         ['Submissions', currentSummary?.submitted.size ?? '—', currentSummary ? `Of ${currentSummary.joined} students` : 'Selected exam'],
       ]} />
+      {data && !selected && <section className="portal-panel kinetic-start">
+        <h2>Your first practical exam</h2>
+        <p className="assessment-note">Create an exam, add your questions and test cases, then publish it to get a join code.</p>
+      </section>}
       {selected && <div className="assessment-split studio-chart-grid">
         <section className="portal-panel kinetic-question-chart">
           <div className="portal-panel-heading">
