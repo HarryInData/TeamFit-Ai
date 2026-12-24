@@ -40,3 +40,10 @@
 }
 .demo-banner button:hover { background: #59449d; }
 .demo-banner [role=status]{flex-basis:100%;font-size:12px}
+
+@media (max-width: 850px) {
+  .demo-banner { gap: 5px 10px; padding-block: 7px; }
+  .demo-banner div { flex-basis: 100%; text-align: center; }
+  .demo-banner div span { margin: 0; display: block; font-size: 11px; }
+  .demo-banner button { padding: 6px 8px; font-size: 12px; }
+}
