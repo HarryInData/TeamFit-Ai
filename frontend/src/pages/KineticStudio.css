@@ -169,3 +169,10 @@
   .kinetic[data-motion=on] .kinetic-actions { animation-delay: 145ms; }
 }
 .kinetic[data-motion=paused] * { transition: none !important; }
+
+.kinetic[data-role=student]:not([data-view=overview]) :is(.kinetic-hero, .assessment-main > .assessment-metrics) { display: none; }
+.kinetic[data-role=student]:not([data-view=overview]):not([data-view=performance]) .studio-student-progress { display: none; }
+.kinetic[data-role=student]:not([data-view=open-exams]) #open-exams,
+.kinetic[data-role=student]:not([data-view=marks-report]) #marks-report { display: none; }
+.kinetic[data-role=professor][data-view=overview] .assessment-exam-picker { display: none; }
+.kinetic .assessment-main > [hidden] { display: none; }

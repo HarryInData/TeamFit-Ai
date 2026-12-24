@@ -87,7 +87,6 @@ export default function StudentDashboard() {
   const reviewExam = selected;
   const reviewQueue = questionsToReview(submissions.filter((row) => row.session_id === reviewExam?.id));
   const [focus] = reviewQueue;
-  const completedInOpen = submissions.filter((row) => row.session_id === resumable?.id && row.score === row.max_score).length;
   const selectedResults = submissions.filter((row) => row.session_id === selected?.id);
   const visibleResults = filterQuestionResults(selectedResults, resultFilter);
   const rankExam = resumable || mostRecentGraded;
@@ -108,8 +107,8 @@ export default function StudentDashboard() {
   return <AssessmentShell role="Student" user={user} logout={logout}
     displayTools={<DashboardDisplayTools role="student" refreshedAt={refreshedAt} refreshing={refreshing} onRefresh={refresh} />}
     links={[['overview', 'Overview'], ['open-exams', 'Practical exams'], ['performance', 'My performance'], ['marks-report', 'Marks & results']]}>
-    {(!hash || hash === '#overview') && <StudioHero user={user} summary={resumable
-      ? `You’ve solved ${completedInOpen} of ${resumable.questions_total} questions in ${resumable.title}.`
+    <StudioHero user={user} summary={resumable
+      ? `You’ve solved ${solved} of ${resumable.questions_total} questions in ${resumable.title}.`
       : available.length ? `${available.length} practical ${available.length === 1 ? 'exam is' : 'exams are'} open for you to join.`
         : 'Enter an exam code to join your class.'}>
       {resumable && <button className="portal-button portal-button--primary" disabled={Boolean(loadingExam)} onClick={() => enterExam(resumable.id)}>
@@ -118,7 +117,7 @@ export default function StudentDashboard() {
       <Link className={'portal-button' + (resumable ? '' : ' portal-button--primary')} to={{pathname, search, hash:'#open-exams'}}>
         <StudioIcon name="join" size={17} />Join exam
       </Link>
-    </StudioHero>}
+    </StudioHero>
     {error && <div className="portal-alert" role="alert">{error}</div>}
     <MetricStrip items={[
       ['Exams joined', data ? exams.length : '—', `${completedExams.length} completed with a grade`],
@@ -126,14 +125,6 @@ export default function StudentDashboard() {
       ['Rank', myRank ? '#' + myRank.rank : '—', ranked.length ? `Of ${ranked.length} joined students` : 'Rank for selected practical'],
       ['Questions solved', solved == null ? '—' : `${solved} / ${rankExam.questions_total}`, rankExam?.title || 'Complete questions to see progress'],
     ]} />
-    {resumable && <section className="portal-panel assessment-resume">
-      <div><p className="portal-eyebrow">CONTINUE AN OPEN EXAM</p><h2>{resumable.title}</h2>
-        <p>{completedInOpen} of {resumable.questions_total} questions solved · Reopen your saved code</p></div>
-      <button className="portal-button portal-button--primary" disabled={Boolean(loadingExam)} onClick={() => enterExam(resumable.id)}>
-        {loadingExam === resumable.id ? 'Opening…' : 'Resume coding →'}
-      </button>
-      <div className="studio-resume-progress"><div className="assessment-track" role="progressbar" aria-label="Questions solved" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent(completedInOpen, resumable.questions_total) ?? 0}><i style={{width: (percent(completedInOpen, resumable.questions_total) ?? 0) + '%'}} /></div></div>
-    </section>}
     <div className="assessment-split studio-student-progress">
     <section className="portal-panel" id="performance">
       <div className="portal-panel-heading"><h2>Performance history</h2></div><p className="assessment-note">Completed practical exams</p>
