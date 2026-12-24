@@ -13,8 +13,37 @@
 .demo-enter{background:#62dfbf;color:#082822;border:0;border-radius:8px;padding:14px;font-weight:700;cursor:pointer}
 .demo-login-card a,.demo-banner a{color:inherit;text-decoration:underline}
 .demo-footnote{font-size:12px;margin:20px 0 12px}
-.demo-banner{position:relative;z-index:20;display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;padding:10px 16px;background:#103c3a;color:#e1fff6;font:13px/1.4 system-ui,sans-serif}
-.demo-banner div{flex:1;min-width:220px}
-.demo-banner div span{display:block;font-size:11px}
-.demo-banner button{cursor:pointer;background:#e1fff6;color:#103c3a;border:0;border-radius:6px;padding:7px 10px;font-weight:600}
+.demo-banner {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  padding: 8px clamp(16px, 5vw, 82px);
+  background: #211a39;
+  color: #ede8ff;
+  font: 12px/1.4 'Inter Variable', sans-serif;
+}
+.demo-banner div { flex: 1; }
+.demo-banner div strong { color: #d2bfff; }
+.demo-banner div span { margin-left: 12px; color: #cec8e4; }
+.demo-banner button {
+  cursor: pointer;
+  background: #3a305e;
+  color: #fbf9ff;
+  border: 1px solid #554a77;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-weight: 600;
+}
+.demo-banner button:hover { background: #59449d; }
 .demo-banner [role=status]{flex-basis:100%;font-size:12px}
+
+@media (max-width: 850px) {
+  .demo-banner { gap: 5px 10px; padding-block: 7px; }
+  .demo-banner div { flex-basis: 100%; text-align: center; }
+  .demo-banner div span { margin: 0; display: block; font-size: 11px; }
+  .demo-banner button { padding: 6px 8px; font-size: 12px; }
+}

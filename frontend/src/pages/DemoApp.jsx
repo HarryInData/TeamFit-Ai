@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { useSearchParams, BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/auth';
 import { ThemeProvider } from '../context/ThemeContext';
 import { demoStore } from '../services/demoStore';
@@ -13,14 +13,15 @@ const credentials={student:'demo.student@teamfit.ai',professor:'demo.professor@t
 const passwordValue='TeamFitDemo123!';
 
 function DemoLogin({onLogin}) {
-  const [email,setEmail]=useState(credentials.student);
+  const [params] = useSearchParams();
+  const [email,setEmail]=useState(params.get('role') === 'professor' ? credentials.professor : credentials.student);
   const [password,setPassword]=useState(passwordValue);
   const [error,setError]=useState('');
   return <main className="demo-login"><section className="demo-login-card">
     <p className="demo-kicker">TEAMFIT / INTERACTIVE PRODUCT DEMO</p>
     <h1>Experience TeamFit AI</h1>
     <p>Explore the real assessment screens with fictional student data. No production account or database is used.</p>
-    <div className="demo-role-picker">{Object.entries(credentials).map(([role,address])=><button key={role} type="button" aria-pressed={email===address} onClick={()=>{setEmail(address);setPassword(passwordValue);setError('');}}><strong>{role==='student'?'Student workspace':'Professor dashboard'}</strong><small>{address}</small></button>)}</div>
+    <div className="demo-role-picker">{Object.entries(credentials).map(([role,address])=><button key={role} type="button" aria-pressed={email===address} onClick={()=>{setEmail(address);setPassword(passwordValue);setError('');}}><strong>{role==='student'?'Student dashboard':'Professor dashboard'}</strong><small>{address}</small></button>)}</div>
     <form onSubmit={event=>{event.preventDefault();try{onLogin(demoStore.login(email,password));setError('');}catch(err){setError(err.message);}}}>
       <label>Demo email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="off"/></label>
       <label>Demo password<input value={password} onChange={e=>setPassword(e.target.value)} required autoComplete="off"/></label>

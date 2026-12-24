@@ -1,21 +1,29 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/auth';
-import { getStudentDashboard, joinSession, getStudentWorkspace } from '../services/api';
+import { getStudentDashboard, joinSession, getLeaderboard } from '../services/api';
+import StudioTrend from '../components/assessment/StudioTrend';
+import StudioHero from '../components/assessment/StudioHero';
+import StudioIcon from '../components/assessment/StudioIcon';
 import DashboardDisplayTools from '../components/assessment/DashboardDisplayTools';
-import { AssessmentShell, MetricStrip, ScoreChart } from '../components/assessment/AssessmentUI';
+import { AssessmentShell, MetricStrip } from '../components/assessment/AssessmentUI';
 import { filterQuestionResults, questionsToReview } from '../services/studentReview';
+import { gradedHistory, scoreReadings } from '../services/gradeHistory';
 import { percent } from '../services/assessmentReport';
 import './ExamPortal.css';
 import './AssessmentDashboard.css';
 import './AssessmentMobile.css';
+import './KineticStudio.css';
 
 export default function StudentDashboard() {
   const { user, logout, sessionId, setSession } = useAuth();
   const navigate = useNavigate();
-  const {pathname, search, hash} = useLocation();
+  const { pathname, search, hash } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const inviteCode = searchParams.get('join')?.slice(0, 40).toUpperCase() || '';
+  useEffect(() => {
+    if (inviteCode && !hash) navigate({pathname, search, hash:'#open-exams'}, {replace:true});
+  }, [inviteCode, hash, navigate, pathname, search]);
   const [data, setData] = useState(null);
   const [refreshedAt, setRefreshedAt] = useState(0);
   const [joinCode, setJoinCode] = useState('');
@@ -23,7 +31,8 @@ export default function StudentDashboard() {
   const [loadingExam, setLoadingExam] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const selectedExamId = searchParams.get('marks') || '';
-  const [resultFilter, setResultFilter] = useState('all');
+  const [questionScope, setQuestionScope] = useState(null);
+  const [historyScope, setHistoryScope] = useState('graded');
   const [examQuery, setExamQuery] = useState('');
   const [onlyJoined, setOnlyJoined] = useState(false);
   const [rankSnapshot, setRankSnapshot] = useState(null);
@@ -71,87 +80,142 @@ export default function StudentDashboard() {
   const joinedIds = new Set(exams.map((exam) => exam.id));
   const visibleExams = available.filter((exam) => (!onlyJoined || joinedIds.has(exam.id))
     && (exam.title + ' ' + exam.created_by).toLowerCase().includes(examQuery.trim().toLowerCase()));
-  const gradedExamIds = new Set(submissions.map((row) => row.session_id));
-  const completedExams = exams.filter((exam) => exam.status === 'closed' && gradedExamIds.has(exam.id))
-    .sort((first, second) => Date.parse(second.last_submitted_at) - Date.parse(first.last_submitted_at));
+  const graded = gradedHistory(exams, submissions);
+  const gradedExamIds = new Set(graded.map(exam => exam.id));
+  const completedExams = graded.filter(exam => exam.status === 'closed');
   const attempts = submissions.reduce((sum, row) => sum + row.attempts, 0);
   const passed = submissions.reduce((sum, row) => sum + row.passed_tests, 0);
   const gradedTests = submissions.reduce((sum, row) => sum + row.total_tests, 0);
-  const mostRecentGraded = exams.filter((exam) => gradedExamIds.has(exam.id))
-    .reduce((latest, exam) => !latest || Date.parse(exam.last_submitted_at) > Date.parse(latest.last_submitted_at) ? exam : latest, null);
-  const selected = exams.find((exam) => exam.id === selectedExamId) || mostRecentGraded || exams[0];
+  const mostRecentGraded = graded[0];
   const resumable = exams.find((exam) => exam.status === 'open' && exam.id === sessionId) || exams.find((exam) => exam.status === 'open');
-  const reviewExam = selected;
-  const reviewQueue = questionsToReview(submissions.filter((row) => row.session_id === reviewExam?.id));
-  const [focus] = reviewQueue;
-  const completedInOpen = submissions.filter((row) => row.session_id === resumable?.id && row.score === row.max_score).length;
+  const selected = exams.find((exam) => exam.id === selectedExamId)
+    || (gradedExamIds.has(resumable?.id) ? resumable : mostRecentGraded) || exams[0];
+  const needsPractice = new Set(submissions.filter(row =>
+    row.total_tests > 0 && row.passed_tests < row.total_tests
+  ).map(row => row.session_id));
+  const reviewExam = graded.find(exam => needsPractice.has(exam.id)) || mostRecentGraded;
   const selectedResults = submissions.filter((row) => row.session_id === selected?.id);
+  const practiceRows = submissions.filter(row => row.session_id === reviewExam?.id);
+  const reviewQueue = questionsToReview(practiceRows);
+  const [focus] = questionsToReview(selectedResults);
+  const resultFilter = selected && questionScope?.id === selected.id ? questionScope.value : 'all';
   const visibleResults = filterQuestionResults(selectedResults, resultFilter);
   const rankExam = resumable || mostRecentGraded;
   const rankExamId = rankExam?.id;
+  const showRank = !['#performance', '#marks-report', '#open-exams'].includes(hash);
   useEffect(() => {
-    if (!rankExamId) return;
+    if (!rankExamId || !showRank) return;
     const controller = new AbortController();
-    getStudentWorkspace(rankExamId, controller.signal).then(snapshot => {
-      if (!controller.signal.aborted) setRankSnapshot({id: rankExamId, rows: snapshot.leaderboard || []});
-    }).catch(() => { if (!controller.signal.aborted) setRankSnapshot({id: rankExamId, rows: []}); });
-    return () => controller.abort();
-  }, [rankExamId, refreshedAt]);
-  const ranked = rankSnapshot?.id === rankExamId ? rankSnapshot.rows : [];
+    let timer;
+    async function readRank() {
+      try {
+        const snapshot = await getLeaderboard(rankExamId, controller.signal);
+        if (!controller.signal.aborted) setRankSnapshot({id: rankExamId, rows: snapshot.leaderboard || []});
+      } catch {
+        if (!controller.signal.aborted) setRankSnapshot({id: rankExamId, rows: [], failed: true});
+      } finally {
+        if (resumable && !controller.signal.aborted) timer = window.setTimeout(tick, 30000);
+      }
+    }
+    function tick() {
+      if (document.hidden) timer = window.setTimeout(tick, 30000);
+      else readRank();
+    }
+    readRank();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [rankExamId, refreshedAt, showRank, resumable]);
+  const ranked = rankExamId && rankSnapshot?.id === rankExamId ? rankSnapshot.rows : [];
+  const rankMessage = !rankExamId ? 'Join an exam for class results'
+    : rankSnapshot?.id !== rankExamId ? 'Loading class rank…'
+      : rankSnapshot.failed ? 'Rank unavailable · Refresh to retry' : 'Awaiting class results';
   const myRank = ranked.find(row => row.user_name === user?.name);
-  const solved = rankExam ? submissions.filter(row => row.session_id === rankExam.id && row.score === row.max_score).length : null;
+  const solved = rankExam ? submissions.filter(row =>
+    row.session_id === rankExam.id && row.total_tests > 0 && row.passed_tests === row.total_tests
+  ).length : null;
   const rankMark = rankExam && gradedExamIds.has(rankExam.id) ? percent(rankExam.earned_score, rankExam.possible_score) : null;
+
+  const allScores = scoreReadings(historyScope === 'closed' ? completedExams : graded);
+  const historyRows = allScores.slice(0, 12).reverse();
 
   return <AssessmentShell role="Student" user={user} logout={logout}
     displayTools={<DashboardDisplayTools role="student" refreshedAt={refreshedAt} refreshing={refreshing} onRefresh={refresh} />}
     links={[['overview', 'Overview'], ['open-exams', 'Practical exams'], ['performance', 'My performance'], ['marks-report', 'Marks & results']]}>
-    <section className="assessment-header" id="overview">
-      <div><h1>Welcome back{user?.name ? `, ${user.name.split(' ')[0]}` : ''}</h1>
-        <p>Join practical exams and see how your results change across assessments.</p></div>
-      <Link className="portal-button portal-button--primary assessment-link-button" to={{pathname, search, hash:"#open-exams"}}>Join with a code</Link>
-    </section>
-    {error && <div className="portal-alert" role="alert">{error}</div>}
-    <MetricStrip items={[
-      ['Exams joined', data ? exams.length : '—', `${completedExams.length} completed with a grade`],
+    <StudioHero user={user} summary={!data ? 'Your practical exams and marks in one place.' : resumable
+      ? `You’ve solved ${solved} of ${resumable.questions_total} questions in ${resumable.title}.`
+      : available.length ? `${available.length} practical ${available.length === 1 ? 'exam is' : 'exams are'} open for you to join.`
+        : 'Enter an exam code to join your class.'}>
+      {resumable && <button className="portal-button portal-button--primary" disabled={Boolean(loadingExam)} onClick={() => enterExam(resumable.id)}>
+        <StudioIcon name="code" />{loadingExam === resumable.id ? 'Opening…' : 'Resume coding'}<StudioIcon name="arrow" size={17} />
+      </button>}
+      <Link className={'portal-button' + (resumable ? '' : ' portal-button--primary')} to={{pathname, search, hash:'#open-exams'}}
+        onClick={() => window.requestAnimationFrame(() => document.getElementById('exam-invite-input')?.focus())}>
+        <StudioIcon name="join" size={17} />Join exam
+      </Link>
+    </StudioHero>
+    {error && <div className="portal-alert" role="alert">{error}
+      {!data && <button type="button" className="portal-button" disabled={refreshing} onClick={refresh}>Retry</button>}
+    </div>}
+    {['#open-exams', '#marks-report', '#performance'].includes(hash) && <header className="assessment-header kinetic-study-title">
+      <h1>{{'#open-exams': 'Practical exams', '#performance': 'My performance', '#marks-report': 'Marks & results'}[hash] || 'Overview'}</h1>
+    </header>}
+    <MetricStrip progress={[percent(completedExams.length, exams.length), rankMark, null,
+      rankExam ? percent(solved, rankExam.questions_total) : null]} icons={['exams', 'score', 'trophy', 'solved']} items={[
+      ['Exams joined', data ? exams.length : '—', `${completedExams.length} graded & closed`],
       [resumable ? 'Current mark' : 'Most recent mark', rankMark == null ? '—' : rankMark + '%', rankExam?.title || 'Awaiting your first grade'],
-      ['Rank', myRank ? '#' + myRank.rank : '—', ranked.length ? `Of ${ranked.length} joined students` : 'Rank for selected practical'],
-      ['Questions solved', solved == null ? '—' : `${solved} / ${rankExam.questions_total}`, rankExam?.title || 'Complete questions to see progress'],
+      [resumable ? 'Class rank' : 'Final rank', myRank ? '#' + myRank.rank : '—', myRank && ranked.length ? `Out of ${ranked.length} ${ranked.length === 1 ? 'student' : 'students'}` : rankMessage],
+      ['Questions solved', solved == null ? '—' : `${solved} / ${rankExam.questions_total}`, solved == null ? 'Awaiting an exam' : 'All tests passed'],
     ]} />
-    {resumable && <section className="portal-panel assessment-resume">
-      <div><p className="portal-eyebrow">CONTINUE AN OPEN EXAM</p><h2>{resumable.title}</h2>
-        <p>{completedInOpen} of {resumable.questions_total} questions solved · Reopen your saved code</p></div>
-      <button className="portal-button portal-button--primary" disabled={Boolean(loadingExam)} onClick={() => enterExam(resumable.id)}>
-        {loadingExam === resumable.id ? 'Opening…' : 'Resume coding →'}
-      </button>
-      <div className="studio-resume-progress"><div className="assessment-track" role="progressbar" aria-label="Questions solved" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent(completedInOpen, resumable.questions_total) ?? 0}><i style={{width: (percent(completedInOpen, resumable.questions_total) ?? 0) + '%'}} /></div></div>
-    </section>}
     <div className="assessment-split studio-student-progress">
-    <section className="portal-panel" id="performance">
-      <div className="portal-panel-heading"><h2>Performance history</h2></div><p className="assessment-note">Completed practical exams</p>
-      <ScoreChart empty="Scores for completed exams appear here once you have a grade."
-        rows={completedExams.slice(0, 12).reverse().map((exam) => ({
-          id: exam.id, label: exam.title, value: percent(exam.earned_score, exam.possible_score),
-          detail: `${exam.earned_score} / ${exam.possible_score} points`,
-        }))} />
-      <p className="studio-student-history-note">{attempts} graded attempts · {gradedTests ? `${passed} / ${gradedTests} tests passed` : 'No graded tests yet'}</p>
-      {completedExams.length > 12 && <p className="portal-empty">Showing your 12 most recent completed exams. All exams are available in Marks below.</p>}
-    </section>
+    <StudioTrend title="Score history" rows={historyRows}
+      footer={allScores.length > 12 && <p className="portal-empty">Showing your latest 12 grades. {hash === '#performance'
+        ? 'All results are listed below.' : <Link to={{pathname, search, hash:'#performance'}}>See full history</Link>}</p>}
+      subtitle={historyScope === 'closed' ? 'Final marks from completed exams' : 'Latest grades, including open exams'}
+      empty={historyScope === 'closed' ? 'Completed practicals appear here once graded.' : 'Your scores will appear after your first graded submission.'}>
+      <select aria-label="Score history range" value={historyScope} onChange={event => setHistoryScope(event.target.value)}>
+        <option value="graded">All graded exams</option><option value="closed">Closed exams</option>
+      </select>
+    </StudioTrend>
 
-    <section className="portal-panel" aria-label="Review next">
-      <div className="portal-panel-heading"><h2>Recommended practice</h2>{reviewExam && <span>{reviewExam.title}</span>}</div>
+    <section className="portal-panel kinetic-practice" aria-label="Review next">
+      <div className="portal-panel-heading"><h2>Recommended practice</h2>
+        <Link className="kinetic-more" to={{pathname, search: reviewExam ? '?' + new URLSearchParams({marks: reviewExam.id}) : search, hash:'#marks-report'}}>View all <StudioIcon name="arrow" size={15} /></Link>
+      </div>
+      {reviewExam && <p className="assessment-note">{reviewExam.title}</p>}
       {reviewQueue.length ? <ul className="assessment-review-queue">{reviewQueue.slice(0, 3).map((row) => <li key={row.question_id}>
-        <strong>{row.concept || row.question_title}</strong><span>{row.question_title} · {row.passed_tests}/{row.total_tests} tests passed</span>
-        {reviewExam && <button type="button" className="portal-button" disabled={Boolean(loadingExam)} onClick={() => reviewExam.status === 'open' ? enterExam(row.session_id, row.question_id) : reviewClosedExam(reviewExam, row.question_id)}>{reviewExam.status === 'open' ? 'Open question' : 'Review question'}</button>}
-      </li>)}</ul> : <p className="assessment-note">Your graded results will show which questions may need more practice.</p>}
-      <Link className="portal-button assessment-table-more assessment-link-button" to={{pathname, search, hash:"#marks-report"}}>Review marks</Link>
+        <span className="kinetic-practice-icon"><StudioIcon name="practice" size={21} /></span>
+        <div><strong>{row.question_title}</strong><span>{[row.concept, `${row.passed_tests}/${row.total_tests} tests passed`].filter(Boolean).join(' · ')}</span></div>
+        {reviewExam && <button type="button" className="kinetic-icon" aria-label={'Review ' + row.question_title} disabled={Boolean(loadingExam)} onClick={() => reviewExam.status === 'open' ? enterExam(row.session_id, row.question_id) : reviewClosedExam(reviewExam, row.question_id)}><StudioIcon name="next" size={18} /></button>}
+      </li>)}</ul> : <p className="assessment-note">{practiceRows.length && practiceRows.every(row => row.total_tests > 0 && row.passed_tests === row.total_tests)
+        ? 'All submitted questions passed every test.' : 'Submit a solution to see which questions need more practice.'}</p>}
     </section>
     </div>
+
+    {hash === '#performance' && allScores.length > 0 && <section className="portal-panel kinetic-timeline">
+      <div className="portal-panel-heading">
+        <h2>Exam history</h2>
+        <span className="assessment-note">{allScores.length} graded</span>
+      </div>
+      <ol>{allScores.map(row => <li key={row.id}>
+        <Link to={{ pathname, search: '?' + new URLSearchParams({marks: row.id}), hash: '#marks-report' }}>
+          <span><strong>{row.label}</strong><small>{row.detail}
+            {Number.isFinite(Date.parse(row.submittedAt)) && <time dateTime={row.submittedAt}>
+              {' · '}{new Date(row.submittedAt).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'})}
+            </time>}
+          </small></span>
+          <strong>{row.value}%</strong>
+          <StudioIcon name="next" size={17} />
+        </Link>
+      </li>)}</ol>
+    </section>}
 
     <section className="portal-panel" id="open-exams">
       <div className="portal-panel-heading"><h2>Practical exams</h2><button className="portal-button" onClick={refresh} disabled={refreshing}>{refreshing ? 'Refreshing…' : 'Refresh'}</button></div>
       {inviteCode && <div className="assessment-invite"><div><strong>Exam invitation</strong><p className="assessment-note">Join with code {inviteCode}.</p></div><button type="button" className="portal-button portal-button--primary" disabled={Boolean(loadingExam)} onClick={() => enterExam(inviteCode)}>Join invited exam</button></div>}
       <form className="portal-join-form" onSubmit={(event) => { event.preventDefault(); if (joinCode.trim() && !loadingExam) enterExam(joinCode.trim().toUpperCase()); }}>
-        <input aria-label="Exam code" aria-describedby="exam-invite-help" placeholder="Enter your exam code" maxLength={40} value={joinCode} onChange={(event) => setJoinCode(event.target.value.toUpperCase())} />
+        <input id="exam-invite-input" aria-label="Exam code" aria-describedby="exam-invite-help" placeholder="Enter your exam code" maxLength={40} value={joinCode} onChange={(event) => setJoinCode(event.target.value.toUpperCase())} />
         <button className="portal-button portal-button--primary" disabled={!joinCode.trim() || Boolean(loadingExam)}>{loadingExam === joinCode.trim() && loadingExam ? 'Joining…' : 'Join by code'}</button>
       </form>
       <p className="assessment-note" id="exam-invite-help">Enter the code your professor shared to join an invite-only exam.</p>
@@ -172,6 +236,7 @@ export default function StudentDashboard() {
 
     <section className="portal-panel" id="marks-report" aria-busy={refreshing}>
       <div className="portal-panel-heading"><h2>Marks and test results</h2></div>
+      <p className="assessment-note">{attempts} graded attempts · {gradedTests ? `${passed} / ${gradedTests} tests passed on best attempts` : 'No graded tests yet'}</p>
       <div className="assessment-picker-controls">
         <label>Exam<select value={selected?.id || ''} disabled={!exams.length} onChange={(event) => { const params = new URLSearchParams(search); params.set("marks", event.target.value); navigate({pathname,search:"?"+params.toString(),hash}, {replace:true,preventScrollReset:true}); }}>
           {!exams.length && <option value="">No exams joined</option>}
@@ -183,10 +248,10 @@ export default function StudentDashboard() {
         {selected.status === 'open' ? 'In progress' : 'Closed'} · {selectedResults.length ? `${selected.earned_score} / ${selected.possible_score} points` : 'No graded submissions'}
         {selected.questions_total > 0 && ` · ${selectedResults.length} of ${selected.questions_total} questions submitted`}
       </p>}
-      {focus && reviewExam?.id === selected?.id && <div className="assessment-review"><h3>What to review</h3>
+      {focus && <div className="assessment-review"><h3>What to review</h3>
         <p><strong>{focus.concept || focus.question_title}</strong> · {focus.passed_tests}/{focus.total_tests} tests passed for {focus.question_title}. {selected?.status === 'open' ? 'Review the problem and rerun its examples.' : 'Reopen the question to review the problem and examples.'}</p>
       </div>}
-      {selectedResults.length > 0 && <label className="assessment-filter">Question results<select value={resultFilter} onChange={(event) => setResultFilter(event.target.value)}>
+      {selectedResults.length > 0 && <label className="assessment-filter">Question results<select value={resultFilter} onChange={(event) => setQuestionScope({id: selected.id, value: event.target.value})}>
         <option value="all">All graded questions</option><option value="review">Needs practice</option><option value="solved">All tests passed</option>
       </select></label>}
       {visibleResults.length ? <><div className="assessment-table-wrap studio-desktop-table"><table className="assessment-table">

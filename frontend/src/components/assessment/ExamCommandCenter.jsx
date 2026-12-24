@@ -29,7 +29,9 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
   useEffect(() => {
     const controller = new AbortController();
     let timer;
+    let pending = false;
     async function requestSnapshot() {
+      pending = true;
       try {
         const data = await getExamAnalysis(exam.id, controller.signal);
         if (controller.signal.aborted) return;
@@ -39,17 +41,26 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
       } catch (error) {
         if (!controller.signal.aborted) setProblem(error.message);
       } finally {
-        if (exam.status === 'open' && !controller.signal.aborted) {
+        pending = false;
+        if (exam.status === 'open' && !controller.signal.aborted && !document.hidden) {
           timer = window.setTimeout(tick, 5000);
         }
       }
     }
     function tick() {
-      if (document.hidden) timer = window.setTimeout(tick, 5000);
-      else requestSnapshot();
+      if (!document.hidden) requestSnapshot();
     }
+    function resume() {
+      window.clearTimeout(timer);
+      if (!document.hidden && !pending) requestSnapshot();
+    }
+    if (exam.status === 'open') document.addEventListener('visibilitychange', resume);
     requestSnapshot();
-    return () => { controller.abort(); window.clearTimeout(timer); };
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', resume);
+    };
   }, [exam.id, exam.status, refreshVersion, retryVersion]);
 
   const board = snapshot?.leaderboard ?? [];
@@ -59,10 +70,31 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
   const questionRows = questionChart(snapshot?.questions ?? [], results, board.length);
   const weakest = questionRows.filter((row) => row.value != null && row.value < 100)
     .reduce((lowest, row) => !lowest || row.value < lowest.value ? row : lowest, null);
-  useEffect(() => { if (snapshot && snapshot.exam.id === exam.id) onSummary(exam.id, { ...summarizeExam(snapshot.leaderboard, snapshot.question_results), questionRows: questionChart(snapshot.questions, snapshot.question_results, snapshot.leaderboard.length), capturedAt: snapshot.captured_at }); }, [exam.id, snapshot, onSummary]);
+  useEffect(() => {
+    if (!snapshot && problem) onSummary(exam.id, { unavailable: true });
+  }, [exam.id, onSummary, problem, snapshot]);
+  useEffect(() => {
+    if (!snapshot || snapshot.exam.id !== exam.id) return;
+    const { leaderboard, questions, question_results: results } = snapshot;
+    onSummary(exam.id, {
+      ...summarizeExam(leaderboard, results),
+      questionRows: questionChart(questions, results, leaderboard.length),
+      capturedAt: snapshot.captured_at,
+      leaders: leaderboard.slice(0, 5),
+      interrupted: Boolean(problem),
+    });
+  }, [exam.id, snapshot, onSummary, problem]);
   const [sort, setSort] = useState('rank');
   const [expanded, setExpanded] = useState(false);
-  const [submissionFilter, setSubmissionFilter] = useState('all');
+  const scope = new URLSearchParams(urlSearch).get('submission');
+  const submissionFilter = ['awaiting', 'submitted'].includes(scope) ? scope : 'all';
+  function setSubmissionFilter(value) {
+    setExpanded(false);
+    const params = new URLSearchParams(urlSearch);
+    if (value === 'all') params.delete('submission');
+    else params.set('submission', value);
+    navigate({ pathname, search: params.toString(), hash }, { replace: true, preventScrollReset: true });
+  }
   const visible = board.filter((student) => student.user_name.toLowerCase().includes(search.trim().toLowerCase())
     && (submissionFilter === 'all' || participants.has(student.user_name) === (submissionFilter === 'submitted')));
 
@@ -105,14 +137,14 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
       <section className="studio-leaderboard-panel" data-active-tab={tab} aria-label="Leaderboard" ref={standingsPanel} tabIndex={-1}>
       <div className="studio-section-heading"><div><h3>Student results</h3><p className="assessment-note">{summary.attempts} graded attempts · Open a report for any student.</p></div><button className="portal-button" onClick={() => { setStudentName(''); setTab('reports'); }}>Open class report</button></div>
       <div className="assessment-table-tools">
-        <label>Find a student<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name" /></label>
+        <label>Find a student<input type="search" value={search} onChange={(event) => { setExpanded(false); setSearch(event.target.value); }} placeholder="Search by name" /></label>
         <label>Submission<select value={submissionFilter} onChange={(event) => setSubmissionFilter(event.target.value)}>
           <option value="all">All students</option><option value="submitted">Submitted</option><option value="awaiting">Awaiting submission</option>
         </select></label>
         <label>Sort by<select value={sort} onChange={(event) => setSort(event.target.value)}>
           <option value="rank">Rank</option><option value="name">Student name</option>
         </select></label>
-        <span>{board.length} joined · {participants.size} submitted</span>
+        <span role="status">{visible.length} of {board.length} shown · {participants.size} submitted in class</span>
       </div>
       <div className="assessment-table-wrap studio-desktop-table"><table className="assessment-table">
         <thead><tr><th>Rank</th><th>Student</th><th>Points</th><th>Solved</th><th>Status</th><th>Report</th></tr></thead>
@@ -126,7 +158,12 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
       {visible.length > 8 && <button className="portal-button assessment-table-more" onClick={() => setExpanded((value) => !value)}>
         {expanded ? 'Show first 8' : 'View all ' + visible.length + ' students'}
       </button>}
-      {!visible.length && <p className="portal-empty">{board.length ? 'No students match these filters.' : 'Students will appear here as they join.'}</p>}
+      {!visible.length && <div className="portal-empty">{board.length ? <>
+        No students match these filters. <button type="button" className="portal-button" onClick={() => {
+          setSearch('');
+          setSubmissionFilter('all');
+        }}>Clear filters</button>
+      </> : 'Students will appear here as they join.'}</div>}
       </section>
     </div>)}
   </section>;

@@ -114,7 +114,7 @@ function AppRoutes() {
       {/* Catch-all */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
-    {location.pathname !== "/workspace" && <ThemeToggle />}
+    {!["/workspace", "/dashboard", "/session"].includes(location.pathname) && <ThemeToggle />}
     </>
   );
 }

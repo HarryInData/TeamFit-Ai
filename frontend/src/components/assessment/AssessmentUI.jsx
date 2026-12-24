@@ -1,45 +1,102 @@
 import { useLocation, Link } from 'react-router-dom';
 import { cloneElement, useEffect, useState } from 'react';
 import { dashboardDensityKey, normalizeDashboardDensity } from '../../services/dashboardDisplay';
+import StudioIcon from './StudioIcon';
+import { useTheme } from '../../context/useTheme';
 import './StudioStatus.css';
 
 export function AssessmentShell({ role, user, logout, links, displayTools, children }) {
   const { hash, pathname, search } = useLocation();
+  const [motionPaused, setMotionPaused] = useState(() => {
+    try { return localStorage.getItem('teamfit_pause_motion') === 'yes'; } catch { return false; }
+  });
+  const { theme, setTheme } = useTheme();
+  const nextTheme = theme === 'dark' ? 'light' : 'dark';
   const [density, setDensity] = useState(() => {
     try { return normalizeDashboardDensity(localStorage.getItem(dashboardDensityKey(role))); } catch { return 'comfortable'; }
   });
   useEffect(() => {
     try { localStorage.setItem(dashboardDensityKey(role), density); } catch { /* storage is optional */ }
   }, [density, role]);
-  const current = links.some(([id]) => id === hash.slice(1)) ? hash.slice(1) : 'overview';
+  const params = new URLSearchParams(search);
+  params.delete('submission');
+  const dashboardSearch = params.toString();
+  const requested = hash.slice(1);
+  const current = links.some(([id]) => id === requested) ? requested : 'overview';
   const activeLabel = links.find(([id]) => id === current)?.[1] || 'Overview';
   const mobileLabels = {overview: 'Home', 'exam-sessions': 'Exams', 'exam-overview': 'Analytics', 'exam-analysis': 'Ranks', 'exam-reports': 'Reports', 'open-exams': 'Exams', performance: 'Progress', 'marks-report': 'Marks'};
   useEffect(() => {
-    if (window.matchMedia('(max-width: 820px)').matches) window.scrollTo({top: 0, behavior: 'instant'});
+    window.scrollTo({top: 0, behavior: 'instant'});
   }, [current]);
-  const tools = displayTools ? cloneElement(displayTools, { density, onDensityChange: setDensity }) : null;
-  return <main className="assessment-shell" data-density={density} data-role={role.toLowerCase()} data-view={current}>
-    <aside className="assessment-sidebar">
-      <Link to="#overview" className="assessment-brand"><b>TF</b><span>TeamFit <small>AI</small></span></Link>
-      <span className="assessment-role">{role === "Professor" ? "Faculty" : "Student"} workspace</span>
-      <nav aria-label={role + ' dashboard'}>
-        {links.map(([id, label]) => <Link key={id} to={'#' + id} aria-current={id === current ? 'location' : undefined}>{label}</Link>)}
-      </nav>
-      <div className="assessment-account">
-        <span className="assessment-avatar" aria-hidden="true">{user?.name?.slice(0, 2).toUpperCase() || 'TF'}</span>
-        <div><strong>{user?.name}</strong><small>{role}</small></div>
-        <button type="button" onClick={logout}>Log out</button>
+  useEffect(() => {
+    function dismiss(event) {
+      document.querySelectorAll('.kinetic-menu[open]').forEach(menu => {
+        if (event.key === 'Escape') menu.querySelector('summary').focus();
+        if (event.key === 'Escape' || !menu.contains(event.target)) menu.open = false;
+      });
+    }
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    document.addEventListener('keydown', dismiss);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+      document.removeEventListener('keydown', dismiss);
+    };
+  }, []);
+  const tools = displayTools ? cloneElement(displayTools, {
+    density, onDensityChange: setDensity, motionPaused, onMotionChange: (paused) => {
+      setMotionPaused(paused);
+      try { localStorage.setItem('teamfit_pause_motion', paused ? 'yes' : 'no'); } catch { /* Storage is optional. */ }
+    },
+  }) : null;
+  return <main className="assessment-shell kinetic" aria-label={role + ' workspace'} data-motion={motionPaused ? "paused" : "on"} data-density={density} data-role={role.toLowerCase()} data-view={current}>
+    <a href="#studio-content" className="kinetic-skip" onClick={event => { event.preventDefault(); document.getElementById('studio-content')?.focus(); }}>Skip to dashboard content</a>
+    <header className="kinetic-top">
+      <div className="kinetic-top-inner">
+        <Link to={{pathname, search: dashboardSearch, hash: '#overview'}} className="assessment-brand">
+          <b><StudioIcon name="code" size={25} /></b><span>TeamFit<span className="kinetic-ai"> AI</span></span>
+        </Link>
+        <nav aria-label={role + ' dashboard'}>
+          {links.map(([id, label]) => <Link key={id} to={{ pathname, search: dashboardSearch, hash: '#' + id }} aria-current={id === current ? 'location' : undefined}>
+            <StudioIcon name={id} size={17} />{label}
+          </Link>)}
+        </nav>
+        <div className="kinetic-utilities">
+          {tools}
+          <button type="button" className="kinetic-icon" aria-label={'Switch to ' + nextTheme + ' mode'}
+            title={'Switch to ' + nextTheme + ' mode'} onClick={() => setTheme(nextTheme)}>
+            <StudioIcon name={nextTheme === 'dark' ? 'theme' : 'light'} />
+          </button>
+          <details className="kinetic-menu kinetic-account">
+            <summary aria-label="Account menu">
+              <span className="assessment-avatar" aria-hidden="true">{user?.name?.split(' ').filter(part => !part.startsWith('(')).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'TF'}</span>
+              <StudioIcon name="expand" size={15} />
+            </summary>
+            <div><strong>{user?.name}</strong><small>{role}</small>
+              <button type="button" onClick={logout}><StudioIcon name="logout" size={16} />Log out</button>
+            </div>
+          </details>
+        </div>
       </div>
-    </aside>
-    <header className="studio-mobile-appbar"><Link to={{ pathname, search, hash: "#overview" }}>TeamFit AI</Link><span>{role === "Professor" ? "Faculty" : "Student"}{user?.demo ? " · Demo" : ""}</span><details className="studio-mobile-account"><summary>Account</summary><div><strong>{user?.name}</strong><small>{role}</small><button type="button" onClick={logout}>Log out</button></div></details></header>
-    <div className="assessment-main"><header className="studio-topbar"><span className="studio-breadcrumb">{role === "Professor" ? "Faculty studio" : "Student studio"} <span aria-hidden="true">/</span> <strong>{activeLabel}</strong></span>{tools}</header>{children}</div>
-    <nav className="studio-mobile-nav" aria-label={role + " mobile navigation"}>{links.map(([id,label]) => <Link key={id} to={{pathname, search, hash: "#" + id}} aria-current={id === current ? "location" : undefined} aria-label={label}>{mobileLabels[id] || label}</Link>)}</nav>
+    </header>
+    <div className="assessment-main" id="studio-content" tabIndex={-1}>
+      {current !== 'overview' && <div className="studio-breadcrumb"><Link to={{pathname, search: dashboardSearch, hash:'#overview'}}>{role} workspace</Link>
+        <StudioIcon name="next" size={14} /><strong>{activeLabel}</strong></div>}
+      {children}
+    </div>
+    <nav className="studio-mobile-nav" aria-label={role + " mobile navigation"}>{links.map(([id,label]) => <Link key={id} to={{pathname, search: dashboardSearch, hash: "#" + id}} aria-current={id === current ? "location" : undefined} aria-label={label}><StudioIcon name={id} size={20} />{mobileLabels[id] || label}</Link>)}</nav>
   </main>;
 }
 
-export function MetricStrip({ items }) {
-  return <dl className="assessment-metrics" data-columns={items.length}>{items.map(([label, value, detail]) =>
-    <div key={label}><dt>{label}</dt><dd>{value}</dd>{detail && <small>{detail}</small>}</div>
+export function MetricStrip({ items, icons = [], progress = [] }) {
+  return <dl className="assessment-metrics" data-columns={items.length}>{items.map(([label, value, detail], index) =>
+    <div key={label}>
+      <dt>{icons[index] && <span className="kinetic-stat-icon"><StudioIcon name={icons[index]} size={20} /></span>}{label}</dt>
+      <dd>{value}
+        {progress[index] != null && <span aria-hidden="true" className="kinetic-gauge" style={{'--fill': progress[index] + '%'}} />}
+      </dd>{detail && <small title={detail}>{detail}</small>}
+    </div>
   )}</dl>;
 }
 

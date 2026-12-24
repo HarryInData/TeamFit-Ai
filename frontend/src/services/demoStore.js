@@ -62,8 +62,13 @@ export function createDemoStore(now = () => Date.now()) {
     if(path==='/account/exam-draft'||/^\/session\/[^/]+\/question\/[^/]+\/draft\/\d+$/.test(path)){requireRole(path==='/account/exam-draft'?'professor':'student');const key=role+path;if(method==='PUT')drafts.set(key,clone(body.draft));else if(method!=='GET')throw new Error('Unsupported demo action.');return {draft:drafts.get(key)??null};}
     const a=path.match(/^\/dashboard\/exams\/([^/]+)$/);
     if(a&&method==='GET'){requireRole('professor');return analysis(requireExam(decodeURIComponent(a[1])));}
-    const match=path.match(/^\/session\/([^/]+)\/(workspace|start|close|draft|duplicate)$/);
+    const match=path.match(/^\/session\/([^/]+)\/(workspace|leaderboard|start|close|draft|duplicate)$/);
     if(match){const e=requireExam(decodeURIComponent(match[1])),action=match[2];
+      if (action === 'leaderboard' && method === 'GET') {
+        requireRole('student');
+        if (!e.members.includes(student)) throw new Error('Join this demo exam first.');
+        return { session_id: e.id, leaderboard: board(e) };
+      }
       if(action==='workspace'&&method==='GET'){requireRole('student');if(!e.members.includes(student))throw new Error('Join this demo exam first.');return workspace(e);}
       requireRole('professor');
       if(action==='duplicate'&&method==='POST')return create(e.title+' copy',e.questions,e.access_mode);
