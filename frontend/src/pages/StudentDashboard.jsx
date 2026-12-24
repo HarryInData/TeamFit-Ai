@@ -90,10 +90,11 @@ export default function StudentDashboard() {
   const resumable = exams.find((exam) => exam.status === 'open' && exam.id === sessionId) || exams.find((exam) => exam.status === 'open');
   const selected = exams.find((exam) => exam.id === selectedExamId)
     || (gradedExamIds.has(resumable?.id) ? resumable : mostRecentGraded) || exams[0];
-  const reviewExam = selected;
+  const reviewExam = mostRecentGraded;
   const selectedResults = submissions.filter((row) => row.session_id === selected?.id);
-  const reviewQueue = questionsToReview(selectedResults);
-  const [focus] = reviewQueue;
+  const practiceRows = submissions.filter(row => row.session_id === reviewExam?.id);
+  const reviewQueue = questionsToReview(practiceRows);
+  const [focus] = questionsToReview(selectedResults);
   const resultFilter = selected && questionScope?.id === selected.id ? questionScope.value : 'all';
   const visibleResults = filterQuestionResults(selectedResults, resultFilter);
   const rankExam = resumable || mostRecentGraded;
@@ -160,14 +161,14 @@ export default function StudentDashboard() {
 
     <section className="portal-panel kinetic-practice" aria-label="Review next">
       <div className="portal-panel-heading"><h2>Recommended practice</h2>
-        <Link className="kinetic-more" to={{pathname, search, hash:'#marks-report'}}>View all <StudioIcon name="arrow" size={15} /></Link>
+        <Link className="kinetic-more" to={{pathname, search: reviewExam ? '?' + new URLSearchParams({marks: reviewExam.id}) : search, hash:'#marks-report'}}>View all <StudioIcon name="arrow" size={15} /></Link>
       </div>
       {reviewExam && <p className="assessment-note">{reviewExam.title}</p>}
       {reviewQueue.length ? <ul className="assessment-review-queue">{reviewQueue.slice(0, 3).map((row) => <li key={row.question_id}>
         <span className="kinetic-practice-icon"><StudioIcon name="practice" size={21} /></span>
         <div><strong>{row.question_title}</strong><span>{[row.concept, `${row.passed_tests}/${row.total_tests} tests passed`].filter(Boolean).join(' · ')}</span></div>
         {reviewExam && <button type="button" className="kinetic-icon" aria-label={'Review ' + row.question_title} disabled={Boolean(loadingExam)} onClick={() => reviewExam.status === 'open' ? enterExam(row.session_id, row.question_id) : reviewClosedExam(reviewExam, row.question_id)}><StudioIcon name="next" size={18} /></button>}
-      </li>)}</ul> : <p className="assessment-note">{selectedResults.length && selectedResults.every(row => row.total_tests > 0 && row.passed_tests === row.total_tests)
+      </li>)}</ul> : <p className="assessment-note">{practiceRows.length && practiceRows.every(row => row.total_tests > 0 && row.passed_tests === row.total_tests)
         ? 'All submitted questions passed every test.' : 'Submit a solution to see which questions need more practice.'}</p>}
     </section>
     </div>
@@ -209,7 +210,7 @@ export default function StudentDashboard() {
         {selected.status === 'open' ? 'In progress' : 'Closed'} · {selectedResults.length ? `${selected.earned_score} / ${selected.possible_score} points` : 'No graded submissions'}
         {selected.questions_total > 0 && ` · ${selectedResults.length} of ${selected.questions_total} questions submitted`}
       </p>}
-      {focus && reviewExam?.id === selected?.id && <div className="assessment-review"><h3>What to review</h3>
+      {focus && <div className="assessment-review"><h3>What to review</h3>
         <p><strong>{focus.concept || focus.question_title}</strong> · {focus.passed_tests}/{focus.total_tests} tests passed for {focus.question_title}. {selected?.status === 'open' ? 'Review the problem and rerun its examples.' : 'Reopen the question to review the problem and examples.'}</p>
       </div>}
       {selectedResults.length > 0 && <label className="assessment-filter">Question results<select value={resultFilter} onChange={(event) => setQuestionScope({id: selected.id, value: event.target.value})}>
