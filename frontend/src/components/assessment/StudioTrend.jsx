@@ -45,7 +45,10 @@ export default function StudioTrend({ rows, title, subtitle, children, empty, fo
         <small>{active.detail}</small>
         <Link to={marks(active.id)} aria-label={'View marks for ' + active.label}><StudioIcon name="open" size={18} /></Link>
       </div>
-      <div className="kinetic-plot" onPointerLeave={() => setHovered('')}>
+      <div className="kinetic-plot" onPointerLeave={event => {
+        const focused = document.activeElement;
+        setHovered(event.currentTarget.contains(focused) ? focused.dataset.exam : '');
+      }}>
         <svg viewBox={`0 -10 ${width + 8} ${height + 20}`} preserveAspectRatio="none" aria-hidden="true">
           <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
             <stop stopColor="currentColor" stopOpacity=".34" />
@@ -64,7 +67,7 @@ export default function StudioTrend({ rows, title, subtitle, children, empty, fo
           title={point.label + ' · ' + point.value + '%'}
           style={{left: point.x / (width + 8) * 100 + '%', top: (point.y + 10) / (height + 20) * 100 + '%'}}
           onPointerEnter={() => setHovered(point.id)} onFocus={() => setHovered(point.id)} onBlur={() => setHovered('')}
-          data-highlight={active.id === point.id} data-position={index + 1} />)}
+          data-exam={point.id} data-highlight={active.id === point.id} data-position={index + 1} />)}
       </div>
       <div className="kinetic-chart-labels">
         {points.map((row, index) => <span key={row.id} title={row.label}>{points.length <= 4 ? row.label : 'E' + (index + 1)}</span>)}
