@@ -18,7 +18,8 @@ export function AssessmentShell({ role, user, logout, links, displayTools, child
   useEffect(() => {
     try { localStorage.setItem(dashboardDensityKey(role), density); } catch { /* storage is optional */ }
   }, [density, role]);
-  const current = links.some(([id]) => id === hash.slice(1)) ? hash.slice(1) : 'overview';
+  const requested = hash.slice(1);
+  const current = links.some(([id]) => id === requested) ? requested : 'overview';
   const activeLabel = links.find(([id]) => id === current)?.[1] || 'Overview';
   const mobileLabels = {overview: 'Home', 'exam-sessions': 'Exams', 'exam-overview': 'Analytics', 'exam-analysis': 'Ranks', 'exam-reports': 'Reports', 'open-exams': 'Exams', performance: 'Progress', 'marks-report': 'Marks'};
   useEffect(() => {
@@ -46,7 +47,7 @@ export function AssessmentShell({ role, user, logout, links, displayTools, child
       try { localStorage.setItem('teamfit_pause_motion', paused ? 'yes' : 'no'); } catch { /* Storage is optional. */ }
     },
   }) : null;
-  return <main className="assessment-shell kinetic" data-motion={motionPaused ? "paused" : "on"} data-density={density} data-role={role.toLowerCase()} data-view={current}>
+  return <main className="assessment-shell kinetic" aria-label={role + ' workspace'} data-motion={motionPaused ? "paused" : "on"} data-density={density} data-role={role.toLowerCase()} data-view={current}>
     <header className="kinetic-top">
       <div className="kinetic-top-inner">
         <Link to={{pathname, search, hash: '#overview'}} className="assessment-brand">
