@@ -429,3 +429,29 @@
   @keyframes kinetic-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   .kinetic[data-motion=on] .kinetic-curve { stroke-dasharray: 1; animation: kinetic-trace 1.2s ease-out backwards; }
 }
+
+.kinetic .kinetic-account summary { display: flex; }
+.kinetic .kinetic-account summary > svg { flex: none; }
+.kinetic .kinetic-more {
+  display: inline-flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 590;
+  text-decoration: none; color: var(--portal-blue); white-space: nowrap;
+}
+.kinetic-more:hover svg { transform: translateX(3px); }
+.kinetic-more svg { transition: transform .2s; }
+.kinetic .kinetic-practice .portal-panel-heading { margin-bottom: 9px; }
+.kinetic .assessment-review-queue { margin-top: 8px; padding: 0; }
+.kinetic .assessment-review-queue li {
+  display: grid; gap: 13px; grid-template-columns: auto minmax(0,1fr) auto; align-items: center;
+  min-height: 72px; padding: 13px 0; border-bottom: 1px solid var(--portal-line);
+}
+.kinetic .assessment-review-queue li:last-child { border: 0; }
+.kinetic .assessment-review-queue li strong { font-size: 14px; font-weight: 630; }
+.kinetic .assessment-review-queue li span { margin-top: 3px; color: var(--portal-muted); font-size: 12px; }
+.kinetic .assessment-review-queue li .kinetic-practice-icon {
+  display: grid; place-items: center; color: var(--portal-blue); background: var(--assessment-tint);
+  width: 40px; height: 40px; border-radius: 12px; margin: 0;
+}
+.kinetic .assessment-review-queue li:nth-child(2) .kinetic-practice-icon { color: #b1651d; background: #fff1df; }
+.kinetic .assessment-review-queue li:nth-child(3) .kinetic-practice-icon { color: #117567; background: #d9f9ef; }
+:root[data-theme=dark] .kinetic .assessment-review-queue li:nth-child(2) .kinetic-practice-icon { background: #432e24; color: #ffbb8a; }
+:root[data-theme=dark] .kinetic .assessment-review-queue li:nth-child(3) .kinetic-practice-icon { background: #173a39; color: #6be0bf; }
