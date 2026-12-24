@@ -120,6 +120,7 @@ export default function StudentDashboard() {
     .sort((first, second) => Date.parse(second.last_submitted_at) - Date.parse(first.last_submitted_at));
   const allScores = history.map(exam => ({
     id: exam.id, label: exam.title, value: percent(exam.earned_score, exam.possible_score),
+    submittedAt: exam.last_submitted_at,
     detail: `${exam.earned_score} of ${exam.possible_score} points`,
   })).filter(row => row.value != null);
   const historyRows = allScores.slice(0, 12).reverse();

@@ -41,7 +41,7 @@ export default function StudioTrend({ rows, title, subtitle, children, empty, fo
     {!active ? <p className="portal-empty">{empty}</p> : <>
       <div className="kinetic-reading" aria-live="polite" aria-atomic="true">
         <strong>{active.value}%</strong>
-        <span title={active.label}>{active.label}</span>
+        <span title={active.label + (active.submittedAt ? ' · ' + new Date(active.submittedAt).toLocaleDateString() : '')}>{active.label}</span>
         <small>{active.detail}</small>
         <Link to={marks(active.id)} aria-label={'View marks for ' + active.label}><StudioIcon name="open" size={18} /></Link>
       </div>
