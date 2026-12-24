@@ -6,6 +6,7 @@ import { emptyQuestion, serializeQuestion, restoreQuestion } from '../services/e
 import { percent } from '../services/assessmentReport';
 import { draftStatus, examStatus } from '../services/studioStatus';
 import useAccountDraft from '../hooks/useAccountDraft';
+import StudioLeaders from '../components/assessment/StudioLeaders';
 import StudioHero from '../components/assessment/StudioHero';
 import StudioIcon from '../components/assessment/StudioIcon';
 import DashboardDisplayTools from '../components/assessment/DashboardDisplayTools';
@@ -194,7 +195,6 @@ export default function ProfessorDashboard() {
   const sync = draftStatus(draft.status, Boolean(draft.draft));
   const currentSummary = selected && liveSummary?.id === selected.id ? liveSummary : null;
   const questionRows = currentSummary?.questionRows || [];
-  const weakest = questionRows.filter(row => row.value != null && row.value < 100).reduce((low, row) => !low || row.value < low.value ? row : low, null);
   const viewTitles = {overview: 'Assessment overview', 'exam-sessions': 'Manage exams', 'exam-overview': 'Class analytics', 'exam-analysis': 'Leaderboard', 'exam-reports': 'Reports & marksheets'};
   const viewDescriptions = {overview: 'Create practical exams, follow progress and access class results.', 'exam-sessions': 'Create, publish, share or close practical exams.', 'exam-overview': 'Understand how your students performed in the selected assessment.', 'exam-analysis': 'Compare student marks and open individual results.', 'exam-reports': 'Choose an assessment and download a class or individual marksheet.'};
 
@@ -229,8 +229,17 @@ export default function ProfessorDashboard() {
         ['Class average', currentSummary?.average == null ? '—' : currentSummary.average + '%', selected?.title || 'Awaiting the first grade'],
         ['Submissions', currentSummary?.submitted.size ?? '—', currentSummary ? `Of ${currentSummary.joined} students` : 'Selected exam'],
       ]} />
-      {selected && <><section className="portal-panel studio-active-exam"><div className="studio-section-heading"><div><p className="portal-eyebrow">SELECTED ASSESSMENT</p><h2>{selected.title}</h2></div><Link className="portal-button portal-button--primary" to="#exam-overview">View analytics</Link></div><div className="studio-exam-meta"><StudioStatus tone={examStatus(selected.status).tone}>{examStatus(selected.status).label}</StudioStatus><span>{currentSummary?.joined ?? selected.member_count} joined</span><span>{currentSummary ? currentSummary.submitted.size + ' submitted' : 'Loading results'}</span><span>Join code <strong className="assessment-code">{selected.join_code}</strong></span>{currentSummary?.capturedAt && <span>As of {new Date(currentSummary.capturedAt).toLocaleTimeString()}</span>}</div></section>
-      <div className="assessment-split studio-chart-grid"><section className="portal-panel"><div className="portal-panel-heading"><h2>Question performance</h2></div><p className="assessment-note">Average marks among students who submitted each question.</p><ScoreChart rows={questionRows} /></section><section className="portal-panel"><div className="portal-panel-heading"><h2>Needs attention</h2></div><p className="assessment-note">What to review with your class</p>{currentSummary ? <><div className="studio-attention"><strong>{currentSummary.awaiting} students awaiting submission</strong><p>Follow up with students who have not submitted.</p></div>{weakest && <div className="studio-attention"><strong>{weakest.label}</strong><p>Lowest question average among submissions: {weakest.value}%.</p></div>}</> : <p className="portal-empty">Results are loading.</p>}<Link to="#exam-reports" className="portal-button assessment-link-button assessment-table-more">Open class report</Link></section></div></>}
+      {selected && <div className="assessment-split studio-chart-grid">
+        <section className="portal-panel kinetic-question-chart">
+          <div className="portal-panel-heading">
+            <h2>Question performance</h2>
+            <Link className="kinetic-more" to="#exam-overview">Class analytics <StudioIcon name="arrow" size={16} /></Link>
+          </div>
+          <p className="assessment-note">{selected.title} · Average marks by question</p>
+          <ScoreChart rows={questionRows} />
+        </section>
+        <StudioLeaders summary={currentSummary} exam={selected} />
+      </div>}
       </>}
 
       {!creating && draft.draft && view === 'exam-sessions' && <section className="portal-panel assessment-resume" aria-label="Unfinished exam draft">
