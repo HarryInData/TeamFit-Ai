@@ -146,7 +146,8 @@ export default function StudentDashboard() {
     ]} />
     <div className="assessment-split studio-student-progress">
     <StudioTrend title="Score history" rows={historyRows}
-      footer={allScores.length > 12 && <p className="portal-empty">Showing the last 12 graded exams. See Marks for the full list.</p>}
+      footer={allScores.length > 12 && <p className="portal-empty">Showing your latest 12 grades. {hash === '#performance'
+        ? 'All results are listed below.' : <Link to={{pathname, search, hash:'#performance'}}>See full history</Link>}</p>}
       subtitle={historyScope === 'closed' ? 'Final marks from completed exams' : 'Latest grades, including open exams'}
       empty={historyScope === 'closed' ? 'Completed practicals appear here once graded.' : 'Your scores will appear after your first graded submission.'}>
       <select aria-label="Score history range" value={historyScope} onChange={event => setHistoryScope(event.target.value)}>
