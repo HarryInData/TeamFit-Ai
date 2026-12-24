@@ -18,6 +18,9 @@ export function AssessmentShell({ role, user, logout, links, displayTools, child
   useEffect(() => {
     try { localStorage.setItem(dashboardDensityKey(role), density); } catch { /* storage is optional */ }
   }, [density, role]);
+  const params = new URLSearchParams(search);
+  params.delete('submission');
+  const dashboardSearch = params.toString();
   const requested = hash.slice(1);
   const current = links.some(([id]) => id === requested) ? requested : 'overview';
   const activeLabel = links.find(([id]) => id === current)?.[1] || 'Overview';
@@ -51,11 +54,11 @@ export function AssessmentShell({ role, user, logout, links, displayTools, child
     <a href="#studio-content" className="kinetic-skip" onClick={event => { event.preventDefault(); document.getElementById('studio-content')?.focus(); }}>Skip to dashboard content</a>
     <header className="kinetic-top">
       <div className="kinetic-top-inner">
-        <Link to={{pathname, search, hash: '#overview'}} className="assessment-brand">
+        <Link to={{pathname, search: dashboardSearch, hash: '#overview'}} className="assessment-brand">
           <b><StudioIcon name="code" size={25} /></b><span>TeamFit<span className="kinetic-ai"> AI</span></span>
         </Link>
         <nav aria-label={role + ' dashboard'}>
-          {links.map(([id, label]) => <Link key={id} to={{ pathname, search, hash: '#' + id }} aria-current={id === current ? 'location' : undefined}>
+          {links.map(([id, label]) => <Link key={id} to={{ pathname, search: dashboardSearch, hash: '#' + id }} aria-current={id === current ? 'location' : undefined}>
             <StudioIcon name={id} size={17} />{label}
           </Link>)}
         </nav>
@@ -78,11 +81,11 @@ export function AssessmentShell({ role, user, logout, links, displayTools, child
       </div>
     </header>
     <div className="assessment-main" id="studio-content" tabIndex={-1}>
-      {current !== 'overview' && <div className="studio-breadcrumb"><Link to={{pathname, search, hash:'#overview'}}>{role} workspace</Link>
+      {current !== 'overview' && <div className="studio-breadcrumb"><Link to={{pathname, search: dashboardSearch, hash:'#overview'}}>{role} workspace</Link>
         <StudioIcon name="next" size={14} /><strong>{activeLabel}</strong></div>}
       {children}
     </div>
-    <nav className="studio-mobile-nav" aria-label={role + " mobile navigation"}>{links.map(([id,label]) => <Link key={id} to={{pathname, search, hash: "#" + id}} aria-current={id === current ? "location" : undefined} aria-label={label}><StudioIcon name={id} size={20} />{mobileLabels[id] || label}</Link>)}</nav>
+    <nav className="studio-mobile-nav" aria-label={role + " mobile navigation"}>{links.map(([id,label]) => <Link key={id} to={{pathname, search: dashboardSearch, hash: "#" + id}} aria-current={id === current ? "location" : undefined} aria-label={label}><StudioIcon name={id} size={20} />{mobileLabels[id] || label}</Link>)}</nav>
   </main>;
 }
 
