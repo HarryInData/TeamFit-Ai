@@ -565,3 +565,10 @@
   font-weight: 600;
 }
 .kinetic-pending svg:last-child { margin-left: auto; }
+
+.kinetic-reading small { margin-left: auto; white-space: nowrap; }
+.kinetic-reading a { display: grid; place-items: center; flex: none; width: 32px; height: 32px; }
+@media (max-width: 600px) {
+  .kinetic-reading small { display: none; }
+  .kinetic-reading a { margin-left: auto; }
+}
