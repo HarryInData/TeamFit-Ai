@@ -191,7 +191,6 @@ export default function ProfessorDashboard() {
     || filtered.find((session) => session.status === 'open') || filtered[0];
 
   const sync = draftStatus(draft.status, Boolean(draft.draft));
-  const stage = examStatus(selected?.status);
   const currentSummary = liveSummary?.id === selected?.id ? liveSummary : null;
   const questionRows = currentSummary?.questionRows || [];
   const weakest = questionRows.filter(row => row.value != null && row.value < 100).reduce((low, row) => !low || row.value < low.value ? row : low, null);
@@ -209,7 +208,7 @@ export default function ProfessorDashboard() {
       displayTools={<DashboardDisplayTools role="professor" refreshedAt={refreshedAt} refreshing={refreshing} onRefresh={() => { setRefreshVersion(count => count + 1); refresh(); }} />}
       links={[['overview', 'Overview'], ['exam-sessions', 'Manage exams'], ['exam-overview', 'Class analytics'], ['exam-analysis', 'Leaderboard'], ['exam-reports', 'Reports']]}>
       {view === 'overview' && !creating ? <StudioHero user={user} summary={data
-        ? `${activeCount} active ${activeCount === 1 ? 'exam' : 'exams'} across ${data.total_students} ${data.total_students === 1 ? 'student' : 'students'}. ${currentSummary && selected?.status === 'open' ? currentSummary.submitted.size + ' submitted in the selected exam.' : ''}`
+        ? activeCount ? `You have ${activeCount} active ${activeCount === 1 ? 'exam' : 'exams'} and ${data.total_students} ${data.total_students === 1 ? 'student' : 'students'} across your classes.` : 'Create a practical exam or publish a saved draft.'
         : 'Create exams and follow your class results.'}>
         {createButton}
         <Link to="#exam-sessions" className="portal-button">Manage exams <StudioIcon name="open" size={16} /></Link>
@@ -226,7 +225,7 @@ export default function ProfessorDashboard() {
         ['Class average', currentSummary?.average == null ? '—' : currentSummary.average + '%', 'Selected exam · all joined students'],
         ['Awaiting submission', currentSummary?.awaiting ?? '—', 'For the selected exam'],
       ]} />
-      {selected && <><section className="portal-panel studio-active-exam"><div className="studio-section-heading"><div><p className="portal-eyebrow">SELECTED ASSESSMENT</p><h2>{selected.title}</h2></div><Link className="portal-button portal-button--primary" to="#exam-overview">View analytics</Link></div><div className="studio-exam-meta"><StudioStatus tone={stage.tone}>{stage.label}</StudioStatus><span>{currentSummary?.joined ?? selected.member_count} joined</span><span>{currentSummary ? currentSummary.submitted.size + ' submitted' : 'Loading results'}</span><span>Join code <strong className="assessment-code">{selected.join_code}</strong></span>{currentSummary?.capturedAt && <span>As of {new Date(currentSummary.capturedAt).toLocaleTimeString()}</span>}</div></section>
+      {selected && <><section className="portal-panel studio-active-exam"><div className="studio-section-heading"><div><p className="portal-eyebrow">SELECTED ASSESSMENT</p><h2>{selected.title}</h2></div><Link className="portal-button portal-button--primary" to="#exam-overview">View analytics</Link></div><div className="studio-exam-meta"><StudioStatus tone={examStatus(selected.status).tone}>{examStatus(selected.status).label}</StudioStatus><span>{currentSummary?.joined ?? selected.member_count} joined</span><span>{currentSummary ? currentSummary.submitted.size + ' submitted' : 'Loading results'}</span><span>Join code <strong className="assessment-code">{selected.join_code}</strong></span>{currentSummary?.capturedAt && <span>As of {new Date(currentSummary.capturedAt).toLocaleTimeString()}</span>}</div></section>
       <div className="assessment-split studio-chart-grid"><section className="portal-panel"><div className="portal-panel-heading"><h2>Question performance</h2></div><p className="assessment-note">Average marks among students who submitted each question.</p><ScoreChart rows={questionRows} /></section><section className="portal-panel"><div className="portal-panel-heading"><h2>Needs attention</h2></div><p className="assessment-note">What to review with your class</p>{currentSummary ? <><div className="studio-attention"><strong>{currentSummary.awaiting} students awaiting submission</strong><p>Follow up with students who have not submitted.</p></div>{weakest && <div className="studio-attention"><strong>{weakest.label}</strong><p>Lowest question average among submissions: {weakest.value}%.</p></div>}</> : <p className="portal-empty">Results are loading.</p>}<Link to="#exam-reports" className="portal-button assessment-link-button assessment-table-more">Open class report</Link></section></div></>}
       </>}
 
@@ -330,7 +329,7 @@ export default function ProfessorDashboard() {
         {view === "exam-sessions" && filtered.length > 0 && <div className="studio-mobile-only studio-mobile-results studio-mobile-exams">{filtered.map(exam => <article key={exam.id} className="studio-mobile-result"><div className="studio-mobile-result-heading"><strong>{exam.title}</strong><StudioStatus tone={examStatus(exam.status).tone}>{examStatus(exam.status).label}</StudioStatus></div><span>{exam.member_count} joined · Join code {exam.join_code}</span><div className="studio-mobile-exam-buttons"><button type="button" className="portal-button" onClick={() => setExamId(exam.id)}>{selected?.id === exam.id ? "Selected" : "Manage exam"}</button>{exam.status !== "draft" && <Link className="portal-button" to={exam.status === "closed" ? "#exam-reports" : "#exam-overview"} onClick={() => setExamId(exam.id)}>{exam.status === "closed" ? "View report" : "View results"}</Link>}</div></article>)}</div>}
         {view === 'overview' && filtered.length > 0 && <div className="assessment-table-wrap"><table className="assessment-table"><thead><tr><th>Assessment</th><th>Status</th><th>Students</th><th>Action</th></tr></thead><tbody>{filtered.map(exam => <tr key={exam.id}><th scope="row">{exam.title}</th><td><StudioStatus tone={examStatus(exam.status).tone}>{examStatus(exam.status).label}</StudioStatus></td><td>{exam.member_count} joined</td><td><Link className="portal-button" to={exam.status === 'draft' ? '#exam-sessions' : '#exam-overview'} onClick={() => setExamId(exam.id)}>{exam.status === 'draft' ? 'Manage draft' : 'View results'}</Link></td></tr>)}</tbody></table></div>}
         {selected ? <div className="assessment-exam-actions" data-studio-actions="selected">
-          <StudioStatus tone={stage.tone}>{stage.label}</StudioStatus>
+          <StudioStatus tone={examStatus(selected.status).tone}>{examStatus(selected.status).label}</StudioStatus>
           <StudioStatus tone="neutral">{selected.access_mode === 'invite' ? 'Invite only' : 'Listed'}</StudioStatus>
           <span>Join code <strong className="assessment-code">{selected.join_code}</strong></span>
           <button className="portal-button" onClick={async () => {
