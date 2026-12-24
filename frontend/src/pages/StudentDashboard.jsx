@@ -152,12 +152,15 @@ export default function StudentDashboard() {
     </StudioTrend>
 
     <section className="portal-panel kinetic-practice" aria-label="Review next">
-      <div className="portal-panel-heading"><h2>Recommended practice</h2>{reviewExam && <span>{reviewExam.title}</span>}</div>
+      <div className="portal-panel-heading"><h2>Recommended practice</h2>
+        <Link className="kinetic-more" to={{pathname, search, hash:'#marks-report'}}>View all <StudioIcon name="arrow" size={15} /></Link>
+      </div>
+      {reviewExam && <p className="assessment-note">{reviewExam.title}</p>}
       {reviewQueue.length ? <ul className="assessment-review-queue">{reviewQueue.slice(0, 3).map((row) => <li key={row.question_id}>
-        <strong>{row.concept || row.question_title}</strong><span>{row.question_title} · {row.passed_tests}/{row.total_tests} tests passed</span>
-        {reviewExam && <button type="button" className="portal-button" disabled={Boolean(loadingExam)} onClick={() => reviewExam.status === 'open' ? enterExam(row.session_id, row.question_id) : reviewClosedExam(reviewExam, row.question_id)}>{reviewExam.status === 'open' ? 'Open question' : 'Review question'}</button>}
+        <span className="kinetic-practice-icon"><StudioIcon name="practice" size={21} /></span>
+        <div><strong>{row.question_title}</strong><span>{[row.concept, `${row.passed_tests}/${row.total_tests} tests passed`].filter(Boolean).join(' · ')}</span></div>
+        {reviewExam && <button type="button" className="kinetic-icon" aria-label={'Review ' + row.question_title} disabled={Boolean(loadingExam)} onClick={() => reviewExam.status === 'open' ? enterExam(row.session_id, row.question_id) : reviewClosedExam(reviewExam, row.question_id)}><StudioIcon name="next" size={18} /></button>}
       </li>)}</ul> : <p className="assessment-note">Your graded results will show which questions may need more practice.</p>}
-      <Link className="portal-button assessment-table-more assessment-link-button" to={{pathname, search, hash:"#marks-report"}}>Review marks</Link>
     </section>
     </div>
 
