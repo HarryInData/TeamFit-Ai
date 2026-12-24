@@ -106,11 +106,27 @@ export default function StudentDashboard() {
   useEffect(() => {
     if (!rankExamId || !showRank) return;
     const controller = new AbortController();
-    getLeaderboard(rankExamId, controller.signal).then(snapshot => {
-      if (!controller.signal.aborted) setRankSnapshot({id: rankExamId, rows: snapshot.leaderboard || []});
-    }).catch(() => { if (!controller.signal.aborted) setRankSnapshot({id: rankExamId, rows: [], failed: true}); });
-    return () => controller.abort();
-  }, [rankExamId, refreshedAt, showRank]);
+    let timer;
+    async function readRank() {
+      try {
+        const snapshot = await getLeaderboard(rankExamId, controller.signal);
+        if (!controller.signal.aborted) setRankSnapshot({id: rankExamId, rows: snapshot.leaderboard || []});
+      } catch {
+        if (!controller.signal.aborted) setRankSnapshot({id: rankExamId, rows: [], failed: true});
+      } finally {
+        if (resumable && !controller.signal.aborted) timer = window.setTimeout(tick, 30000);
+      }
+    }
+    function tick() {
+      if (document.hidden) timer = window.setTimeout(tick, 30000);
+      else readRank();
+    }
+    readRank();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [rankExamId, refreshedAt, showRank, resumable]);
   const ranked = rankExamId && rankSnapshot?.id === rankExamId ? rankSnapshot.rows : [];
   const rankMessage = !rankExamId ? 'Join an exam for class results'
     : rankSnapshot?.id !== rankExamId ? 'Loading class rank…'
