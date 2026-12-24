@@ -89,6 +89,7 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
   const scope = new URLSearchParams(urlSearch).get('submission');
   const submissionFilter = ['awaiting', 'submitted'].includes(scope) ? scope : 'all';
   function setSubmissionFilter(value) {
+    setExpanded(false);
     const params = new URLSearchParams(urlSearch);
     if (value === 'all') params.delete('submission');
     else params.set('submission', value);
@@ -136,7 +137,7 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
       <section className="studio-leaderboard-panel" data-active-tab={tab} aria-label="Leaderboard" ref={standingsPanel} tabIndex={-1}>
       <div className="studio-section-heading"><div><h3>Student results</h3><p className="assessment-note">{summary.attempts} graded attempts · Open a report for any student.</p></div><button className="portal-button" onClick={() => { setStudentName(''); setTab('reports'); }}>Open class report</button></div>
       <div className="assessment-table-tools">
-        <label>Find a student<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name" /></label>
+        <label>Find a student<input type="search" value={search} onChange={(event) => { setExpanded(false); setSearch(event.target.value); }} placeholder="Search by name" /></label>
         <label>Submission<select value={submissionFilter} onChange={(event) => setSubmissionFilter(event.target.value)}>
           <option value="all">All students</option><option value="submitted">Submitted</option><option value="awaiting">Awaiting submission</option>
         </select></label>
