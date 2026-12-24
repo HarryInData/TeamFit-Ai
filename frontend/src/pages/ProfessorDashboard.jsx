@@ -220,7 +220,7 @@ export default function ProfessorDashboard() {
       </section>}
       {notice && !error && <div className="assessment-notice" role="status">{notice}<button className="portal-button" onClick={() => setNotice('')}>Dismiss</button></div>}
       {error && <div className="portal-alert" role="alert">{error}</div>}
-      {view === 'overview' && <><MetricStrip items={[
+      {view === 'overview' && !creating && <><MetricStrip items={[
         ['Active exams', data ? activeCount : '—', 'Accepting submissions'],
         ['Students', data ? data.total_students : '—', 'Unique participants across your exams'],
         ['Class average', currentSummary?.average == null ? '—' : currentSummary.average + '%', 'Selected exam · all joined students'],
@@ -230,7 +230,7 @@ export default function ProfessorDashboard() {
       <div className="assessment-split studio-chart-grid"><section className="portal-panel"><div className="portal-panel-heading"><h2>Question performance</h2></div><p className="assessment-note">Average marks among students who submitted each question.</p><ScoreChart rows={questionRows} /></section><section className="portal-panel"><div className="portal-panel-heading"><h2>Needs attention</h2></div><p className="assessment-note">What to review with your class</p>{currentSummary ? <><div className="studio-attention"><strong>{currentSummary.awaiting} students awaiting submission</strong><p>Follow up with students who have not submitted.</p></div>{weakest && <div className="studio-attention"><strong>{weakest.label}</strong><p>Lowest question average among submissions: {weakest.value}%.</p></div>}</> : <p className="portal-empty">Results are loading.</p>}<Link to="#exam-reports" className="portal-button assessment-link-button assessment-table-more">Open class report</Link></section></div></>}
       </>}
 
-      {!creating && draft.draft && <section className="portal-panel assessment-resume" aria-label="Unfinished exam draft">
+      {!creating && draft.draft && view === 'exam-sessions' && <section className="portal-panel assessment-resume" aria-label="Unfinished exam draft">
         <div><h2>Continue writing your exam</h2><p>{title || 'Untitled exam'} · {questions.length} {questions.length === 1 ? 'question' : 'questions'}</p></div>
         <button className="portal-button portal-button--primary" onClick={() => setCreating(true)}>Resume saved draft</button>
       </section>}
@@ -315,7 +315,7 @@ export default function ProfessorDashboard() {
         </fieldset>
       </form>}
 
-      <section className="portal-panel assessment-exam-picker" id="exam-sessions">
+      <section className="portal-panel assessment-exam-picker" id="exam-sessions" hidden={view === 'overview'}>
         <div className="portal-panel-heading"><h2>{view === 'overview' ? 'Your assessments' : 'Select assessment'}</h2><button className="portal-button" onClick={() => { setRefreshVersion((count) => count + 1); refresh(); }} disabled={refreshing}>{refreshing ? 'Refreshing…' : 'Refresh'}</button></div>
         {sessions.length > 1 && <label className="assessment-filter">Find an exam<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by title" /></label>}
         <div className="assessment-picker-controls">
