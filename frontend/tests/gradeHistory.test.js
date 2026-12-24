@@ -13,3 +13,13 @@ test('Recent grades use submission time across open and closed exams and leave t
   assert.deepEqual(gradedHistory(exams, results).map(row => row.id), ['current', 'old', 'undated']);
   assert.equal(exams[0].id, 'old');
 });
+
+test('Score history includes a real zero and excludes exams without a grading scale', () => {
+  const rows = scoreReadings([
+    { id: 'waiting', earned_score: 0, possible_score: 0 },
+    { id: 'zero', earned_score: 0, possible_score: 10 },
+    { id: 'partial', earned_score: 2, possible_score: 3 },
+  ]);
+  assert.deepEqual(rows.map(row => [row.id, row.value]), [['zero', 0], ['partial', 67]]);
+  assert.equal(rows[1].detail, '2 of 3 points');
+});
