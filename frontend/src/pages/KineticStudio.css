@@ -510,3 +510,14 @@
 @media (max-width: 940px) {
   .kinetic .studio-chart-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.kinetic-live {
+  color: #0d7861; padding-left: 10px; display: inline-flex; align-items: center; gap: 6px;
+  font-weight: 600; font-size: 12px;
+}
+:root[data-theme=dark] .kinetic-live { color: #6edeba; }
+.kinetic-live i { width: 7px; height: 7px; background: currentColor; border-radius: 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes kinetic-pulse { from { box-shadow: 0 0 0 0 #2dd6a155; } to { box-shadow: 0 0 0 7px #2dd6a100; } }
+  .kinetic[data-motion=on] .kinetic-live i { animation: kinetic-pulse 2s ease-out infinite; }
+}
