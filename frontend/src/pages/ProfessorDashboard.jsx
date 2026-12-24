@@ -199,7 +199,8 @@ export default function ProfessorDashboard() {
     setFilter('all');
     setQuery('');
   }
-  const currentSummary = selected && selected.status !== 'draft' && liveSummary?.id === selected.id ? liveSummary : null;
+  const unavailable = selected && liveSummary?.id === selected.id && liveSummary.unavailable;
+  const currentSummary = !unavailable && selected && selected.status !== 'draft' && liveSummary?.id === selected.id ? liveSummary : null;
   const questionRows = currentSummary?.questionRows || [];
   const viewTitles = {overview: 'Assessment overview', 'exam-sessions': 'Manage exams', 'exam-overview': 'Class analytics', 'exam-analysis': 'Leaderboard', 'exam-reports': 'Reports & marksheets'};
   const viewDescriptions = {overview: 'Create practical exams, follow progress and access class results.', 'exam-sessions': 'Create, publish, share or close practical exams.', 'exam-overview': 'Understand how your students performed in the selected assessment.', 'exam-analysis': 'Compare student marks and open individual results.', 'exam-reports': 'Choose an assessment and download a class or individual marksheet.'};
@@ -239,7 +240,10 @@ export default function ProfessorDashboard() {
         <h2>Your first practical exam</h2>
         <p className="assessment-note">Create an exam, add your questions and test cases, then publish it to get a join code.</p>
       </section>}
-      {selected && <div className="assessment-split studio-chart-grid">
+      {unavailable && <div className="portal-alert" role="alert">
+        Results could not load. <button className="portal-button" onClick={() => setRefreshVersion(count => count + 1)}>Retry results</button>
+      </div>}
+      {selected && !unavailable && <div className="assessment-split studio-chart-grid">
         <section className="portal-panel kinetic-question-chart">
           <div className="portal-panel-heading">
             <h2>Question performance</h2>
