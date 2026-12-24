@@ -143,7 +143,7 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
         <label>Sort by<select value={sort} onChange={(event) => setSort(event.target.value)}>
           <option value="rank">Rank</option><option value="name">Student name</option>
         </select></label>
-        <span>{board.length} joined · {participants.size} submitted</span>
+        <span role="status">{visible.length} of {board.length} students · {participants.size} submitted</span>
       </div>
       <div className="assessment-table-wrap studio-desktop-table"><table className="assessment-table">
         <thead><tr><th>Rank</th><th>Student</th><th>Points</th><th>Solved</th><th>Status</th><th>Report</th></tr></thead>
