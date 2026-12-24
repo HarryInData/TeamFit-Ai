@@ -11,7 +11,7 @@ export default function StudioLeaders({ summary, exam }) {
     <p className="assessment-note">{exam.title}</p>
     {rows.length ? <ol>
       {rows.map(row => <li key={row.user_name}>
-        <span className="kinetic-rank">#{row.rank}</span>
+        <span className="kinetic-rank" data-position={row.rank}>#{row.rank}</span>
         <strong>{row.user_name}</strong>
         <span>{row.score}<small> / {row.max_score}</small></span>
       </li>)}
