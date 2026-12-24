@@ -175,6 +175,20 @@ export default function StudentDashboard() {
     </section>
     </div>
 
+    {hash === '#performance' && allScores.length > 0 && <section className="portal-panel kinetic-timeline">
+      <div className="portal-panel-heading">
+        <h2>Exam history</h2>
+        <span className="assessment-note">{allScores.length} graded</span>
+      </div>
+      <ol>{allScores.map(row => <li key={row.id}>
+        <Link to={{ pathname, search: '?' + new URLSearchParams({marks: row.id}), hash: '#marks-report' }}>
+          <span><strong>{row.label}</strong><small>{row.detail}</small></span>
+          <strong>{row.value}%</strong>
+          <StudioIcon name="next" size={17} />
+        </Link>
+      </li>)}</ol>
+    </section>}
+
     <section className="portal-panel" id="open-exams">
       <div className="portal-panel-heading"><h2>Practical exams</h2><button className="portal-button" onClick={refresh} disabled={refreshing}>{refreshing ? 'Refreshing…' : 'Refresh'}</button></div>
       {inviteCode && <div className="assessment-invite"><div><strong>Exam invitation</strong><p className="assessment-note">Join with code {inviteCode}.</p></div><button type="button" className="portal-button portal-button--primary" disabled={Boolean(loadingExam)} onClick={() => enterExam(inviteCode)}>Join invited exam</button></div>}
