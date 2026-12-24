@@ -376,7 +376,7 @@ export default function ProfessorDashboard() {
           </button>}
         </div> : <p className="portal-empty">{data ? (sessions.length ? 'No exams match these filters.' : 'Create an exam to start collecting results.') : error ? 'Exam sessions could not be loaded.' : 'Loading exam sessions…'}</p>}
       </section>
-      {selected && <div hidden={view === 'overview' || view === 'exam-sessions'}><ExamCommandCenter key={selected.id} exam={selected} onSummary={receiveSummary} refreshVersion={refreshVersion} /></div>}
+      {selected && !(selected.status === 'draft' && view === 'overview') && <div hidden={view === 'overview' || view === 'exam-sessions'}><ExamCommandCenter key={selected.id} exam={selected} onSummary={receiveSummary} refreshVersion={refreshVersion} /></div>}
     </AssessmentShell>
   );
 }
