@@ -102,14 +102,15 @@ export default function StudentDashboard() {
   const visibleResults = filterQuestionResults(selectedResults, resultFilter);
   const rankExam = resumable || mostRecentGraded;
   const rankExamId = rankExam?.id;
+  const showRank = !['#performance', '#marks-report', '#open-exams'].includes(hash);
   useEffect(() => {
-    if (!rankExamId) return;
+    if (!rankExamId || !showRank) return;
     const controller = new AbortController();
     getLeaderboard(rankExamId, controller.signal).then(snapshot => {
       if (!controller.signal.aborted) setRankSnapshot({id: rankExamId, rows: snapshot.leaderboard || []});
     }).catch(() => { if (!controller.signal.aborted) setRankSnapshot({id: rankExamId, rows: [], failed: true}); });
     return () => controller.abort();
-  }, [rankExamId, refreshedAt]);
+  }, [rankExamId, refreshedAt, showRank]);
   const ranked = rankExamId && rankSnapshot?.id === rankExamId ? rankSnapshot.rows : [];
   const rankMessage = !rankExamId ? 'Join an exam for class results'
     : rankSnapshot?.id !== rankExamId ? 'Loading class rank…'
