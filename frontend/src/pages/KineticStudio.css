@@ -470,3 +470,22 @@
   .kinetic .kinetic-plot { margin-left: 10px; }
   .kinetic .assessment-review-queue li { gap: 9px; }
 }
+
+@property --fill { syntax: '<percentage>'; initial-value: 0%; inherits: false; }
+.kinetic .assessment-metrics dd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kinetic .kinetic-gauge {
+  width: 36px; height: 36px; flex: none; border-radius: 50%;
+  background: conic-gradient(var(--tone) var(--fill), var(--studio-track) 0);
+  mask: radial-gradient(closest-side, transparent 70%, black 73%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes kinetic-gauge-in { from { --fill: 0%; } }
+  .kinetic[data-motion=on] .kinetic-gauge { animation: kinetic-gauge-in .92s ease-out backwards; transition: --fill .5s; }
+  .kinetic[data-motion=on] .assessment-metrics > div { animation: kinetic-in .46s ease-out backwards; }
+  .kinetic .assessment-metrics > div:nth-child(2) { animation-delay: .05s; }
+  .kinetic .assessment-metrics > div:nth-child(3) { animation-delay: .1s; }
+  .kinetic .assessment-metrics > div:nth-child(4) { animation-delay: .15s; }
+}
+@media (max-width: 1020px) { .kinetic .kinetic-gauge { width: 28px; height: 28px; } }
+@media (max-width: 420px) { .kinetic .kinetic-gauge { width: 22px; height: 22px; } }
+@media (max-width: 362px) { .kinetic .kinetic-gauge { display: none; } }
