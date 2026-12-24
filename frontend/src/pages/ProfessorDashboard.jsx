@@ -249,7 +249,9 @@ export default function ProfessorDashboard() {
             onChange={event => chooseExam(event.target.value)}>
             {sessions.map(exam => <option key={exam.id} value={exam.id}>{exam.title} · {exam.status}</option>)}
           </select>
-          <ScoreChart rows={questionRows} />
+          {selected.status === 'draft'
+            ? <p className="portal-empty">Publish this draft to start collecting answers. <Link className="kinetic-more" to="#exam-sessions" onClick={() => chooseExam(selected.id)}>Manage draft</Link></p>
+            : <ScoreChart rows={questionRows} empty={currentSummary ? 'Results appear after the first submission.' : 'Loading question scores…'} />}
         </section>
         <StudioLeaders key={selected.id} summary={currentSummary} exam={selected} />
       </div>}

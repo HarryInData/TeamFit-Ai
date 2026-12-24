@@ -32,7 +32,8 @@ export default function StudioLeaders({ summary, exam }) {
         ? <span className="kinetic-delay">Refresh delayed</span>
         : <span className="kinetic-live"><i />Live</span>)}
     </p>
-    {rows?.length ? <ol ref={listRef}>
+    {exam.status === 'draft' ? <p className="portal-empty">Standings begin after publication.</p>
+      : rows?.length ? <ol ref={listRef}>
       {rows.map(row => <li key={row.user_name} data-student={row.user_name}>
         <span className="kinetic-rank" data-position={row.rank}>#{row.rank}</span>
         <strong>{row.user_name}</strong>
