@@ -243,7 +243,7 @@ export default function ProfessorDashboard() {
       {unavailable && <div className="portal-alert" role="alert">
         Results could not load. <button className="portal-button" onClick={() => setRefreshVersion(count => count + 1)}>Retry results</button>
       </div>}
-      {selected && !unavailable && <div className="assessment-split studio-chart-grid">
+      {selected && <div className="assessment-split studio-chart-grid">
         <section className="portal-panel kinetic-question-chart">
           <div className="portal-panel-heading">
             <h2>Question performance</h2>
@@ -255,9 +255,10 @@ export default function ProfessorDashboard() {
           </select>
           {selected.status === 'draft'
             ? <p className="portal-empty">Publish this draft to start collecting answers. <Link className="kinetic-more" to="#exam-sessions" onClick={() => chooseExam(selected.id)}>Manage draft</Link></p>
+            : unavailable ? <p className="portal-empty">Question marks are unavailable.</p>
             : <ScoreChart rows={questionRows} empty={currentSummary ? 'Results appear after the first submission.' : 'Loading question scores…'} />}
         </section>
-        <StudioLeaders key={selected.id} summary={currentSummary} exam={selected} />
+        <StudioLeaders key={selected.id} summary={currentSummary} unavailable={unavailable} exam={selected} />
       </div>}
       </>}
 
