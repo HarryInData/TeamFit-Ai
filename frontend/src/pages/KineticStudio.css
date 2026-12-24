@@ -365,3 +365,13 @@
 .kinetic .studio-breadcrumb { display: flex; color: var(--portal-muted); align-items: center; gap: 7px; }
 .kinetic .studio-breadcrumb strong { color: var(--portal-ink); }
 .kinetic .assessment-main > .portal-alert { overflow-wrap: anywhere; }
+
+.kinetic .kinetic-hero .kinetic-intro .portal-button { display: inline-flex; align-items: center; justify-content: center; }
+.kinetic .kinetic-account .assessment-avatar { display: grid; place-items: center; font-weight: 680; font-size: 13px; }
+.kinetic .assessment-brand b { display: grid; place-items: center; flex: none; }
+.kinetic .kinetic-menu .kinetic-pause { display: flex; align-items: center; gap: 8px; }
+.kinetic .kinetic-pause input { min-height: 0; height: 16px; width: 16px; accent-color: var(--accent); }
+.kinetic .kinetic-menu summary:focus-visible { outline-color: var(--portal-blue); }
+.kinetic .assessment-brand { text-decoration: none; }
+.kinetic .kinetic-menu[open] summary { color: var(--portal-blue); }
+.kinetic .assessment-shell .assessment-metrics small { text-overflow: ellipsis; }
