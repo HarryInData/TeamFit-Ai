@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/auth';
 import { getStudentDashboard, joinSession, getStudentWorkspace } from '../services/api';
+import StudioHero from '../components/assessment/StudioHero';
+import StudioIcon from '../components/assessment/StudioIcon';
 import DashboardDisplayTools from '../components/assessment/DashboardDisplayTools';
 import { AssessmentShell, MetricStrip, ScoreChart } from '../components/assessment/AssessmentUI';
 import { filterQuestionResults, questionsToReview } from '../services/studentReview';
@@ -106,11 +108,17 @@ export default function StudentDashboard() {
   return <AssessmentShell role="Student" user={user} logout={logout}
     displayTools={<DashboardDisplayTools role="student" refreshedAt={refreshedAt} refreshing={refreshing} onRefresh={refresh} />}
     links={[['overview', 'Overview'], ['open-exams', 'Practical exams'], ['performance', 'My performance'], ['marks-report', 'Marks & results']]}>
-    <section className="assessment-header" id="overview">
-      <div><h1>Welcome back{user?.name ? `, ${user.name.split(' ')[0]}` : ''}</h1>
-        <p>Join practical exams and see how your results change across assessments.</p></div>
-      <Link className="portal-button portal-button--primary assessment-link-button" to={{pathname, search, hash:"#open-exams"}}>Join with a code</Link>
-    </section>
+    {(!hash || hash === '#overview') && <StudioHero user={user} summary={resumable
+      ? `You’ve solved ${completedInOpen} of ${resumable.questions_total} questions in ${resumable.title}.`
+      : available.length ? `${available.length} practical ${available.length === 1 ? 'exam is' : 'exams are'} open for you to join.`
+        : 'Enter an exam code to join your class.'}>
+      {resumable && <button className="portal-button portal-button--primary" disabled={Boolean(loadingExam)} onClick={() => enterExam(resumable.id)}>
+        <StudioIcon name="code" />{loadingExam === resumable.id ? 'Opening…' : 'Resume coding'}<StudioIcon name="arrow" size={17} />
+      </button>}
+      <Link className={'portal-button' + (resumable ? '' : ' portal-button--primary')} to={{pathname, search, hash:'#open-exams'}}>
+        <StudioIcon name="join" size={17} />Join exam
+      </Link>
+    </StudioHero>}
     {error && <div className="portal-alert" role="alert">{error}</div>}
     <MetricStrip items={[
       ['Exams joined', data ? exams.length : '—', `${completedExams.length} completed with a grade`],
