@@ -86,8 +86,8 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
   }, [exam.id, snapshot, onSummary, problem]);
   const [sort, setSort] = useState('rank');
   const [expanded, setExpanded] = useState(false);
-  const submissionFilter = new URLSearchParams(urlSearch).get('submission') === 'awaiting' ? 'awaiting'
-    : new URLSearchParams(urlSearch).get('submission') === 'submitted' ? 'submitted' : 'all';
+  const scope = new URLSearchParams(urlSearch).get('submission');
+  const submissionFilter = ['awaiting', 'submitted'].includes(scope) ? scope : 'all';
   function setSubmissionFilter(value) {
     const params = new URLSearchParams(urlSearch);
     if (value === 'all') params.delete('submission');
@@ -143,7 +143,7 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
         <label>Sort by<select value={sort} onChange={(event) => setSort(event.target.value)}>
           <option value="rank">Rank</option><option value="name">Student name</option>
         </select></label>
-        <span role="status">{visible.length} of {board.length} students · {participants.size} submitted</span>
+        <span role="status">{visible.length} of {board.length} shown · {participants.size} submitted in class</span>
       </div>
       <div className="assessment-table-wrap studio-desktop-table"><table className="assessment-table">
         <thead><tr><th>Rank</th><th>Student</th><th>Points</th><th>Solved</th><th>Status</th><th>Report</th></tr></thead>
