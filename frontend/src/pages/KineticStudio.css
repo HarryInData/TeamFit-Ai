@@ -50,3 +50,31 @@
 }
 .kinetic .assessment-main { padding-block: 30px 80px; }
 .kinetic .assessment-main > * { min-width: 0; }
+
+.kinetic-top { z-index: 17; position: relative; background: var(--assessment-card); border-bottom: 1px solid var(--portal-line); }
+.kinetic-top-inner, .kinetic-utilities, .kinetic .dashboard-display-tools, .kinetic-top nav, .kinetic-top nav a,
+.kinetic .assessment-brand, .kinetic-account summary { display: flex; align-items: center; }
+.kinetic-top-inner { min-height: 80px; gap: 16px; justify-content: space-between; }
+.kinetic .assessment-brand { gap: 10px; font-size: 23px; letter-spacing: -.055em; color: var(--portal-ink); white-space: nowrap; }
+.kinetic .assessment-brand b {
+  width: 36px; height: 36px; border-radius: 11px;
+  background: #7756ed; color: white;
+  box-shadow: inset 0 2px 0 #ffffff3d, 0 4px 10px #825be125;
+}
+.kinetic .assessment-brand b svg { stroke-width: 2.5px; }
+.kinetic-ai { color: var(--portal-blue); }
+.kinetic-top nav { align-self: stretch; gap: clamp(15px,2.3vw,38px); }
+.kinetic-top nav a {
+  gap: 8px; color: var(--portal-muted); font-weight: 540; font-size: 14px; text-decoration: none;
+  position: relative; height: 100%; white-space: nowrap; transition: color .2s;
+}
+.kinetic-top nav a:is(:hover,[aria-current]) { color: var(--portal-blue); }
+.kinetic-top nav a[aria-current] { font-weight: 660; }
+.kinetic-top nav a::after {
+  position: absolute; content: ''; inset: auto 0 -1px; height: 3px;
+  border-radius: 4px 4px 0 0; background: currentColor; transform: scaleX(0); transition: transform .22s;
+}
+.kinetic-top nav a[aria-current]::after { transform: scaleX(1); }
+.kinetic .studio-breadcrumb { margin-bottom: 20px; }
+.kinetic .studio-breadcrumb a { color: var(--portal-muted); text-decoration: none; }
+.kinetic .studio-breadcrumb a:hover { color: var(--portal-blue); }
