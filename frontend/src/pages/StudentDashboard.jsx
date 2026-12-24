@@ -17,7 +17,7 @@ import './KineticStudio.css';
 export default function StudentDashboard() {
   const { user, logout, sessionId, setSession } = useAuth();
   const navigate = useNavigate();
-  const {pathname, search, hash} = useLocation();
+  const { pathname, search, hash } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const inviteCode = searchParams.get('join')?.slice(0, 40).toUpperCase() || '';
   useEffect(() => {
@@ -87,8 +87,9 @@ export default function StudentDashboard() {
   const gradedTests = submissions.reduce((sum, row) => sum + row.total_tests, 0);
   const mostRecentGraded = exams.filter((exam) => gradedExamIds.has(exam.id))
     .reduce((latest, exam) => !latest || Date.parse(exam.last_submitted_at) > Date.parse(latest.last_submitted_at) ? exam : latest, null);
-  const selected = exams.find((exam) => exam.id === selectedExamId) || mostRecentGraded || exams[0];
   const resumable = exams.find((exam) => exam.status === 'open' && exam.id === sessionId) || exams.find((exam) => exam.status === 'open');
+  const selected = exams.find((exam) => exam.id === selectedExamId)
+    || (gradedExamIds.has(resumable?.id) ? resumable : mostRecentGraded) || exams[0];
   const reviewExam = selected;
   const reviewQueue = questionsToReview(submissions.filter((row) => row.session_id === reviewExam?.id));
   const [focus] = reviewQueue;
