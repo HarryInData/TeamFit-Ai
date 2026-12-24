@@ -455,3 +455,18 @@
 .kinetic .assessment-review-queue li:nth-child(3) .kinetic-practice-icon { color: #117567; background: #d9f9ef; }
 :root[data-theme=dark] .kinetic .assessment-review-queue li:nth-child(2) .kinetic-practice-icon { background: #432e24; color: #ffbb8a; }
 :root[data-theme=dark] .kinetic .assessment-review-queue li:nth-child(3) .kinetic-practice-icon { background: #173a39; color: #6be0bf; }
+
+@media (max-width: 940px) {
+  .kinetic .studio-student-progress { grid-template-columns: minmax(0,1fr); }
+  .kinetic .kinetic-history select { width: auto; min-height: 38px; font-size: 13px; }
+  .kinetic .assessment-review-queue .kinetic-icon { min-width: 40px; min-height: 42px; }
+  .kinetic .kinetic-plot { min-height: 140px; }
+}
+@media (max-width: 520px) {
+  .kinetic .kinetic-history select { min-width: 0; width: auto; max-width: 100%; }
+  .kinetic .kinetic-history .portal-panel-heading { margin-bottom: 10px; }
+  .kinetic .kinetic-chart-labels { font-size: 10px; }
+  .kinetic .kinetic-dot { width: 23px; }
+  .kinetic .kinetic-plot { margin-left: 10px; }
+  .kinetic .assessment-review-queue li { gap: 9px; }
+}
