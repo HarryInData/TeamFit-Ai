@@ -176,7 +176,11 @@ export default function StudentDashboard() {
       </div>
       <ol>{allScores.map(row => <li key={row.id}>
         <Link to={{ pathname, search: '?' + new URLSearchParams({marks: row.id}), hash: '#marks-report' }}>
-          <span><strong>{row.label}</strong><small>{row.detail}</small></span>
+          <span><strong>{row.label}</strong><small>{row.detail}
+            {Number.isFinite(Date.parse(row.submittedAt)) && <time dateTime={row.submittedAt}>
+              {' · '}{new Date(row.submittedAt).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'})}
+            </time>}
+          </small></span>
           <strong>{row.value}%</strong>
           <StudioIcon name="next" size={17} />
         </Link>
