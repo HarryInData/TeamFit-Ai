@@ -59,7 +59,7 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
   const questionRows = questionChart(snapshot?.questions ?? [], results, board.length);
   const weakest = questionRows.filter((row) => row.value != null && row.value < 100)
     .reduce((lowest, row) => !lowest || row.value < lowest.value ? row : lowest, null);
-  useEffect(() => { if (snapshot && snapshot.exam.id === exam.id) onSummary(exam.id, { ...summarizeExam(snapshot.leaderboard, snapshot.question_results), questionRows: questionChart(snapshot.questions, snapshot.question_results, snapshot.leaderboard.length), capturedAt: snapshot.captured_at }); }, [exam.id, snapshot, onSummary]);
+  useEffect(() => { if (snapshot && snapshot.exam.id === exam.id) onSummary(exam.id, { ...summarizeExam(snapshot.leaderboard, snapshot.question_results), questionRows: questionChart(snapshot.questions, snapshot.question_results, snapshot.leaderboard.length), capturedAt: snapshot.captured_at, leaders: snapshot.leaderboard.slice(0, 5) }); }, [exam.id, snapshot, onSummary]);
   const [sort, setSort] = useState('rank');
   const [expanded, setExpanded] = useState(false);
   const [submissionFilter, setSubmissionFilter] = useState('all');
