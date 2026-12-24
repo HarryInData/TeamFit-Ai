@@ -48,6 +48,7 @@ export function AssessmentShell({ role, user, logout, links, displayTools, child
     },
   }) : null;
   return <main className="assessment-shell kinetic" aria-label={role + ' workspace'} data-motion={motionPaused ? "paused" : "on"} data-density={density} data-role={role.toLowerCase()} data-view={current}>
+    <a href="#studio-content" className="kinetic-skip" onClick={event => { event.preventDefault(); document.getElementById('studio-content')?.focus(); }}>Skip to dashboard content</a>
     <header className="kinetic-top">
       <div className="kinetic-top-inner">
         <Link to={{pathname, search, hash: '#overview'}} className="assessment-brand">
@@ -76,7 +77,7 @@ export function AssessmentShell({ role, user, logout, links, displayTools, child
         </div>
       </div>
     </header>
-    <div className="assessment-main">
+    <div className="assessment-main" id="studio-content" tabIndex={-1}>
       {current !== 'overview' && <div className="studio-breadcrumb"><Link to={{pathname, search, hash:'#overview'}}>{role} workspace</Link>
         <StudioIcon name="next" size={14} /><strong>{activeLabel}</strong></div>}
       {children}
