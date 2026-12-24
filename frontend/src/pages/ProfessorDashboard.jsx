@@ -5,6 +5,8 @@ import { createSession, generateQuestionDraft, getProfessorExams, startExam, clo
 import { emptyQuestion, serializeQuestion, restoreQuestion } from '../services/examAuthoring';
 import { draftStatus, examStatus } from '../services/studioStatus';
 import useAccountDraft from '../hooks/useAccountDraft';
+import StudioHero from '../components/assessment/StudioHero';
+import StudioIcon from '../components/assessment/StudioIcon';
 import DashboardDisplayTools from '../components/assessment/DashboardDisplayTools';
 import { AssessmentShell, MetricStrip, ScoreChart, StudioStatus } from '../components/assessment/AssessmentUI';
 import QuestionPreview from '../components/assessment/QuestionPreview';
@@ -196,19 +198,26 @@ export default function ProfessorDashboard() {
   const viewTitles = {overview: 'Assessment overview', 'exam-sessions': 'Manage exams', 'exam-overview': 'Class analytics', 'exam-analysis': 'Leaderboard', 'exam-reports': 'Reports & marksheets'};
   const viewDescriptions = {overview: 'Create practical exams, follow progress and access class results.', 'exam-sessions': 'Create, publish, share or close practical exams.', 'exam-overview': 'Understand how your students performed in the selected assessment.', 'exam-analysis': 'Compare student marks and open individual results.', 'exam-reports': 'Choose an assessment and download a class or individual marksheet.'};
 
-  return (
-    <AssessmentShell role="Professor" user={user} logout={logout}
-      displayTools={<DashboardDisplayTools role="professor" refreshedAt={refreshedAt} refreshing={refreshing} onRefresh={() => { setRefreshVersion(count => count + 1); refresh(); }} />}
-      links={[['overview', 'Overview'], ['exam-sessions', 'Manage exams'], ['exam-overview', 'Class analytics'], ['exam-analysis', 'Leaderboard'], ['exam-reports', 'Reports']]}>
-      <section className="assessment-header" id="overview" data-authoring={creating}>
-        <div><h1>{viewTitles[view]}</h1><p>{viewDescriptions[view]}</p></div>
-        <button className="portal-button portal-button--primary" disabled={saving || generatingQuestion !== null || loadingDraft} aria-expanded={creating} onClick={() => {
+  const createButton = <button className="portal-button portal-button--primary" disabled={saving || generatingQuestion !== null || loadingDraft} aria-expanded={creating} onClick={() => {
           if (creating && editing && !window.confirm('Close the editor and discard unsaved changes?')) return;
           if (creating) setEditing(null);
           setAuthorQuestion(0);
           setCreating(!creating);
-        }}>{creating ? 'Close form' : draft.draft ? 'Resume saved draft' : '＋ Create exam'}</button>
-      </section>
+        }}>{creating ? 'Close form' : draft.draft ? 'Resume saved draft' : <><StudioIcon name="create" size={18} />Create exam</>}</button>;
+  return (
+    <AssessmentShell role="Professor" user={user} logout={logout}
+      displayTools={<DashboardDisplayTools role="professor" refreshedAt={refreshedAt} refreshing={refreshing} onRefresh={() => { setRefreshVersion(count => count + 1); refresh(); }} />}
+      links={[['overview', 'Overview'], ['exam-sessions', 'Manage exams'], ['exam-overview', 'Class analytics'], ['exam-analysis', 'Leaderboard'], ['exam-reports', 'Reports']]}>
+      {view === 'overview' && !creating ? <StudioHero user={user} summary={data
+        ? `${activeCount} active ${activeCount === 1 ? 'exam' : 'exams'} across ${data.total_students} ${data.total_students === 1 ? 'student' : 'students'}. ${currentSummary && selected?.status === 'open' ? currentSummary.submitted.size + ' submitted in the selected exam.' : ''}`
+        : 'Create exams and follow your class results.'}>
+        {createButton}
+        <Link to="#exam-sessions" className="portal-button">Manage exams <StudioIcon name="open" size={16} /></Link>
+      </StudioHero> : <section className="assessment-header" id="overview" data-authoring={creating}>
+        <div><h1>{creating ? editing ? 'Edit exam' : 'Create exam' : viewTitles[view]}</h1>
+          <p>{creating ? 'Set the questions, examples and grading tests before publishing.' : viewDescriptions[view]}</p></div>
+        {createButton}
+      </section>}
       {notice && !error && <div className="assessment-notice" role="status">{notice}<button className="portal-button" onClick={() => setNotice('')}>Dismiss</button></div>}
       {error && <div className="portal-alert" role="alert">{error}</div>}
       {view === 'overview' && <><MetricStrip items={[
