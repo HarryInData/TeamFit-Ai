@@ -209,3 +209,49 @@
 }
 .kinetic .assessment-metrics > div:hover { border-color: color-mix(in srgb, var(--tone) 50%, var(--portal-line)); transform: translateY(-3px); }
 .kinetic .assessment-metrics dd, .kinetic .assessment-table { font-variant-numeric: tabular-nums; }
+
+.kinetic .portal-panel, .kinetic .assessment-analysis-card {
+  border-radius: 18px; background: var(--assessment-card); border: 1px solid var(--portal-line);
+  color: var(--portal-ink); padding: clamp(18px, 1.85vw, 29px); margin-bottom: var(--gap);
+  min-width: 0; box-shadow: 0 2px 3px #24184d03;
+}
+.kinetic .portal-panel-heading, .kinetic .studio-section-heading {
+  justify-content: space-between; align-items: center; display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 14px;
+}
+.kinetic .portal-panel-heading h2, .kinetic .studio-section-heading h2, .kinetic .portal-panel h2 {
+  font: 750 clamp(18px,1.43vw,22px)/1.35 var(--display); letter-spacing: -.035em;
+  color: var(--portal-ink); margin: 0; overflow-wrap: anywhere;
+}
+.kinetic .assessment-header { margin: 2px 0 24px; }
+.kinetic .assessment-header h1 { font-size: clamp(28px,2.55vw,40px); }
+.kinetic .assessment-header p { font-size: 14px; }
+.kinetic .portal-panel :is(.assessment-note,.portal-empty,.portal-eyebrow,.portal-row p) { color: var(--portal-muted); }
+.kinetic .portal-panel .portal-eyebrow { color: var(--portal-blue); font-size: 11px; letter-spacing: .085em; font-weight: 680; }
+.kinetic .assessment-split { gap: var(--gap); }
+.kinetic .assessment-split > .portal-panel { margin: 0; }
+.kinetic .assessment-main > .assessment-split { margin-bottom: var(--gap); }
+.kinetic .portal-panel :is(h2,h3,summary,strong,span,p) { overflow-wrap: anywhere; }
+.kinetic .portal-panel :is(h1,h2,h3,h4) { color: var(--portal-ink); }
+.kinetic .assessment-main > .portal-alert { margin-bottom: 15px; }
+.kinetic .portal-panel :is(input:not([type=checkbox]), textarea, select), .kinetic .kinetic-menu select {
+  background: var(--assessment-bg); color: var(--portal-ink); border: 1px solid var(--portal-line);
+  border-radius: 9px; padding: 10px 13px;
+}
+.kinetic .portal-panel :is(input,textarea)::placeholder { color: var(--portal-muted); }
+.kinetic .portal-panel .portal-button, .kinetic .assessment-header .portal-button,
+.kinetic .kinetic-hero .portal-button, .kinetic .assessment-main > .portal-button {
+  border-radius: 10px; gap: 8px; font: 580 13px/1.5 'Inter Variable', sans-serif;
+  transition: background .2s, color .2s, transform .2s, border-color .2s;
+}
+.kinetic .assessment-main .portal-panel .portal-button:not(.portal-button--primary) {
+  background: var(--assessment-card); color: var(--portal-ink); border-color: var(--portal-line);
+}
+.kinetic .assessment-main .portal-panel .portal-button:not(.portal-button--primary):hover {
+  color: var(--portal-blue); background: var(--assessment-tint); border-color: var(--portal-blue);
+}
+.kinetic .assessment-main :is(.portal-panel,.assessment-header) .portal-button--primary {
+  background: var(--accent); border-color: var(--accent); color: var(--on-accent);
+}
+.kinetic .assessment-main :is(.portal-panel,.assessment-header) .portal-button--primary:hover { filter: brightness(1.06); }
+.kinetic .portal-button:enabled:hover, .kinetic a.portal-button:hover { transform: translateY(-2px); }
+.kinetic .portal-button:active { transform: scale(.975); }
