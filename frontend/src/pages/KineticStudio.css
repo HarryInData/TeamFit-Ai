@@ -329,3 +329,34 @@
   .kinetic .studio-mobile-result { background: var(--assessment-bg); border: 1px solid var(--portal-line); border-radius: 12px; }
   .kinetic .assessment-main .studio-mobile-result .portal-button { min-height: 42px; }
 }
+
+@media (max-width: 820px) {
+  .kinetic .kinetic-hero { padding: 26px; min-height: 215px; border-radius: 17px; }
+  .kinetic .kinetic-intro { width: 75%; }
+  .kinetic .kinetic-intro h1 { line-height: 1.18; font-size: clamp(28px, 5vw, 36px); }
+  .kinetic .kinetic-intro p { font-size: 14px; max-width: 38ch; }
+  .kinetic .kinetic-actions { margin-top: 19px; gap: 8px; }
+  .kinetic .kinetic-actions .portal-button { min-height: 42px; padding: 9px 14px; font-size: 13px; }
+}
+@media (max-width: 590px) {
+  .kinetic .kinetic-hero { padding: 22px 20px; min-height: 238px; align-items: end; }
+  .kinetic .kinetic-hero::before { background: linear-gradient(90deg, #110d2ad9, #110d2a6e 65%, #110d2a16), linear-gradient(0deg,#19102aa3,transparent 52%); }
+  .kinetic .kinetic-sky { background-position: 76% 50%; }
+  .kinetic .kinetic-intro { width: 100%; }
+  .kinetic .kinetic-intro h1 { font-size: 28px; margin: 9px 0 7px; text-wrap: balance; }
+  .kinetic .kinetic-intro time { font-size: 11px; }
+  .kinetic .kinetic-intro p { max-width: 28ch; font-size: 13px; }
+  .kinetic .kinetic-actions { margin-top: 18px; }
+  .kinetic .kinetic-actions .portal-button { padding: 9px 12px; font-size: 12px; gap: 6px; }
+  .kinetic .kinetic-actions .portal-button svg { width: 16px; }
+  .kinetic .kinetic-actions .portal-button svg:last-child:not(:first-child) { display: none; }
+}
+@media (max-width: 380px) {
+  .kinetic .kinetic-top-inner { padding-inline: 10px; }
+  .kinetic .kinetic-account summary svg { display: none; }
+  .kinetic .kinetic-account { border: 0; padding-left: 0; }
+  .kinetic .kinetic-icon { width: 33px; }
+  .kinetic .assessment-brand { font-size: 18px; }
+  .kinetic .kinetic-hero { padding-inline: 15px; }
+  .kinetic .kinetic-actions .portal-button { padding-inline: 10px; }
+}
