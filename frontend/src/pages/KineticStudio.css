@@ -1,0 +1,52 @@
+@import "@fontsource-variable/inter/latin.css";
+@import "@fontsource-variable/manrope/latin.css";
+
+.assessment-shell.kinetic {
+  --portal-ink: #221f35;
+  --portal-muted: #68667e;
+  --portal-line: #e6e5ef;
+  --portal-blue: #6544d6;
+  --assessment-bg: #f6f6fb;
+  --assessment-card: #fff;
+  --assessment-tint: #efebff;
+  --studio-track: #efedf7;
+  --studio-blue: #805ff5;
+  --accent: #6a46e6;
+  --on-accent: white;
+  --display: 'Manrope Variable', sans-serif;
+  --gap: 20px;
+  --inset: clamp(24px, 5vw, 82px);
+  display: block;
+  color-scheme: light;
+  font: 14px/1.5 'Inter Variable', system-ui, sans-serif;
+}
+:root[data-theme=dark] .assessment-shell.kinetic {
+  --portal-ink: #f4f2fc;
+  --portal-muted: #b2aec8;
+  --portal-line: #313043;
+  --portal-blue: #beabff;
+  --assessment-bg: #101019;
+  --assessment-card: #1a1926;
+  --assessment-tint: #30294a;
+  --studio-track: #313043;
+  --studio-blue: #aa90ff;
+  --accent: #bcabff;
+  --on-accent: #241844;
+  color-scheme: dark;
+}
+.kinetic[data-density=compact] { --gap: 12px; }
+.kinetic :is(button, input, select, textarea) { font-family: inherit; }
+.kinetic :is(h1, h2, h3, .assessment-metrics dd, .assessment-brand) {
+  font-family: var(--display);
+  font-weight: 770;
+  letter-spacing: -.04em;
+}
+.kinetic :is(a, button, summary, select) { cursor: pointer; }
+.kinetic button:disabled { cursor: not-allowed; }
+.kinetic :focus-visible { outline: 3px solid var(--portal-blue); outline-offset: 4px; }
+.kinetic .assessment-main, .kinetic-top-inner {
+  width: 100%; padding-inline: var(--inset); max-width: 1500px;
+  margin: 0 auto; min-width: 0;
+}
+.kinetic .assessment-main { padding-block: 30px 80px; }
+.kinetic .assessment-main > * { min-width: 0; }

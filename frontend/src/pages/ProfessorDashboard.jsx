@@ -12,6 +12,7 @@ import ExamCommandCenter from '../components/assessment/ExamCommandCenter';
 import './ExamPortal.css';
 import './AssessmentDashboard.css';
 import './AssessmentMobile.css';
+import './KineticStudio.css';
 
 
 export default function ProfessorDashboard() {

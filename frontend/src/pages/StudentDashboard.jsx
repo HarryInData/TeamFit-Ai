@@ -9,6 +9,7 @@ import { percent } from '../services/assessmentReport';
 import './ExamPortal.css';
 import './AssessmentDashboard.css';
 import './AssessmentMobile.css';
+import './KineticStudio.css';
 
 export default function StudentDashboard() {
   const { user, logout, sessionId, setSession } = useAuth();
