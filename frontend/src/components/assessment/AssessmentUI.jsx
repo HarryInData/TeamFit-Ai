@@ -21,6 +21,22 @@ export function AssessmentShell({ role, user, logout, links, displayTools, child
   useEffect(() => {
     window.scrollTo({top: 0, behavior: 'instant'});
   }, [current]);
+  useEffect(() => {
+    function dismiss(event) {
+      document.querySelectorAll('.kinetic-menu[open]').forEach(menu => {
+        if (event.key === 'Escape') menu.querySelector('summary').focus();
+        if (event.key === 'Escape' || !menu.contains(event.target)) menu.open = false;
+      });
+    }
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    document.addEventListener('keydown', dismiss);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+      document.removeEventListener('keydown', dismiss);
+    };
+  }, []);
   const tools = displayTools ? cloneElement(displayTools, { density, onDensityChange: setDensity }) : null;
   return <main className="assessment-shell kinetic" data-density={density} data-role={role.toLowerCase()} data-view={current}>
     <header className="kinetic-top">
