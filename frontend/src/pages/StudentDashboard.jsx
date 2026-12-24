@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/auth';
-import { getStudentDashboard, joinSession, getStudentWorkspace } from '../services/api';
+import { getStudentDashboard, joinSession, getLeaderboard } from '../services/api';
 import StudioTrend from '../components/assessment/StudioTrend';
 import StudioHero from '../components/assessment/StudioHero';
 import StudioIcon from '../components/assessment/StudioIcon';
@@ -101,7 +101,7 @@ export default function StudentDashboard() {
   useEffect(() => {
     if (!rankExamId) return;
     const controller = new AbortController();
-    getStudentWorkspace(rankExamId, controller.signal).then(snapshot => {
+    getLeaderboard(rankExamId, controller.signal).then(snapshot => {
       if (!controller.signal.aborted) setRankSnapshot({id: rankExamId, rows: snapshot.leaderboard || []});
     }).catch(() => { if (!controller.signal.aborted) setRankSnapshot({id: rankExamId, rows: []}); });
     return () => controller.abort();
