@@ -577,3 +577,20 @@
 .kinetic-chart-labels span:only-child { max-width: 90%; }
 .kinetic-plot:has(.kinetic-dot:nth-of-type(9)) .kinetic-dot { width: min(30px, 8%); }
 .kinetic .kinetic-dot:focus-visible { outline: 2px solid var(--portal-blue); outline-offset: 1px; }
+
+.kinetic-timeline ol { margin: 0; padding: 0; list-style: none; }
+.kinetic-timeline li + li { border-top: 1px solid var(--portal-line); }
+.kinetic .kinetic-timeline li a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 13px 6px;
+  color: var(--portal-ink);
+  border-radius: 8px;
+  text-decoration: none;
+}
+.kinetic-timeline a span { display: grid; gap: 4px; overflow-wrap: anywhere; }
+.kinetic-timeline a small { color: var(--portal-muted); }
+.kinetic-timeline a > strong { color: var(--portal-blue); font-variant-numeric: tabular-nums; }
+.kinetic .kinetic-timeline li a:hover { background: var(--assessment-tint); }
