@@ -21,7 +21,7 @@ function DemoLogin({onLogin}) {
     <p className="demo-kicker">TEAMFIT / INTERACTIVE PRODUCT DEMO</p>
     <h1>Experience TeamFit AI</h1>
     <p>Explore the real assessment screens with fictional student data. No production account or database is used.</p>
-    <div className="demo-role-picker">{Object.entries(credentials).map(([role,address])=><button key={role} type="button" aria-pressed={email===address} onClick={()=>{setEmail(address);setPassword(passwordValue);setError('');}}><strong>{role==='student'?'Student workspace':'Professor dashboard'}</strong><small>{address}</small></button>)}</div>
+    <div className="demo-role-picker">{Object.entries(credentials).map(([role,address])=><button key={role} type="button" aria-pressed={email===address} onClick={()=>{setEmail(address);setPassword(passwordValue);setError('');}}><strong>{role==='student'?'Student dashboard':'Professor dashboard'}</strong><small>{address}</small></button>)}</div>
     <form onSubmit={event=>{event.preventDefault();try{onLogin(demoStore.login(email,password));setError('');}catch(err){setError(err.message);}}}>
       <label>Demo email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="off"/></label>
       <label>Demo password<input value={password} onChange={e=>setPassword(e.target.value)} required autoComplete="off"/></label>
