@@ -155,7 +155,9 @@ export default function StudentDashboard() {
         <StudioIcon name="join" size={17} />Join exam
       </Link>
     </StudioHero>
-    {error && <div className="portal-alert" role="alert">{error}</div>}
+    {error && <div className="portal-alert" role="alert">{error}
+      {!data && <button type="button" className="portal-button" disabled={refreshing} onClick={refresh}>Retry</button>}
+    </div>}
     {['#open-exams', '#marks-report', '#performance'].includes(hash) && <header className="assessment-header kinetic-study-title">
       <h1>{{'#open-exams': 'Practical exams', '#performance': 'My performance', '#marks-report': 'Marks & results'}[hash] || 'Overview'}</h1>
     </header>}
