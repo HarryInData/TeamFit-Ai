@@ -80,8 +80,8 @@ export default function StudentDashboard() {
   const joinedIds = new Set(exams.map((exam) => exam.id));
   const visibleExams = available.filter((exam) => (!onlyJoined || joinedIds.has(exam.id))
     && (exam.title + ' ' + exam.created_by).toLowerCase().includes(examQuery.trim().toLowerCase()));
-  const gradedExamIds = new Set(submissions.map((row) => row.session_id));
   const graded = gradedHistory(exams, submissions);
+  const gradedExamIds = new Set(graded.map(exam => exam.id));
   const completedExams = graded.filter(exam => exam.status === 'closed');
   const attempts = submissions.reduce((sum, row) => sum + row.attempts, 0);
   const passed = submissions.reduce((sum, row) => sum + row.passed_tests, 0);
@@ -90,8 +90,10 @@ export default function StudentDashboard() {
   const resumable = exams.find((exam) => exam.status === 'open' && exam.id === sessionId) || exams.find((exam) => exam.status === 'open');
   const selected = exams.find((exam) => exam.id === selectedExamId)
     || (gradedExamIds.has(resumable?.id) ? resumable : mostRecentGraded) || exams[0];
-  const reviewExam = graded.find(exam => submissions.some(row =>
-    row.session_id === exam.id && row.total_tests > 0 && row.passed_tests < row.total_tests)) || mostRecentGraded;
+  const needsPractice = new Set(submissions.filter(row =>
+    row.total_tests > 0 && row.passed_tests < row.total_tests
+  ).map(row => row.session_id));
+  const reviewExam = graded.find(exam => needsPractice.has(exam.id)) || mostRecentGraded;
   const selectedResults = submissions.filter((row) => row.session_id === selected?.id);
   const practiceRows = submissions.filter(row => row.session_id === reviewExam?.id);
   const reviewQueue = questionsToReview(practiceRows);
