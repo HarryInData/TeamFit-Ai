@@ -360,3 +360,8 @@
   .kinetic .kinetic-hero { padding-inline: 15px; }
   .kinetic .kinetic-actions .portal-button { padding-inline: 10px; }
 }
+
+.kinetic[data-role=student] .assessment-main .kinetic-study-title { display: flex; }
+.kinetic .studio-breadcrumb { display: flex; color: var(--portal-muted); align-items: center; gap: 7px; }
+.kinetic .studio-breadcrumb strong { color: var(--portal-ink); }
+.kinetic .assessment-main > .portal-alert { overflow-wrap: anywhere; }

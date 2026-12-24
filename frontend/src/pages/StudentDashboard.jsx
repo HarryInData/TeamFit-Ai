@@ -122,6 +122,9 @@ export default function StudentDashboard() {
       </Link>
     </StudioHero>
     {error && <div className="portal-alert" role="alert">{error}</div>}
+    {hash && hash !== '#overview' && <header className="assessment-header kinetic-study-title">
+      <h1>{{'#open-exams': 'Practical exams', '#performance': 'My performance', '#marks-report': 'Marks & results'}[hash] || 'Overview'}</h1>
+    </header>}
     <MetricStrip icons={['exams', 'score', 'trophy', 'solved']} items={[
       ['Exams joined', data ? exams.length : '—', `${completedExams.length} graded & closed`],
       [resumable ? 'Current mark' : 'Most recent mark', rankMark == null ? '—' : rankMark + '%', rankExam?.title || 'Awaiting your first grade'],
