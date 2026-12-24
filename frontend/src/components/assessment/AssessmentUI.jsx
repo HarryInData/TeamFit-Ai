@@ -85,9 +85,12 @@ export function AssessmentShell({ role, user, logout, links, displayTools, child
   </main>;
 }
 
-export function MetricStrip({ items }) {
-  return <dl className="assessment-metrics" data-columns={items.length}>{items.map(([label, value, detail]) =>
-    <div key={label}><dt>{label}</dt><dd>{value}</dd>{detail && <small>{detail}</small>}</div>
+export function MetricStrip({ items, icons = [] }) {
+  return <dl className="assessment-metrics" data-columns={items.length}>{items.map(([label, value, detail], index) =>
+    <div key={label}>
+      <dt>{icons[index] && <span className="kinetic-stat-icon"><StudioIcon name={icons[index]} size={20} /></span>}{label}</dt>
+      <dd>{value}</dd>{detail && <small title={detail}>{detail}</small>}
+    </div>
   )}</dl>;
 }
 

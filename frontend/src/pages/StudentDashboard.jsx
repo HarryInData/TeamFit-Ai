@@ -122,7 +122,7 @@ export default function StudentDashboard() {
       </Link>
     </StudioHero>
     {error && <div className="portal-alert" role="alert">{error}</div>}
-    <MetricStrip items={[
+    <MetricStrip icons={['exams', 'score', 'trophy', 'solved']} items={[
       ['Exams joined', data ? exams.length : '—', `${completedExams.length} completed with a grade`],
       [resumable ? 'Current mark' : 'Most recent mark', rankMark == null ? '—' : rankMark + '%', rankExam?.title || 'Awaiting your first grade'],
       ['Rank', myRank ? '#' + myRank.rank : '—', ranked.length ? `Of ${ranked.length} joined students` : 'Rank for selected practical'],

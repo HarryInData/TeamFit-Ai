@@ -219,7 +219,7 @@ export default function ProfessorDashboard() {
       </section>}
       {notice && !error && <div className="assessment-notice" role="status">{notice}<button className="portal-button" onClick={() => setNotice('')}>Dismiss</button></div>}
       {error && <div className="portal-alert" role="alert">{error}</div>}
-      {view === 'overview' && !creating && <><MetricStrip items={[
+      {view === 'overview' && !creating && <><MetricStrip icons={['tasks', 'students', 'score', 'review']} items={[
         ['Active exams', data ? activeCount : '—', 'Accepting submissions'],
         ['Students', data ? data.total_students : '—', 'Unique participants across your exams'],
         ['Class average', currentSummary?.average == null ? '—' : currentSummary.average + '%', 'Selected exam · all joined students'],
