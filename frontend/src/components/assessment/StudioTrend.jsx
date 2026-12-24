@@ -45,7 +45,7 @@ export default function StudioTrend({ rows, title, subtitle, children, empty, fo
         <small>{active.detail}</small>
         <Link to={marks(active.id)} aria-label={'View marks for ' + active.label}><StudioIcon name="open" size={18} /></Link>
       </div>
-      <div className="kinetic-plot" onPointerLeave={event => {
+      <div role="group" aria-label="Exam scores, oldest to newest" className="kinetic-plot" onPointerLeave={event => {
         const focused = document.activeElement;
         setHovered(event.currentTarget.contains(focused) ? focused.dataset.exam : '');
       }}>
@@ -69,7 +69,7 @@ export default function StudioTrend({ rows, title, subtitle, children, empty, fo
           onPointerEnter={event => { if (event.pointerType !== 'touch') setHovered(point.id); }} onFocus={() => setHovered(point.id)} onBlur={() => setHovered('')}
           data-exam={point.id} data-highlight={active.id === point.id} data-position={index + 1} />)}
       </div>
-      <div className="kinetic-chart-labels">
+      <div className="kinetic-chart-labels" aria-hidden="true">
         {points.map((row, index) => <span key={row.id} title={row.label}>{points.length <= 4 ? row.label : 'E' + (index + 1)}</span>)}
       </div>
     </>}
