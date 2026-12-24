@@ -141,3 +141,31 @@
 .kinetic .kinetic-actions .portal-button--primary:hover { background: #eae2ff; border-color: #eae2ff; color: #23143c; }
 .kinetic[data-density=compact] .kinetic-hero { min-height: 200px; padding-block: 24px; }
 .kinetic[data-density=compact] .kinetic-actions { margin-top: 15px; }
+
+.kinetic-starfield i {
+  display: block; width: 9px; height: 9px; color: #fff3d0; position: absolute;
+  background: currentColor; clip-path: polygon(45% 0,55% 0,62% 39%,100% 46%,100% 55%,62% 62%,55% 100%,45% 100%,39% 62%,0 55%,0 46%,39% 39%);
+}
+.kinetic-starfield i:nth-child(1) { top: 18%; left: 4%; }
+.kinetic-starfield i:nth-child(2) { top: 28%; left: 46%; }
+.kinetic-starfield i:nth-child(3) { top: 8%; left: 33%; width: 6px; height: 6px; }
+.kinetic-starfield i:nth-child(4) { top: 63%; left: 52%; }
+.kinetic-starfield i:nth-child(5) { top: 78%; left: 39%; width: 7px; height: 7px; }
+.kinetic-starfield i:nth-child(6) { top: 67%; left: 92%; }
+.kinetic-starfield i:nth-child(7) { top: 11%; left: 57%; width: 7px; height: 7px; }
+@keyframes kinetic-stars { from { opacity: .16; transform: scale(.55); } to { opacity: 1; transform: scale(1.25); } }
+@keyframes kinetic-drift { from { transform: scale(1.005); } to { transform: scale(1.06) translateX(-.45%); } }
+@keyframes kinetic-in { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes kinetic-rotate { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .kinetic[data-motion=on] .kinetic-sky { animation: kinetic-drift 24s ease-in-out alternate infinite; }
+  .kinetic[data-motion=on] .kinetic-starfield i { animation: kinetic-stars 2s ease-in-out infinite alternate; }
+  .kinetic-starfield i:nth-child(even) { animation-delay: -1.6s !important; }
+  .kinetic-starfield i:nth-child(3n) { animation-delay: -.8s !important; }
+  .kinetic[data-motion=on] .kinetic-spin { animation: kinetic-rotate .8s linear infinite; }
+  .kinetic[data-motion=on] .kinetic-intro > * { animation: kinetic-in .56s ease-out backwards; }
+  .kinetic[data-motion=on] .kinetic-intro h1 { animation-delay: 55ms; }
+  .kinetic[data-motion=on] .kinetic-intro p { animation-delay: 100ms; }
+  .kinetic[data-motion=on] .kinetic-actions { animation-delay: 145ms; }
+}
+.kinetic[data-motion=paused] * { transition: none !important; }
