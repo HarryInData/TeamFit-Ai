@@ -28,7 +28,9 @@ export default function StudioLeaders({ summary, exam }) {
       <Link className="kinetic-more" to="#exam-analysis">View all <StudioIcon name="arrow" size={15} /></Link>
     </div>
     <p className="assessment-note">{exam.title}
-      {exam.status === 'open' && summary && <span className="kinetic-live"><i />Live</span>}
+      {exam.status === 'open' && summary && (summary.interrupted
+        ? <span className="kinetic-delay">Refresh delayed</span>
+        : <span className="kinetic-live"><i />Live</span>)}
     </p>
     {rows?.length ? <ol ref={listRef}>
       {rows.map(row => <li key={row.user_name} data-student={row.user_name}>

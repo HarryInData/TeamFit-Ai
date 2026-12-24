@@ -521,3 +521,5 @@
   @keyframes kinetic-pulse { from { box-shadow: 0 0 0 0 #2dd6a155; } to { box-shadow: 0 0 0 7px #2dd6a100; } }
   .kinetic[data-motion=on] .kinetic-live i { animation: kinetic-pulse 2s ease-out infinite; }
 }
+
+.kinetic-delay { margin-left: 8px; color: var(--portal-muted); font-weight: 650; }
