@@ -551,3 +551,17 @@
 }
 
 .kinetic-final { margin-left: 9px; color: var(--portal-muted); font-size: 12px; font-weight: 650; }
+
+.kinetic a.kinetic-pending {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--portal-blue);
+  background: var(--assessment-tint);
+  margin-top: 15px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.kinetic-pending svg:last-child { margin-left: auto; }

@@ -42,5 +42,10 @@ export default function StudioLeaders({ summary, exam, unavailable }) {
         <span>{row.score}<small> / {row.max_score}</small></span>
       </li>)}
     </ol> : <p className="portal-empty">{summary ? 'Standings appear when students join.' : 'Loading standings…'}</p>}
+    {summary?.awaiting > 0 && <Link className="kinetic-pending" to="?submission=awaiting#exam-analysis">
+      <StudioIcon name="students" size={16} />
+      {summary.awaiting} {summary.awaiting === 1 ? 'student' : 'students'} without a submission
+      <StudioIcon name="arrow" size={16} />
+    </Link>}
   </section>;
 }
