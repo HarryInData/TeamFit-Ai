@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/auth';
 import { getStudentDashboard, joinSession, getStudentWorkspace } from '../services/api';
+import StudioTrend from '../components/assessment/StudioTrend';
 import StudioHero from '../components/assessment/StudioHero';
 import StudioIcon from '../components/assessment/StudioIcon';
 import DashboardDisplayTools from '../components/assessment/DashboardDisplayTools';
-import { AssessmentShell, MetricStrip, ScoreChart } from '../components/assessment/AssessmentUI';
+import { AssessmentShell, MetricStrip } from '../components/assessment/AssessmentUI';
 import { filterQuestionResults, questionsToReview } from '../services/studentReview';
 import { percent } from '../services/assessmentReport';
 import './ExamPortal.css';
@@ -30,6 +31,7 @@ export default function StudentDashboard() {
   const [refreshing, setRefreshing] = useState(false);
   const selectedExamId = searchParams.get('marks') || '';
   const [resultFilter, setResultFilter] = useState('all');
+  const [historyScope, setHistoryScope] = useState('graded');
   const [examQuery, setExamQuery] = useState('');
   const [onlyJoined, setOnlyJoined] = useState(false);
   const [rankSnapshot, setRankSnapshot] = useState(null);
@@ -107,6 +109,14 @@ export default function StudentDashboard() {
   const solved = rankExam ? submissions.filter(row => row.session_id === rankExam.id && row.score === row.max_score).length : null;
   const rankMark = rankExam && gradedExamIds.has(rankExam.id) ? percent(rankExam.earned_score, rankExam.possible_score) : null;
 
+  const history = historyScope === 'closed' ? completedExams : exams
+    .filter(exam => gradedExamIds.has(exam.id))
+    .sort((first, second) => Date.parse(second.last_submitted_at) - Date.parse(first.last_submitted_at));
+  const historyRows = history.slice(0, 12).reverse().map(exam => ({
+    id: exam.id, label: exam.title, value: percent(exam.earned_score, exam.possible_score),
+    detail: `${exam.earned_score} of ${exam.possible_score} points`,
+  })).filter(row => row.value != null);
+
   return <AssessmentShell role="Student" user={user} logout={logout}
     displayTools={<DashboardDisplayTools role="student" refreshedAt={refreshedAt} refreshing={refreshing} onRefresh={refresh} />}
     links={[['overview', 'Overview'], ['open-exams', 'Practical exams'], ['performance', 'My performance'], ['marks-report', 'Marks & results']]}>
@@ -132,16 +142,13 @@ export default function StudentDashboard() {
       ['Questions solved', solved == null ? '—' : `${solved} / ${rankExam.questions_total}`, solved == null ? 'Awaiting an exam' : 'Full marks earned'],
     ]} />
     <div className="assessment-split studio-student-progress">
-    <section className="portal-panel" id="performance">
-      <div className="portal-panel-heading"><h2>Performance history</h2></div><p className="assessment-note">Completed practical exams</p>
-      <ScoreChart empty="Scores for completed exams appear here once you have a grade."
-        rows={completedExams.slice(0, 12).reverse().map((exam) => ({
-          id: exam.id, label: exam.title, value: percent(exam.earned_score, exam.possible_score),
-          detail: `${exam.earned_score} / ${exam.possible_score} points`,
-        }))} />
-      <p className="studio-student-history-note">{attempts} graded attempts · {gradedTests ? `${passed} / ${gradedTests} tests passed` : 'No graded tests yet'}</p>
-      {completedExams.length > 12 && <p className="portal-empty">Showing your 12 most recent completed exams. All exams are available in Marks below.</p>}
-    </section>
+    <StudioTrend title="Score history" rows={historyRows}
+      subtitle={historyScope === 'closed' ? 'Final marks from completed exams' : 'Latest grades, including open exams'}
+      empty={historyScope === 'closed' ? 'Completed practicals appear here once graded.' : 'Your scores will appear after your first graded submission.'}>
+      <select aria-label="Score history range" value={historyScope} onChange={event => setHistoryScope(event.target.value)}>
+        <option value="graded">All graded exams</option><option value="closed">Closed exams</option>
+      </select>
+    </StudioTrend>
 
     <section className="portal-panel" aria-label="Review next">
       <div className="portal-panel-heading"><h2>Recommended practice</h2>{reviewExam && <span>{reviewExam.title}</span>}</div>
@@ -178,6 +185,7 @@ export default function StudentDashboard() {
 
     <section className="portal-panel" id="marks-report" aria-busy={refreshing}>
       <div className="portal-panel-heading"><h2>Marks and test results</h2></div>
+      <p className="assessment-note">{attempts} graded attempts · {gradedTests ? `${passed} / ${gradedTests} tests passed on best attempts` : 'No graded tests yet'}</p>
       <div className="assessment-picker-controls">
         <label>Exam<select value={selected?.id || ''} disabled={!exams.length} onChange={(event) => { const params = new URLSearchParams(search); params.set("marks", event.target.value); navigate({pathname,search:"?"+params.toString(),hash}, {replace:true,preventScrollReset:true}); }}>
           {!exams.length && <option value="">No exams joined</option>}
