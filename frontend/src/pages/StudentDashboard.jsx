@@ -123,10 +123,10 @@ export default function StudentDashboard() {
     </StudioHero>
     {error && <div className="portal-alert" role="alert">{error}</div>}
     <MetricStrip icons={['exams', 'score', 'trophy', 'solved']} items={[
-      ['Exams joined', data ? exams.length : '—', `${completedExams.length} completed with a grade`],
+      ['Exams joined', data ? exams.length : '—', `${completedExams.length} graded & closed`],
       [resumable ? 'Current mark' : 'Most recent mark', rankMark == null ? '—' : rankMark + '%', rankExam?.title || 'Awaiting your first grade'],
-      ['Rank', myRank ? '#' + myRank.rank : '—', ranked.length ? `Of ${ranked.length} joined students` : 'Rank for selected practical'],
-      ['Questions solved', solved == null ? '—' : `${solved} / ${rankExam.questions_total}`, rankExam?.title || 'Complete questions to see progress'],
+      ['Class rank', myRank ? '#' + myRank.rank : '—', ranked.length ? `Out of ${ranked.length} students` : 'Awaiting class results'],
+      ['Questions solved', solved == null ? '—' : `${solved} / ${rankExam.questions_total}`, solved == null ? 'Awaiting an exam' : 'Full marks earned'],
     ]} />
     <div className="assessment-split studio-student-progress">
     <section className="portal-panel" id="performance">
