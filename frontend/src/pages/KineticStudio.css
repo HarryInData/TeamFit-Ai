@@ -527,3 +527,11 @@
 .kinetic-skip { position: fixed; left: 12px; top: 12px; z-index: 101; transform: translateY(-200%); }
 .kinetic-skip:focus { transform: none; padding: 12px; background: var(--assessment-card); color: var(--portal-blue); }
 .kinetic #studio-content:focus { outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kinetic *, .kinetic *::before, .kinetic *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
