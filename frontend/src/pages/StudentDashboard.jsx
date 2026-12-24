@@ -19,6 +19,9 @@ export default function StudentDashboard() {
   const {pathname, search, hash} = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const inviteCode = searchParams.get('join')?.slice(0, 40).toUpperCase() || '';
+  useEffect(() => {
+    if (inviteCode && !hash) navigate({pathname, search, hash:'#open-exams'}, {replace:true});
+  }, [inviteCode, hash, navigate, pathname, search]);
   const [data, setData] = useState(null);
   const [refreshedAt, setRefreshedAt] = useState(0);
   const [joinCode, setJoinCode] = useState('');
