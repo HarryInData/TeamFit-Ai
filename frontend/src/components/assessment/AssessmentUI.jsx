@@ -19,7 +19,7 @@ export function AssessmentShell({ role, user, logout, links, displayTools, child
   const activeLabel = links.find(([id]) => id === current)?.[1] || 'Overview';
   const mobileLabels = {overview: 'Home', 'exam-sessions': 'Exams', 'exam-overview': 'Analytics', 'exam-analysis': 'Ranks', 'exam-reports': 'Reports', 'open-exams': 'Exams', performance: 'Progress', 'marks-report': 'Marks'};
   useEffect(() => {
-    if (window.matchMedia('(max-width: 820px)').matches) window.scrollTo({top: 0, behavior: 'instant'});
+    window.scrollTo({top: 0, behavior: 'instant'});
   }, [current]);
   const tools = displayTools ? cloneElement(displayTools, { density, onDensityChange: setDensity }) : null;
   return <main className="assessment-shell kinetic" data-density={density} data-role={role.toLowerCase()} data-view={current}>
@@ -52,7 +52,8 @@ export function AssessmentShell({ role, user, logout, links, displayTools, child
       </div>
     </header>
     <div className="assessment-main">
-      <div className="studio-breadcrumb">{role} workspace <StudioIcon name="next" size={14} /><strong>{activeLabel}</strong></div>
+      {current !== 'overview' && <div className="studio-breadcrumb"><Link to={{pathname, search, hash:'#overview'}}>{role} workspace</Link>
+        <StudioIcon name="next" size={14} /><strong>{activeLabel}</strong></div>}
       {children}
     </div>
     <nav className="studio-mobile-nav" aria-label={role + " mobile navigation"}>{links.map(([id,label]) => <Link key={id} to={{pathname, search, hash: "#" + id}} aria-current={id === current ? "location" : undefined} aria-label={label}><StudioIcon name={id} size={20} />{mobileLabels[id] || label}</Link>)}</nav>
