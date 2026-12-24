@@ -255,3 +255,28 @@
 .kinetic .assessment-main :is(.portal-panel,.assessment-header) .portal-button--primary:hover { filter: brightness(1.06); }
 .kinetic .portal-button:enabled:hover, .kinetic a.portal-button:hover { transform: translateY(-2px); }
 .kinetic .portal-button:active { transform: scale(.975); }
+
+.kinetic .assessment-track {
+  background: var(--studio-track); height: 8px; border-radius: 8px; overflow: hidden;
+}
+.kinetic .assessment-track i { background: var(--studio-blue); transition: width .6s ease-out; }
+.kinetic .assessment-chart li { gap: 8px; }
+.kinetic .assessment-chart li>div:first-child { color: var(--portal-ink); }
+.kinetic .assessment-chart li:nth-child(3n+2) .assessment-track i { background: #3fbaa4; }
+.kinetic .assessment-chart li:nth-child(3n) .assessment-track i { background: #ea996c; }
+.kinetic .assessment-chart { margin-top: 20px; }
+.kinetic .assessment-table { color: var(--portal-ink); }
+.kinetic .assessment-table-wrap { border-radius: 12px; }
+.kinetic .assessment-table tbody tr:nth-child(even) { background: transparent; }
+.kinetic .assessment-table tbody tr:hover { background: var(--assessment-tint); }
+.kinetic .assessment-table :is(td,th) { font-size: 13px; }
+.kinetic .assessment-table tbody th { color: var(--portal-ink); }
+.kinetic .assessment-table thead { background: var(--assessment-bg); }
+.kinetic .assessment-table thead th { font-size: 12px; }
+.kinetic :is(.assessment-analysis-card,.assessment-authoring-index,.assessment-report-toolbar,.portal-test-case,.portal-ai-question,.portal-test-cases) {
+  border-color: var(--portal-line); background: var(--assessment-bg); color: var(--portal-ink);
+}
+.kinetic .assessment-tabs button[aria-pressed=true] { color: var(--portal-blue); background: var(--assessment-tint); }
+.kinetic .assessment-shell .assessment-chart { min-width: 0; }
+.kinetic .studio-status[data-tone=success] { --status-bg: #dff9ed; --status-fg: #096748; }
+:root[data-theme=dark] .kinetic .studio-status[data-tone=success] { --status-bg: #173d37; --status-fg: #78e2bb; }
