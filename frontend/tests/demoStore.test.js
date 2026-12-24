@@ -52,5 +52,5 @@ test('Preview standings respect membership and student role', () => {
   store.login('demo.professor@teamfit.ai', pw);
   assert.throws(standings);
   store.login('demo.student@teamfit.ai', pw);
-  assert.throws(() => store.request('/session/demo-draft/leaderboard'));
+  assert.throws(() => store.request('/session/demo-algorithms/leaderboard'), /Join this demo exam first/);
 });
