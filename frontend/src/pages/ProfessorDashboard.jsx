@@ -191,7 +191,7 @@ export default function ProfessorDashboard() {
     || filtered.find((session) => session.status === 'open') || filtered[0];
 
   const sync = draftStatus(draft.status, Boolean(draft.draft));
-  const currentSummary = liveSummary?.id === selected?.id ? liveSummary : null;
+  const currentSummary = selected && liveSummary?.id === selected.id ? liveSummary : null;
   const questionRows = currentSummary?.questionRows || [];
   const weakest = questionRows.filter(row => row.value != null && row.value < 100).reduce((low, row) => !low || row.value < low.value ? row : low, null);
   const viewTitles = {overview: 'Assessment overview', 'exam-sessions': 'Manage exams', 'exam-overview': 'Class analytics', 'exam-analysis': 'Leaderboard', 'exam-reports': 'Reports & marksheets'};
@@ -222,7 +222,7 @@ export default function ProfessorDashboard() {
       {view === 'overview' && !creating && <><MetricStrip icons={['tasks', 'students', 'score', 'review']} items={[
         ['Active exams', data ? activeCount : '—', 'Accepting submissions'],
         ['Students', data ? data.total_students : '—', 'Across all exams'],
-        ['Class average', currentSummary?.average == null ? '—' : currentSummary.average + '%', 'Selected exam'],
+        ['Class average', currentSummary?.average == null ? '—' : currentSummary.average + '%', selected?.title || 'Awaiting the first grade'],
         ['Submissions', currentSummary?.submitted.size ?? '—', currentSummary ? `Of ${currentSummary.joined} students` : 'Selected exam'],
       ]} />
       {selected && <><section className="portal-panel studio-active-exam"><div className="studio-section-heading"><div><p className="portal-eyebrow">SELECTED ASSESSMENT</p><h2>{selected.title}</h2></div><Link className="portal-button portal-button--primary" to="#exam-overview">View analytics</Link></div><div className="studio-exam-meta"><StudioStatus tone={examStatus(selected.status).tone}>{examStatus(selected.status).label}</StudioStatus><span>{currentSummary?.joined ?? selected.member_count} joined</span><span>{currentSummary ? currentSummary.submitted.size + ' submitted' : 'Loading results'}</span><span>Join code <strong className="assessment-code">{selected.join_code}</strong></span>{currentSummary?.capturedAt && <span>As of {new Date(currentSummary.capturedAt).toLocaleTimeString()}</span>}</div></section>
@@ -314,7 +314,7 @@ export default function ProfessorDashboard() {
         </fieldset>
       </form>}
 
-      <section className="portal-panel assessment-exam-picker" id="exam-sessions" hidden={view === 'overview'}>
+      <section className="portal-panel assessment-exam-picker" id="exam-sessions" hidden={view === 'overview' && sessions.length > 0}>
         <div className="portal-panel-heading"><h2>{view === 'overview' ? 'Your assessments' : 'Select assessment'}</h2><button className="portal-button" onClick={() => { setRefreshVersion((count) => count + 1); refresh(); }} disabled={refreshing}>{refreshing ? 'Refreshing…' : 'Refresh'}</button></div>
         {sessions.length > 1 && <label className="assessment-filter">Find an exam<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by title" /></label>}
         <div className="assessment-picker-controls">
