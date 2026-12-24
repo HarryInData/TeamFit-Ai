@@ -238,7 +238,7 @@ export default function ProfessorDashboard() {
           <p className="assessment-note">{selected.title} · Average marks by question</p>
           <ScoreChart rows={questionRows} />
         </section>
-        <StudioLeaders summary={currentSummary} exam={selected} />
+        <StudioLeaders key={selected.id} summary={currentSummary} exam={selected} />
       </div>}
       </>}
 
