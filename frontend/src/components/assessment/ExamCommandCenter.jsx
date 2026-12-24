@@ -29,7 +29,9 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
   useEffect(() => {
     const controller = new AbortController();
     let timer;
+    let pending = false;
     async function requestSnapshot() {
+      pending = true;
       try {
         const data = await getExamAnalysis(exam.id, controller.signal);
         if (controller.signal.aborted) return;
@@ -39,17 +41,26 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
       } catch (error) {
         if (!controller.signal.aborted) setProblem(error.message);
       } finally {
-        if (exam.status === 'open' && !controller.signal.aborted) {
+        pending = false;
+        if (exam.status === 'open' && !controller.signal.aborted && !document.hidden) {
           timer = window.setTimeout(tick, 5000);
         }
       }
     }
     function tick() {
-      if (document.hidden) timer = window.setTimeout(tick, 5000);
-      else requestSnapshot();
+      if (!document.hidden) requestSnapshot();
     }
+    function resume() {
+      window.clearTimeout(timer);
+      if (!document.hidden && !pending) requestSnapshot();
+    }
+    if (exam.status === 'open') document.addEventListener('visibilitychange', resume);
     requestSnapshot();
-    return () => { controller.abort(); window.clearTimeout(timer); };
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', resume);
+    };
   }, [exam.id, exam.status, refreshVersion, retryVersion]);
 
   const board = snapshot?.leaderboard ?? [];
