@@ -113,7 +113,9 @@ export default function StudentDashboard() {
     : rankSnapshot?.id !== rankExamId ? 'Loading class rank…'
       : rankSnapshot.failed ? 'Rank unavailable · Refresh to retry' : 'Awaiting class results';
   const myRank = ranked.find(row => row.user_name === user?.name);
-  const solved = rankExam ? submissions.filter(row => row.session_id === rankExam.id && row.max_score > 0 && row.score === row.max_score).length : null;
+  const solved = rankExam ? submissions.filter(row =>
+    row.session_id === rankExam.id && row.total_tests > 0 && row.passed_tests === row.total_tests
+  ).length : null;
   const rankMark = rankExam && gradedExamIds.has(rankExam.id) ? percent(rankExam.earned_score, rankExam.possible_score) : null;
 
   const allScores = scoreReadings(historyScope === 'closed' ? completedExams : graded);
@@ -143,7 +145,7 @@ export default function StudentDashboard() {
       ['Exams joined', data ? exams.length : '—', `${completedExams.length} graded & closed`],
       [resumable ? 'Current mark' : 'Most recent mark', rankMark == null ? '—' : rankMark + '%', rankExam?.title || 'Awaiting your first grade'],
       [resumable ? 'Class rank' : 'Final rank', myRank ? '#' + myRank.rank : '—', ranked.length ? `Out of ${ranked.length} students` : rankMessage],
-      ['Questions solved', solved == null ? '—' : `${solved} / ${rankExam.questions_total}`, solved == null ? 'Awaiting an exam' : 'Full marks earned'],
+      ['Questions solved', solved == null ? '—' : `${solved} / ${rankExam.questions_total}`, solved == null ? 'Awaiting an exam' : 'All tests passed'],
     ]} />
     <div className="assessment-split studio-student-progress">
     <StudioTrend title="Score history" rows={historyRows}
