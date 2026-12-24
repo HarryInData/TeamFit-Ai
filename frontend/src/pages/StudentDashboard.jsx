@@ -8,6 +8,7 @@ import StudioIcon from '../components/assessment/StudioIcon';
 import DashboardDisplayTools from '../components/assessment/DashboardDisplayTools';
 import { AssessmentShell, MetricStrip } from '../components/assessment/AssessmentUI';
 import { filterQuestionResults, questionsToReview } from '../services/studentReview';
+import { gradedHistory, scoreReadings } from '../services/gradeHistory';
 import { percent } from '../services/assessmentReport';
 import './ExamPortal.css';
 import './AssessmentDashboard.css';
@@ -80,13 +81,12 @@ export default function StudentDashboard() {
   const visibleExams = available.filter((exam) => (!onlyJoined || joinedIds.has(exam.id))
     && (exam.title + ' ' + exam.created_by).toLowerCase().includes(examQuery.trim().toLowerCase()));
   const gradedExamIds = new Set(submissions.map((row) => row.session_id));
-  const completedExams = exams.filter((exam) => exam.status === 'closed' && gradedExamIds.has(exam.id))
-    .sort((first, second) => Date.parse(second.last_submitted_at) - Date.parse(first.last_submitted_at));
+  const graded = gradedHistory(exams, submissions);
+  const completedExams = graded.filter(exam => exam.status === 'closed');
   const attempts = submissions.reduce((sum, row) => sum + row.attempts, 0);
   const passed = submissions.reduce((sum, row) => sum + row.passed_tests, 0);
   const gradedTests = submissions.reduce((sum, row) => sum + row.total_tests, 0);
-  const mostRecentGraded = exams.filter((exam) => gradedExamIds.has(exam.id))
-    .reduce((latest, exam) => !latest || Date.parse(exam.last_submitted_at) > Date.parse(latest.last_submitted_at) ? exam : latest, null);
+  const mostRecentGraded = graded[0];
   const resumable = exams.find((exam) => exam.status === 'open' && exam.id === sessionId) || exams.find((exam) => exam.status === 'open');
   const selected = exams.find((exam) => exam.id === selectedExamId)
     || (gradedExamIds.has(resumable?.id) ? resumable : mostRecentGraded) || exams[0];
@@ -115,14 +115,7 @@ export default function StudentDashboard() {
   const solved = rankExam ? submissions.filter(row => row.session_id === rankExam.id && row.max_score > 0 && row.score === row.max_score).length : null;
   const rankMark = rankExam && gradedExamIds.has(rankExam.id) ? percent(rankExam.earned_score, rankExam.possible_score) : null;
 
-  const history = exams
-    .filter(exam => gradedExamIds.has(exam.id) && (historyScope !== 'closed' || exam.status === 'closed'))
-    .sort((first, second) => Date.parse(second.last_submitted_at) - Date.parse(first.last_submitted_at));
-  const allScores = history.map(exam => ({
-    id: exam.id, label: exam.title, value: percent(exam.earned_score, exam.possible_score),
-    submittedAt: exam.last_submitted_at,
-    detail: `${exam.earned_score} of ${exam.possible_score} points`,
-  })).filter(row => row.value != null);
+  const allScores = scoreReadings(historyScope === 'closed' ? completedExams : graded);
   const historyRows = allScores.slice(0, 12).reverse();
 
   return <AssessmentShell role="Student" user={user} logout={logout}
