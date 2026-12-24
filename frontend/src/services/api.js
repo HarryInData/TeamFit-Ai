@@ -295,8 +295,10 @@ export async function closeExam(sessionId) {
   });
 }
 
-export async function getLeaderboard(sessionId) {
-  return apiFetch(`${API_BASE}/session/${sessionId}/leaderboard`, { headers: authHeaders() });
+export async function getLeaderboard(sessionId, signal) {
+  return apiFetch(API_BASE + '/session/' + encodeURIComponent(sessionId) + '/leaderboard', {
+    headers: authHeaders(), cache: 'no-store', signal,
+  });
 }
 
 export async function runExamQuestion(sessionId, questionId, code, languageId = 71, submit = true) {
