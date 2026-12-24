@@ -1,7 +1,7 @@
 import { DASHBOARD_DENSITIES, normalizeDashboardDensity, formatDashboardRefreshTime } from '../../services/dashboardDisplay';
 import StudioIcon from './StudioIcon';
 
-export default function DashboardDisplayTools({ density, onDensityChange, refreshedAt, refreshing, onRefresh }) {
+export default function DashboardDisplayTools({ density, onDensityChange, refreshedAt, refreshing, onRefresh, motionPaused, onMotionChange }) {
   const selectedDensity = normalizeDashboardDensity(density);
   const description = formatDashboardRefreshTime(refreshedAt);
   return <div className="dashboard-display-tools" aria-label="Dashboard display controls">
@@ -15,6 +15,7 @@ export default function DashboardDisplayTools({ density, onDensityChange, refres
         <label>Spacing<select value={selectedDensity} onChange={(event) => onDensityChange(normalizeDashboardDensity(event.target.value))}>
           {DASHBOARD_DENSITIES.map(option => <option key={option} value={option}>{option === 'comfortable' ? 'Comfortable' : 'Compact'}</option>)}
         </select></label>
+        <label className="kinetic-pause"><input type="checkbox" checked={motionPaused} onChange={event => onMotionChange(event.target.checked)} /> Pause animations</label>
         <small>{description}</small>
       </div>
     </details>

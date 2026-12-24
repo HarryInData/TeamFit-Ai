@@ -7,6 +7,9 @@ import './StudioStatus.css';
 
 export function AssessmentShell({ role, user, logout, links, displayTools, children }) {
   const { hash, pathname, search } = useLocation();
+  const [motionPaused, setMotionPaused] = useState(() => {
+    try { return localStorage.getItem('teamfit_pause_motion') === 'yes'; } catch { return false; }
+  });
   const { theme, setTheme } = useTheme();
   const nextTheme = theme === 'dark' ? 'light' : 'dark';
   const [density, setDensity] = useState(() => {
@@ -37,8 +40,13 @@ export function AssessmentShell({ role, user, logout, links, displayTools, child
       document.removeEventListener('keydown', dismiss);
     };
   }, []);
-  const tools = displayTools ? cloneElement(displayTools, { density, onDensityChange: setDensity }) : null;
-  return <main className="assessment-shell kinetic" data-density={density} data-role={role.toLowerCase()} data-view={current}>
+  const tools = displayTools ? cloneElement(displayTools, {
+    density, onDensityChange: setDensity, motionPaused, onMotionChange: (paused) => {
+      setMotionPaused(paused);
+      try { localStorage.setItem('teamfit_pause_motion', paused ? 'yes' : 'no'); } catch { /* Storage is optional. */ }
+    },
+  }) : null;
+  return <main className="assessment-shell kinetic" data-motion={motionPaused ? "paused" : "on"} data-density={density} data-role={role.toLowerCase()} data-view={current}>
     <header className="kinetic-top">
       <div className="kinetic-top-inner">
         <Link to={{pathname, search, hash: '#overview'}} className="assessment-brand">
