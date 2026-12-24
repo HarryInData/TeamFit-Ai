@@ -158,7 +158,12 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
       {visible.length > 8 && <button className="portal-button assessment-table-more" onClick={() => setExpanded((value) => !value)}>
         {expanded ? 'Show first 8' : 'View all ' + visible.length + ' students'}
       </button>}
-      {!visible.length && <p className="portal-empty">{board.length ? 'No students match these filters.' : 'Students will appear here as they join.'}</p>}
+      {!visible.length && <div className="portal-empty">{board.length ? <>
+        No students match these filters. <button type="button" className="portal-button" onClick={() => {
+          setSearch('');
+          setSubmissionFilter('all');
+        }}>Clear filters</button>
+      </> : 'Students will appear here as they join.'}</div>}
       </section>
     </div>)}
   </section>;
