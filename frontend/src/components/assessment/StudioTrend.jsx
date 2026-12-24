@@ -66,7 +66,7 @@ export default function StudioTrend({ rows, title, subtitle, children, empty, fo
           aria-label={`${point.label} · ${point.value}% · ${point.detail} · View marks`}
           title={point.label + ' · ' + point.value + '%'}
           style={{left: point.x / (width + 8) * 100 + '%', top: (point.y + 10) / (height + 20) * 100 + '%'}}
-          onPointerEnter={() => setHovered(point.id)} onFocus={() => setHovered(point.id)} onBlur={() => setHovered('')}
+          onPointerEnter={event => { if (event.pointerType !== 'touch') setHovered(point.id); }} onFocus={() => setHovered(point.id)} onBlur={() => setHovered('')}
           data-exam={point.id} data-highlight={active.id === point.id} data-position={index + 1} />)}
       </div>
       <div className="kinetic-chart-labels">
