@@ -163,7 +163,7 @@ export default function StudentDashboard() {
       rankExam ? percent(solved, rankExam.questions_total) : null]} icons={['exams', 'score', 'trophy', 'solved']} items={[
       ['Exams joined', data ? exams.length : '—', `${completedExams.length} graded & closed`],
       [resumable ? 'Current mark' : 'Most recent mark', rankMark == null ? '—' : rankMark + '%', rankExam?.title || 'Awaiting your first grade'],
-      [resumable ? 'Class rank' : 'Final rank', myRank ? '#' + myRank.rank : '—', ranked.length ? `Out of ${ranked.length} students` : rankMessage],
+      [resumable ? 'Class rank' : 'Final rank', myRank ? '#' + myRank.rank : '—', myRank && ranked.length ? `Out of ${ranked.length} ${ranked.length === 1 ? 'student' : 'students'}` : rankMessage],
       ['Questions solved', solved == null ? '—' : `${solved} / ${rankExam.questions_total}`, solved == null ? 'Awaiting an exam' : 'All tests passed'],
     ]} />
     <div className="assessment-split studio-student-progress">
