@@ -549,3 +549,5 @@
   background: var(--assessment-bg);
   text-overflow: ellipsis;
 }
+
+.kinetic-final { margin-left: 9px; color: var(--portal-muted); font-size: 12px; font-weight: 650; }

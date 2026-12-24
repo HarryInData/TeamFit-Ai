@@ -28,6 +28,7 @@ export default function StudioLeaders({ summary, exam, unavailable }) {
       <Link className="kinetic-more" to="#exam-analysis">View all <StudioIcon name="arrow" size={15} /></Link>
     </div>
     <p className="assessment-note">{exam.title}
+      {exam.status === 'closed' && <span className="kinetic-final">Final</span>}
       {exam.status === 'open' && summary && (summary.interrupted
         ? <span className="kinetic-delay">Refresh delayed</span>
         : <span className="kinetic-live"><i />Live</span>)}
