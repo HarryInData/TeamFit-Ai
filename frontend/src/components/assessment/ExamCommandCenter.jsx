@@ -86,7 +86,14 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
   }, [exam.id, snapshot, onSummary, problem]);
   const [sort, setSort] = useState('rank');
   const [expanded, setExpanded] = useState(false);
-  const [submissionFilter, setSubmissionFilter] = useState('all');
+  const submissionFilter = new URLSearchParams(urlSearch).get('submission') === 'awaiting' ? 'awaiting'
+    : new URLSearchParams(urlSearch).get('submission') === 'submitted' ? 'submitted' : 'all';
+  function setSubmissionFilter(value) {
+    const params = new URLSearchParams(urlSearch);
+    if (value === 'all') params.delete('submission');
+    else params.set('submission', value);
+    navigate({ pathname, search: params.toString(), hash }, { replace: true, preventScrollReset: true });
+  }
   const visible = board.filter((student) => student.user_name.toLowerCase().includes(search.trim().toLowerCase())
     && (submissionFilter === 'all' || participants.has(student.user_name) === (submissionFilter === 'submitted')));
 
