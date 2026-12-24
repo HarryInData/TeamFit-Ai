@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { useSearchParams, BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/auth';
 import { ThemeProvider } from '../context/ThemeContext';
 import { demoStore } from '../services/demoStore';
@@ -13,7 +13,8 @@ const credentials={student:'demo.student@teamfit.ai',professor:'demo.professor@t
 const passwordValue='TeamFitDemo123!';
 
 function DemoLogin({onLogin}) {
-  const [email,setEmail]=useState(credentials.student);
+  const [params] = useSearchParams();
+  const [email,setEmail]=useState(params.get('role') === 'professor' ? credentials.professor : credentials.student);
   const [password,setPassword]=useState(passwordValue);
   const [error,setError]=useState('');
   return <main className="demo-login"><section className="demo-login-card">
