@@ -44,3 +44,13 @@ test('The dashboard receives the same class positions as the live workspace with
     session_id: 'demo-live', leaderboard,
   });
 });
+
+test('Preview standings respect membership and student role', () => {
+  const store = createDemoStore();
+  const standings = () => store.request('/session/demo-live/leaderboard');
+  assert.throws(standings);
+  store.login('demo.professor@teamfit.ai', pw);
+  assert.throws(standings);
+  store.login('demo.student@teamfit.ai', pw);
+  assert.throws(() => store.request('/session/demo-draft/leaderboard'));
+});
