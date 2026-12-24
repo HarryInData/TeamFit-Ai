@@ -187,10 +187,11 @@ export default function ProfessorDashboard() {
 
   const sessions = data?.sessions || [];
   const activeCount = sessions.filter((session) => session.status === 'open').length;
-  const filtered = sessions.filter((session) => (filter === 'all' || session.status === filter)
+  const filtered = view === 'overview' ? sessions : sessions.filter((session) => (filter === 'all' || session.status === filter)
     && session.title.toLowerCase().includes(query.trim().toLowerCase()));
   const selected = filtered.find((session) => session.id === examId)
-    || filtered.find((session) => session.status === 'open') || filtered[0];
+    || filtered.find((session) => session.status === 'open')
+    || filtered.find((session) => session.status === 'closed') || filtered[0];
 
   const sync = draftStatus(draft.status, Boolean(draft.draft));
   const currentSummary = selected && liveSummary?.id === selected.id ? liveSummary : null;
