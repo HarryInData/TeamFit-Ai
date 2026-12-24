@@ -1,10 +1,14 @@
 import { useLocation, Link } from 'react-router-dom';
 import { cloneElement, useEffect, useState } from 'react';
 import { dashboardDensityKey, normalizeDashboardDensity } from '../../services/dashboardDisplay';
+import StudioIcon from './StudioIcon';
+import { useTheme } from '../../context/useTheme';
 import './StudioStatus.css';
 
 export function AssessmentShell({ role, user, logout, links, displayTools, children }) {
   const { hash, pathname, search } = useLocation();
+  const { theme, setTheme } = useTheme();
+  const nextTheme = theme === 'dark' ? 'light' : 'dark';
   const [density, setDensity] = useState(() => {
     try { return normalizeDashboardDensity(localStorage.getItem(dashboardDensityKey(role))); } catch { return 'comfortable'; }
   });
@@ -18,22 +22,40 @@ export function AssessmentShell({ role, user, logout, links, displayTools, child
     if (window.matchMedia('(max-width: 820px)').matches) window.scrollTo({top: 0, behavior: 'instant'});
   }, [current]);
   const tools = displayTools ? cloneElement(displayTools, { density, onDensityChange: setDensity }) : null;
-  return <main className="assessment-shell" data-density={density} data-role={role.toLowerCase()} data-view={current}>
-    <aside className="assessment-sidebar">
-      <Link to="#overview" className="assessment-brand"><b>TF</b><span>TeamFit <small>AI</small></span></Link>
-      <span className="assessment-role">{role === "Professor" ? "Faculty" : "Student"} workspace</span>
-      <nav aria-label={role + ' dashboard'}>
-        {links.map(([id, label]) => <Link key={id} to={'#' + id} aria-current={id === current ? 'location' : undefined}>{label}</Link>)}
-      </nav>
-      <div className="assessment-account">
-        <span className="assessment-avatar" aria-hidden="true">{user?.name?.slice(0, 2).toUpperCase() || 'TF'}</span>
-        <div><strong>{user?.name}</strong><small>{role}</small></div>
-        <button type="button" onClick={logout}>Log out</button>
+  return <main className="assessment-shell kinetic" data-density={density} data-role={role.toLowerCase()} data-view={current}>
+    <header className="kinetic-top">
+      <div className="kinetic-top-inner">
+        <Link to={{pathname, search, hash: '#overview'}} className="assessment-brand">
+          <b><StudioIcon name="code" size={25} /></b><span>TeamFit<span className="kinetic-ai"> AI</span></span>
+        </Link>
+        <nav aria-label={role + ' dashboard'}>
+          {links.map(([id, label]) => <Link key={id} to={{ pathname, search, hash: '#' + id }} aria-current={id === current ? 'location' : undefined}>
+            <StudioIcon name={id} size={17} />{label}
+          </Link>)}
+        </nav>
+        <div className="kinetic-utilities">
+          {tools}
+          <button type="button" className="kinetic-icon" aria-label={'Switch to ' + nextTheme + ' mode'}
+            title={'Switch to ' + nextTheme + ' mode'} onClick={() => setTheme(nextTheme)}>
+            <StudioIcon name={nextTheme === 'dark' ? 'theme' : 'light'} />
+          </button>
+          <details className="kinetic-menu kinetic-account">
+            <summary aria-label="Account menu">
+              <span className="assessment-avatar" aria-hidden="true">{user?.name?.split(' ').filter(part => !part.startsWith('(')).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'TF'}</span>
+              <StudioIcon name="expand" size={15} />
+            </summary>
+            <div><strong>{user?.name}</strong><small>{role}</small>
+              <button type="button" onClick={logout}><StudioIcon name="logout" size={16} />Log out</button>
+            </div>
+          </details>
+        </div>
       </div>
-    </aside>
-    <header className="studio-mobile-appbar"><Link to={{ pathname, search, hash: "#overview" }}>TeamFit AI</Link><span>{role === "Professor" ? "Faculty" : "Student"}{user?.demo ? " · Demo" : ""}</span><details className="studio-mobile-account"><summary>Account</summary><div><strong>{user?.name}</strong><small>{role}</small><button type="button" onClick={logout}>Log out</button></div></details></header>
-    <div className="assessment-main"><header className="studio-topbar"><span className="studio-breadcrumb">{role === "Professor" ? "Faculty studio" : "Student studio"} <span aria-hidden="true">/</span> <strong>{activeLabel}</strong></span>{tools}</header>{children}</div>
-    <nav className="studio-mobile-nav" aria-label={role + " mobile navigation"}>{links.map(([id,label]) => <Link key={id} to={{pathname, search, hash: "#" + id}} aria-current={id === current ? "location" : undefined} aria-label={label}>{mobileLabels[id] || label}</Link>)}</nav>
+    </header>
+    <div className="assessment-main">
+      <div className="studio-breadcrumb">{role} workspace <StudioIcon name="next" size={14} /><strong>{activeLabel}</strong></div>
+      {children}
+    </div>
+    <nav className="studio-mobile-nav" aria-label={role + " mobile navigation"}>{links.map(([id,label]) => <Link key={id} to={{pathname, search, hash: "#" + id}} aria-current={id === current ? "location" : undefined} aria-label={label}><StudioIcon name={id} size={20} />{mobileLabels[id] || label}</Link>)}</nav>
   </main>;
 }
 
