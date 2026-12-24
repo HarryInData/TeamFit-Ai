@@ -30,7 +30,7 @@ export default function StudentDashboard() {
   const [loadingExam, setLoadingExam] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const selectedExamId = searchParams.get('marks') || '';
-  const [resultFilter, setResultFilter] = useState('all');
+  const [questionScope, setQuestionScope] = useState(null);
   const [historyScope, setHistoryScope] = useState('graded');
   const [examQuery, setExamQuery] = useState('');
   const [onlyJoined, setOnlyJoined] = useState(false);
@@ -94,6 +94,7 @@ export default function StudentDashboard() {
   const selectedResults = submissions.filter((row) => row.session_id === selected?.id);
   const reviewQueue = questionsToReview(selectedResults);
   const [focus] = reviewQueue;
+  const resultFilter = questionScope?.id === selected?.id && questionScope ? questionScope.value : 'all';
   const visibleResults = filterQuestionResults(selectedResults, resultFilter);
   const rankExam = resumable || mostRecentGraded;
   const rankExamId = rankExam?.id;
@@ -208,7 +209,7 @@ export default function StudentDashboard() {
       {focus && reviewExam?.id === selected?.id && <div className="assessment-review"><h3>What to review</h3>
         <p><strong>{focus.concept || focus.question_title}</strong> · {focus.passed_tests}/{focus.total_tests} tests passed for {focus.question_title}. {selected?.status === 'open' ? 'Review the problem and rerun its examples.' : 'Reopen the question to review the problem and examples.'}</p>
       </div>}
-      {selectedResults.length > 0 && <label className="assessment-filter">Question results<select value={resultFilter} onChange={(event) => setResultFilter(event.target.value)}>
+      {selectedResults.length > 0 && <label className="assessment-filter">Question results<select value={resultFilter} onChange={(event) => setQuestionScope({id: selected.id, value: event.target.value})}>
         <option value="all">All graded questions</option><option value="review">Needs practice</option><option value="solved">All tests passed</option>
       </select></label>}
       {visibleResults.length ? <><div className="assessment-table-wrap studio-desktop-table"><table className="assessment-table">
