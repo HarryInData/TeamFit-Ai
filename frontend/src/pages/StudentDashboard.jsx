@@ -103,10 +103,13 @@ export default function StudentDashboard() {
     const controller = new AbortController();
     getLeaderboard(rankExamId, controller.signal).then(snapshot => {
       if (!controller.signal.aborted) setRankSnapshot({id: rankExamId, rows: snapshot.leaderboard || []});
-    }).catch(() => { if (!controller.signal.aborted) setRankSnapshot({id: rankExamId, rows: []}); });
+    }).catch(() => { if (!controller.signal.aborted) setRankSnapshot({id: rankExamId, rows: [], failed: true}); });
     return () => controller.abort();
   }, [rankExamId, refreshedAt]);
   const ranked = rankExamId && rankSnapshot?.id === rankExamId ? rankSnapshot.rows : [];
+  const rankMessage = !rankExamId ? 'Join an exam for class results'
+    : rankSnapshot?.id !== rankExamId ? 'Loading class rank…'
+      : rankSnapshot.failed ? 'Rank unavailable · Refresh to retry' : 'Awaiting class results';
   const myRank = ranked.find(row => row.user_name === user?.name);
   const solved = rankExam ? submissions.filter(row => row.session_id === rankExam.id && row.max_score > 0 && row.score === row.max_score).length : null;
   const rankMark = rankExam && gradedExamIds.has(rankExam.id) ? percent(rankExam.earned_score, rankExam.possible_score) : null;
@@ -142,7 +145,7 @@ export default function StudentDashboard() {
       rankExam ? percent(solved, rankExam.questions_total) : null]} icons={['exams', 'score', 'trophy', 'solved']} items={[
       ['Exams joined', data ? exams.length : '—', `${completedExams.length} graded & closed`],
       [resumable ? 'Current mark' : 'Most recent mark', rankMark == null ? '—' : rankMark + '%', rankExam?.title || 'Awaiting your first grade'],
-      ['Class rank', myRank ? '#' + myRank.rank : '—', ranked.length ? `Out of ${ranked.length} students` : 'Awaiting class results'],
+      ['Class rank', myRank ? '#' + myRank.rank : '—', ranked.length ? `Out of ${ranked.length} students` : rankMessage],
       ['Questions solved', solved == null ? '—' : `${solved} / ${rankExam.questions_total}`, solved == null ? 'Awaiting an exam' : 'Full marks earned'],
     ]} />
     <div className="assessment-split studio-student-progress">
