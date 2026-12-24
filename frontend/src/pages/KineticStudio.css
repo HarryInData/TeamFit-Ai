@@ -375,3 +375,23 @@
 .kinetic .assessment-brand { text-decoration: none; }
 .kinetic .kinetic-menu[open] summary { color: var(--portal-blue); }
 .kinetic .assessment-shell .assessment-metrics small { text-overflow: ellipsis; }
+
+/* Match controls inherited from the original exam portal to both studio schemes. */
+:root[data-theme] .assessment-shell.kinetic .assessment-main :is(.portal-panel, .assessment-analysis-card) {
+  background: var(--assessment-card); border-color: var(--portal-line); color: var(--portal-ink);
+}
+:root[data-theme] .kinetic .kinetic-hero .kinetic-actions .portal-button {
+  color: white; border-color: #f7f2ff70; background: #130d3299; font-size: 14px;
+}
+:root[data-theme] .kinetic .kinetic-hero .kinetic-actions .portal-button--primary { color: #241b41; background: #fff; border-color: #fff; }
+:root[data-theme] .kinetic .kinetic-hero .kinetic-actions .portal-button:hover { color: white; background: #392c61; }
+:root[data-theme] .kinetic .kinetic-hero .kinetic-actions .portal-button--primary:hover { color: #231338; background: #eae0ff; }
+.kinetic .kinetic-account summary { display: flex; align-items: center; justify-content: center; height: auto; }
+.kinetic .kinetic-account summary svg { display: block; }
+.kinetic .assessment-main .assessment-metrics > div { grid-template-columns: minmax(0,1fr); }
+.kinetic .kinetic-menu > div { visibility: hidden; }
+.kinetic .kinetic-menu[open] > div { visibility: visible; }
+.kinetic-top-inner .kinetic-account .assessment-avatar { flex-shrink: 0; }
+.kinetic-top-inner .kinetic-account summary { flex-direction: row; }
+.kinetic .kinetic-account summary::marker { content: ''; }
+.kinetic .kinetic-settings .kinetic-pause input { width: 16px; height: 16px; }
