@@ -163,7 +163,8 @@ export default function StudentDashboard() {
         <span className="kinetic-practice-icon"><StudioIcon name="practice" size={21} /></span>
         <div><strong>{row.question_title}</strong><span>{[row.concept, `${row.passed_tests}/${row.total_tests} tests passed`].filter(Boolean).join(' · ')}</span></div>
         {reviewExam && <button type="button" className="kinetic-icon" aria-label={'Review ' + row.question_title} disabled={Boolean(loadingExam)} onClick={() => reviewExam.status === 'open' ? enterExam(row.session_id, row.question_id) : reviewClosedExam(reviewExam, row.question_id)}><StudioIcon name="next" size={18} /></button>}
-      </li>)}</ul> : <p className="assessment-note">Your graded results will show which questions may need more practice.</p>}
+      </li>)}</ul> : <p className="assessment-note">{selectedResults.length && selectedResults.every(row => row.total_tests > 0 && row.passed_tests === row.total_tests)
+        ? 'All submitted questions passed every test.' : 'Submit a solution to see which questions need more practice.'}</p>}
     </section>
     </div>
 
