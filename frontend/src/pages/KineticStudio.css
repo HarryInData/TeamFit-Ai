@@ -176,3 +176,36 @@
 .kinetic[data-role=student]:not([data-view=marks-report]) #marks-report { display: none; }
 .kinetic[data-role=professor][data-view=overview] .assessment-exam-picker { display: none; }
 .kinetic .assessment-main > [hidden] { display: none; }
+
+.kinetic .assessment-metrics[data-columns="4"] {
+  grid-template-columns: repeat(4, minmax(0,1fr)); margin: 0 0 var(--gap); gap: var(--gap);
+}
+.kinetic .assessment-metrics > div {
+  --tone: #7855e6;
+  min-width: 0; position: relative;
+  background: var(--assessment-card); border: 1px solid var(--portal-line);
+  border-radius: 17px; gap: 7px; padding: 19px 22px;
+  transition: transform .22s, border-color .2s, box-shadow .2s;
+}
+.kinetic .assessment-metrics > div:nth-child(2) { --tone: #199b86; }
+.kinetic .assessment-metrics > div:nth-child(3) { --tone: #d77c23; }
+.kinetic .assessment-metrics > div:nth-child(4) { --tone: #4381df; }
+:root[data-theme=dark] .kinetic .assessment-metrics > div { --tone: #ac8aff; }
+:root[data-theme=dark] .kinetic .assessment-metrics > div:nth-child(2) { --tone: #52dbb4; }
+:root[data-theme=dark] .kinetic .assessment-metrics > div:nth-child(3) { --tone: #ffb870; }
+:root[data-theme=dark] .kinetic .assessment-metrics > div:nth-child(4) { --tone: #79b9ff; }
+.kinetic .assessment-metrics dt {
+  display: flex; gap: 9px; align-items: center; font-size: 13px; line-height: 1.35;
+  font-weight: 540; color: var(--portal-muted); overflow-wrap: anywhere;
+}
+.kinetic .kinetic-stat-icon {
+  display: grid; place-items: center; flex: none; border-radius: 10px;
+  width: 34px; height: 34px; color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent);
+}
+.kinetic .assessment-metrics dd { color: var(--portal-ink); font-size: clamp(28px,2.43vw,39px); font-weight: 770; line-height: 1.15; }
+.kinetic .assessment-metrics small {
+  font-size: 12px; line-height: 1.45; font-weight: 450;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--portal-muted);
+}
+.kinetic .assessment-metrics > div:hover { border-color: color-mix(in srgb, var(--tone) 50%, var(--portal-line)); transform: translateY(-3px); }
+.kinetic .assessment-metrics dd, .kinetic .assessment-table { font-variant-numeric: tabular-nums; }
