@@ -20,7 +20,7 @@ function plot(rows) {
   return { points, path, width, height, gutter };
 }
 
-export default function StudioTrend({ rows, title, subtitle, children, empty }) {
+export default function StudioTrend({ rows, title, subtitle, children, empty, footer }) {
   const gradientId = useId();
   const [hovered, setHovered] = useState('');
   const { pathname, search } = useLocation();
@@ -56,6 +56,7 @@ export default function StudioTrend({ rows, title, subtitle, children, empty }) 
             <path fill={`url(#${gradientId})`} d={path + ` L ${points.at(-1).x} ${height} L ${gutter} ${height} Z`} />
             <path className="kinetic-curve" fill="none" d={path} pathLength="1" />
           </>}
+    {footer}
         </svg>
         {[0, 25, 50, 75, 100].map(mark => <span key={mark} className="kinetic-scale" style={{top: (10 + height * (1 - mark / 100)) / (height + 20) * 100 + '%'}}>{mark}%</span>)}
         {points.map((point, index) => <Link key={point.id} to={marks(point.id)} className="kinetic-dot"
