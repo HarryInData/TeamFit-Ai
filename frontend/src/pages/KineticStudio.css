@@ -16,6 +16,7 @@
   --display: 'Manrope Variable', sans-serif;
   --gap: 20px;
   --inset: clamp(24px, 5vw, 82px);
+  --menu-offset: 12px;
   display: block;
   color-scheme: light;
   font: 14px/1.5 'Inter Variable', system-ui, sans-serif;
@@ -92,7 +93,7 @@
 .kinetic-menu summary { list-style: none; }
 .kinetic-menu summary::-webkit-details-marker { display: none; }
 .kinetic-menu > div {
-  position: absolute; top: calc(100% + 12px); right: 0; width: min(225px, 80vw); z-index: 10;
+  position: absolute; top: calc(100% + var(--menu-offset)); right: 0; width: min(225px, 80vw); z-index: 10;
   background: var(--assessment-card); border: 1px solid var(--portal-line); border-radius: 14px;
   box-shadow: 0 12px 32px #18123820; padding: 16px; color: var(--portal-ink);
   display: grid; gap: 8px; font-size: 13px; overflow-wrap: anywhere;
@@ -277,7 +278,7 @@
   border-color: var(--portal-line); background: var(--assessment-bg); color: var(--portal-ink);
 }
 .kinetic .assessment-tabs button[aria-pressed=true] { color: var(--portal-blue); background: var(--assessment-tint); }
-.kinetic .assessment-shell .assessment-chart { min-width: 0; }
+
 .kinetic .studio-status[data-tone=success] { --status-bg: #dff9ed; --status-fg: #096748; }
 :root[data-theme=dark] .kinetic .studio-status[data-tone=success] { --status-bg: #173d37; --status-fg: #78e2bb; }
 
@@ -374,7 +375,7 @@
 .kinetic .kinetic-menu summary:focus-visible { outline-color: var(--portal-blue); }
 .kinetic .assessment-brand { text-decoration: none; }
 .kinetic .kinetic-menu[open] summary { color: var(--portal-blue); }
-.kinetic .assessment-shell .assessment-metrics small { text-overflow: ellipsis; }
+
 
 /* Match controls inherited from the original exam portal to both studio schemes. */
 :root[data-theme] .assessment-shell.kinetic .assessment-main :is(.portal-panel, .assessment-analysis-card) {
@@ -389,8 +390,7 @@
 .kinetic .kinetic-account summary { display: flex; align-items: center; justify-content: center; height: auto; }
 .kinetic .kinetic-account summary svg { display: block; }
 .kinetic .assessment-main .assessment-metrics > div { grid-template-columns: minmax(0,1fr); }
-.kinetic .kinetic-menu > div { visibility: hidden; }
-.kinetic .kinetic-menu[open] > div { visibility: visible; }
+.kinetic .kinetic-menu:not([open]) > div { display: none; }
 .kinetic-top-inner .kinetic-account .assessment-avatar { flex-shrink: 0; }
 .kinetic-top-inner .kinetic-account summary { flex-direction: row; }
 .kinetic .kinetic-account summary::marker { content: ''; }
@@ -430,7 +430,6 @@
   .kinetic[data-motion=on] .kinetic-curve { stroke-dasharray: 1; animation: kinetic-trace 1.2s ease-out backwards; }
 }
 
-.kinetic .kinetic-account summary { display: flex; }
 .kinetic .kinetic-account summary > svg { flex: none; }
 .kinetic .kinetic-more {
   display: inline-flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 590;
