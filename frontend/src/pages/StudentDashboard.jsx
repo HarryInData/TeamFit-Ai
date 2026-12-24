@@ -102,7 +102,7 @@ export default function StudentDashboard() {
     }).catch(() => { if (!controller.signal.aborted) setRankSnapshot({id: rankExamId, rows: []}); });
     return () => controller.abort();
   }, [rankExamId, refreshedAt]);
-  const ranked = rankSnapshot?.id === rankExamId ? rankSnapshot.rows : [];
+  const ranked = rankExamId && rankSnapshot?.id === rankExamId ? rankSnapshot.rows : [];
   const myRank = ranked.find(row => row.user_name === user?.name);
   const solved = rankExam ? submissions.filter(row => row.session_id === rankExam.id && row.score === row.max_score).length : null;
   const rankMark = rankExam && gradedExamIds.has(rankExam.id) ? percent(rankExam.earned_score, rankExam.possible_score) : null;
