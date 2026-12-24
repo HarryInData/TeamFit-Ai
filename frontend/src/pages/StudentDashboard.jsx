@@ -107,7 +107,7 @@ export default function StudentDashboard() {
   }, [rankExamId, refreshedAt]);
   const ranked = rankExamId && rankSnapshot?.id === rankExamId ? rankSnapshot.rows : [];
   const myRank = ranked.find(row => row.user_name === user?.name);
-  const solved = rankExam ? submissions.filter(row => row.session_id === rankExam.id && row.score === row.max_score).length : null;
+  const solved = rankExam ? submissions.filter(row => row.session_id === rankExam.id && row.max_score > 0 && row.score === row.max_score).length : null;
   const rankMark = rankExam && gradedExamIds.has(rankExam.id) ? percent(rankExam.earned_score, rankExam.possible_score) : null;
 
   const history = historyScope === 'closed' ? completedExams : exams
