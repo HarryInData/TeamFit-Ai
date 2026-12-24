@@ -70,7 +70,7 @@ export default function StudioTrend({ rows, title, subtitle, children, empty, fo
           data-exam={point.id} data-highlight={active.id === point.id} data-position={index + 1} />)}
       </div>
       <div className="kinetic-chart-labels" aria-hidden="true">
-        {points.map((row, index) => <span key={row.id} title={row.label}>{points.length <= 4 ? row.label : 'E' + (index + 1)}</span>)}
+        {points.map((row, index) => <span key={row.id} title={row.label}>{points.length <= 4 ? row.label : index + 1}</span>)}
       </div>
     </>}
     {footer}

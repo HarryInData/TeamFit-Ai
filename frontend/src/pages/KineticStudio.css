@@ -572,3 +572,8 @@
   .kinetic-reading small { display: none; }
   .kinetic-reading a { margin-left: auto; }
 }
+
+.kinetic-chart-labels span { min-width: 0; max-width: 31%; }
+.kinetic-chart-labels span:only-child { max-width: 90%; }
+.kinetic-plot:has(.kinetic-dot:nth-of-type(9)) .kinetic-dot { width: min(30px, 8%); }
+.kinetic .kinetic-dot:focus-visible { outline: 2px solid var(--portal-blue); outline-offset: 1px; }
