@@ -73,7 +73,17 @@ export default function ExamCommandCenter({ exam, onSummary, refreshVersion }) {
   useEffect(() => {
     if (!snapshot && problem) onSummary(exam.id, { unavailable: true });
   }, [exam.id, onSummary, problem, snapshot]);
-  useEffect(() => { if (snapshot && snapshot.exam.id === exam.id) onSummary(exam.id, { ...summarizeExam(snapshot.leaderboard, snapshot.question_results), questionRows: questionChart(snapshot.questions, snapshot.question_results, snapshot.leaderboard.length), capturedAt: snapshot.captured_at, leaders: snapshot.leaderboard.slice(0, 5), interrupted: Boolean(problem) }); }, [exam.id, snapshot, onSummary, problem]);
+  useEffect(() => {
+    if (!snapshot || snapshot.exam.id !== exam.id) return;
+    const { leaderboard, questions, question_results: results } = snapshot;
+    onSummary(exam.id, {
+      ...summarizeExam(leaderboard, results),
+      questionRows: questionChart(questions, results, leaderboard.length),
+      capturedAt: snapshot.captured_at,
+      leaders: leaderboard.slice(0, 5),
+      interrupted: Boolean(problem),
+    });
+  }, [exam.id, snapshot, onSummary, problem]);
   const [sort, setSort] = useState('rank');
   const [expanded, setExpanded] = useState(false);
   const [submissionFilter, setSubmissionFilter] = useState('all');
