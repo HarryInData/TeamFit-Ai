@@ -111,8 +111,8 @@ export default function StudentDashboard() {
   const solved = rankExam ? submissions.filter(row => row.session_id === rankExam.id && row.max_score > 0 && row.score === row.max_score).length : null;
   const rankMark = rankExam && gradedExamIds.has(rankExam.id) ? percent(rankExam.earned_score, rankExam.possible_score) : null;
 
-  const history = historyScope === 'closed' ? completedExams : exams
-    .filter(exam => gradedExamIds.has(exam.id))
+  const history = exams
+    .filter(exam => gradedExamIds.has(exam.id) && (historyScope !== 'closed' || exam.status === 'closed'))
     .sort((first, second) => Date.parse(second.last_submitted_at) - Date.parse(first.last_submitted_at));
   const historyRows = history.slice(0, 12).reverse().map(exam => ({
     id: exam.id, label: exam.title, value: percent(exam.earned_score, exam.possible_score),
