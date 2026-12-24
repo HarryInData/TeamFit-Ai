@@ -31,7 +31,7 @@ export default function StudioLeaders({ summary, exam, unavailable }) {
       {exam.status === 'closed' && <span className="kinetic-final">Final</span>}
       {exam.status === 'open' && summary && (summary.interrupted
         ? <span className="kinetic-delay">Refresh delayed</span>
-        : <span className="kinetic-live"><i />Live</span>)}
+        : <span className="kinetic-live" title={summary.capturedAt ? 'Updated at ' + new Date(summary.capturedAt).toLocaleTimeString() : undefined}><i />Live</span>)}
     </p>
     {unavailable ? <p className="portal-empty">Standings are unavailable.</p>
       : exam.status === 'draft' ? <p className="portal-empty">Standings begin after publication.</p>
