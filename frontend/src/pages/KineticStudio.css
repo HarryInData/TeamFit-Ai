@@ -1,5 +1,5 @@
-@import "@fontsource-variable/inter/latin.css";
-@import "@fontsource-variable/manrope/latin.css";
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/manrope/wght.css";
 
 .assessment-shell.kinetic {
   --portal-ink: #221f35;
