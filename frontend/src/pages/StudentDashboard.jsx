@@ -135,7 +135,8 @@ export default function StudentDashboard() {
     {['#open-exams', '#marks-report', '#performance'].includes(hash) && <header className="assessment-header kinetic-study-title">
       <h1>{{'#open-exams': 'Practical exams', '#performance': 'My performance', '#marks-report': 'Marks & results'}[hash] || 'Overview'}</h1>
     </header>}
-    <MetricStrip icons={['exams', 'score', 'trophy', 'solved']} items={[
+    <MetricStrip progress={[percent(completedExams.length, exams.length), rankMark, null,
+      rankExam ? percent(solved, rankExam.questions_total) : null]} icons={['exams', 'score', 'trophy', 'solved']} items={[
       ['Exams joined', data ? exams.length : '—', `${completedExams.length} graded & closed`],
       [resumable ? 'Current mark' : 'Most recent mark', rankMark == null ? '—' : rankMark + '%', rankExam?.title || 'Awaiting your first grade'],
       ['Class rank', myRank ? '#' + myRank.rank : '—', ranked.length ? `Out of ${ranked.length} students` : 'Awaiting class results'],

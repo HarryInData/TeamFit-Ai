@@ -85,11 +85,13 @@ export function AssessmentShell({ role, user, logout, links, displayTools, child
   </main>;
 }
 
-export function MetricStrip({ items, icons = [] }) {
+export function MetricStrip({ items, icons = [], progress = [] }) {
   return <dl className="assessment-metrics" data-columns={items.length}>{items.map(([label, value, detail], index) =>
     <div key={label}>
       <dt>{icons[index] && <span className="kinetic-stat-icon"><StudioIcon name={icons[index]} size={20} /></span>}{label}</dt>
-      <dd>{value}</dd>{detail && <small title={detail}>{detail}</small>}
+      <dd>{value}
+        {progress[index] != null && <span aria-hidden="true" className="kinetic-gauge" style={{'--fill': progress[index] + '%'}} />}
+      </dd>{detail && <small title={detail}>{detail}</small>}
     </div>
   )}</dl>;
 }

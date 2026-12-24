@@ -3,6 +3,7 @@ import { useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/auth';
 import { createSession, generateQuestionDraft, getProfessorExams, startExam, closeExam, professorDraftPath, getExamDraft, updateExamDraft, duplicateExam } from '../services/api';
 import { emptyQuestion, serializeQuestion, restoreQuestion } from '../services/examAuthoring';
+import { percent } from '../services/assessmentReport';
 import { draftStatus, examStatus } from '../services/studioStatus';
 import useAccountDraft from '../hooks/useAccountDraft';
 import StudioHero from '../components/assessment/StudioHero';
@@ -219,7 +220,10 @@ export default function ProfessorDashboard() {
       </section>}
       {notice && !error && <div className="assessment-notice" role="status">{notice}<button className="portal-button" onClick={() => setNotice('')}>Dismiss</button></div>}
       {error && <div className="portal-alert" role="alert">{error}</div>}
-      {view === 'overview' && !creating && <><MetricStrip icons={['tasks', 'students', 'score', 'review']} items={[
+      {view === 'overview' && !creating && <><MetricStrip progress={[
+        percent(activeCount, sessions.length), null, currentSummary?.average,
+        currentSummary && percent(currentSummary.submitted.size, currentSummary.joined),
+      ]} icons={['tasks', 'students', 'score', 'review']} items={[
         ['Active exams', data ? activeCount : '—', 'Accepting submissions'],
         ['Students', data ? data.total_students : '—', 'Across all exams'],
         ['Class average', currentSummary?.average == null ? '—' : currentSummary.average + '%', selected?.title || 'Awaiting the first grade'],
