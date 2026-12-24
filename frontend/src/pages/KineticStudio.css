@@ -395,3 +395,37 @@
 .kinetic-top-inner .kinetic-account summary { flex-direction: row; }
 .kinetic .kinetic-account summary::marker { content: ''; }
 .kinetic .kinetic-settings .kinetic-pause input { width: 16px; height: 16px; }
+
+.kinetic .kinetic-history { display: flex; flex-direction: column; }
+.kinetic .kinetic-history .portal-panel-heading { margin-bottom: 2px; }
+.kinetic .kinetic-history select {
+  font-size: 12px; width: auto; min-height: 35px; background: var(--assessment-card);
+  padding: 6px 10px; border-radius: 8px; cursor: pointer;
+}
+.kinetic-reading { margin: 15px 0; display: flex; gap: 12px; align-items: center; color: var(--portal-muted); }
+.kinetic-reading strong { font: 760 26px/1 var(--display); letter-spacing: -.04em; color: var(--portal-blue); }
+.kinetic-reading span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.kinetic-reading a { color: var(--portal-blue); }
+.kinetic-plot { position: relative; min-height: 154px; margin: 8px 8px 0; flex: 1; color: var(--studio-blue); }
+.kinetic-plot svg { width: 100%; height: 100%; position: absolute; inset: 0; overflow: visible; }
+.kinetic-guide { stroke: var(--portal-line); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.kinetic-curve { stroke-width: 3px; stroke: currentColor; vector-effect: non-scaling-stroke; }
+.kinetic-scale { position: absolute; font-size: 10px; color: var(--portal-muted); transform: translate(-7px, -50%); }
+.kinetic-dot {
+  position: absolute; transform: translate(-50%, -50%); width: 30px; height: 30px;
+  border-radius: 100%; display: grid; place-items: center;
+}
+.kinetic-dot::before {
+  content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--assessment-card);
+  border: 3px solid var(--studio-blue); transition: transform .2s, box-shadow .2s;
+}
+.kinetic-dot[data-highlight=true]::before { background: var(--studio-blue); box-shadow: 0 0 0 6px #926aff2d; transform: scale(1.16); }
+.kinetic-chart-labels { margin: 10px 2px 0 5%; display: flex; justify-content: space-between; gap: 5px; font-size: 11px; color: var(--portal-muted); }
+.kinetic-chart-labels span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.kinetic-chart-labels span:only-child { margin-inline: auto; }
+.kinetic .studio-student-progress { align-items: stretch; grid-template-columns: minmax(0,1.48fr) minmax(0,1fr); }
+.kinetic .studio-student-progress .portal-panel-heading > span { color: var(--portal-muted); font-size: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes kinetic-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  .kinetic[data-motion=on] .kinetic-curve { stroke-dasharray: 1; animation: kinetic-trace 1.2s ease-out backwards; }
+}
