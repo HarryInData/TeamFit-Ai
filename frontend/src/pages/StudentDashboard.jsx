@@ -94,7 +94,7 @@ export default function StudentDashboard() {
   const selectedResults = submissions.filter((row) => row.session_id === selected?.id);
   const reviewQueue = questionsToReview(selectedResults);
   const [focus] = reviewQueue;
-  const resultFilter = questionScope?.id === selected?.id && questionScope ? questionScope.value : 'all';
+  const resultFilter = selected && questionScope?.id === selected.id ? questionScope.value : 'all';
   const visibleResults = filterQuestionResults(selectedResults, resultFilter);
   const rankExam = resumable || mostRecentGraded;
   const rankExamId = rankExam?.id;
@@ -145,7 +145,7 @@ export default function StudentDashboard() {
       rankExam ? percent(solved, rankExam.questions_total) : null]} icons={['exams', 'score', 'trophy', 'solved']} items={[
       ['Exams joined', data ? exams.length : '—', `${completedExams.length} graded & closed`],
       [resumable ? 'Current mark' : 'Most recent mark', rankMark == null ? '—' : rankMark + '%', rankExam?.title || 'Awaiting your first grade'],
-      ['Class rank', myRank ? '#' + myRank.rank : '—', ranked.length ? `Out of ${ranked.length} students` : rankMessage],
+      [resumable ? 'Class rank' : 'Final rank', myRank ? '#' + myRank.rank : '—', ranked.length ? `Out of ${ranked.length} students` : rankMessage],
       ['Questions solved', solved == null ? '—' : `${solved} / ${rankExam.questions_total}`, solved == null ? 'Awaiting an exam' : 'Full marks earned'],
     ]} />
     <div className="assessment-split studio-student-progress">
