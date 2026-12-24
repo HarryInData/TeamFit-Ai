@@ -118,10 +118,11 @@ export default function StudentDashboard() {
   const history = exams
     .filter(exam => gradedExamIds.has(exam.id) && (historyScope !== 'closed' || exam.status === 'closed'))
     .sort((first, second) => Date.parse(second.last_submitted_at) - Date.parse(first.last_submitted_at));
-  const historyRows = history.slice(0, 12).reverse().map(exam => ({
+  const allScores = history.map(exam => ({
     id: exam.id, label: exam.title, value: percent(exam.earned_score, exam.possible_score),
     detail: `${exam.earned_score} of ${exam.possible_score} points`,
   })).filter(row => row.value != null);
+  const historyRows = allScores.slice(0, 12).reverse();
 
   return <AssessmentShell role="Student" user={user} logout={logout}
     displayTools={<DashboardDisplayTools role="student" refreshedAt={refreshedAt} refreshing={refreshing} onRefresh={refresh} />}
@@ -151,7 +152,7 @@ export default function StudentDashboard() {
     ]} />
     <div className="assessment-split studio-student-progress">
     <StudioTrend title="Score history" rows={historyRows}
-      footer={history.length > 12 && <p className="portal-empty">Showing the last 12 graded exams. See Marks for the full list.</p>}
+      footer={allScores.length > 12 && <p className="portal-empty">Showing the last 12 graded exams. See Marks for the full list.</p>}
       subtitle={historyScope === 'closed' ? 'Final marks from completed exams' : 'Latest grades, including open exams'}
       empty={historyScope === 'closed' ? 'Completed practicals appear here once graded.' : 'Your scores will appear after your first graded submission.'}>
       <select aria-label="Score history range" value={historyScope} onChange={event => setHistoryScope(event.target.value)}>
