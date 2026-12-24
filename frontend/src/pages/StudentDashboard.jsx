@@ -110,7 +110,7 @@ export default function StudentDashboard() {
   return <AssessmentShell role="Student" user={user} logout={logout}
     displayTools={<DashboardDisplayTools role="student" refreshedAt={refreshedAt} refreshing={refreshing} onRefresh={refresh} />}
     links={[['overview', 'Overview'], ['open-exams', 'Practical exams'], ['performance', 'My performance'], ['marks-report', 'Marks & results']]}>
-    <StudioHero user={user} summary={resumable
+    <StudioHero user={user} summary={!data ? 'Your practical exams and marks in one place.' : resumable
       ? `You’ve solved ${solved} of ${resumable.questions_total} questions in ${resumable.title}.`
       : available.length ? `${available.length} practical ${available.length === 1 ? 'exam is' : 'exams are'} open for you to join.`
         : 'Enter an exam code to join your class.'}>
@@ -122,7 +122,7 @@ export default function StudentDashboard() {
       </Link>
     </StudioHero>
     {error && <div className="portal-alert" role="alert">{error}</div>}
-    {hash && hash !== '#overview' && <header className="assessment-header kinetic-study-title">
+    {['#open-exams', '#marks-report', '#performance'].includes(hash) && <header className="assessment-header kinetic-study-title">
       <h1>{{'#open-exams': 'Practical exams', '#performance': 'My performance', '#marks-report': 'Marks & results'}[hash] || 'Overview'}</h1>
     </header>}
     <MetricStrip icons={['exams', 'score', 'trophy', 'solved']} items={[
