@@ -91,9 +91,9 @@ export default function StudentDashboard() {
   const selected = exams.find((exam) => exam.id === selectedExamId)
     || (gradedExamIds.has(resumable?.id) ? resumable : mostRecentGraded) || exams[0];
   const reviewExam = selected;
-  const reviewQueue = questionsToReview(submissions.filter((row) => row.session_id === reviewExam?.id));
-  const [focus] = reviewQueue;
   const selectedResults = submissions.filter((row) => row.session_id === selected?.id);
+  const reviewQueue = questionsToReview(selectedResults);
+  const [focus] = reviewQueue;
   const visibleResults = filterQuestionResults(selectedResults, resultFilter);
   const rankExam = resumable || mostRecentGraded;
   const rankExamId = rankExam?.id;
