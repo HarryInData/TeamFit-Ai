@@ -79,7 +79,7 @@ class PistonSandboxTests(unittest.TestCase):
         malformed_cases = [
             ["ab"],
             [("",)],
-            [("", "",)],
+            [("", "", "extra")],
             [(None, "expected")],
             [("", None)],
         ]
