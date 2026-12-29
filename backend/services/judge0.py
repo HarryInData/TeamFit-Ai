@@ -206,6 +206,14 @@ def execute_code_cases(source_code: str, language_id: int,
         raise ValueError("At least one test case is required")
     if len(cases) > 50:
         raise ValueError("A maximum of 50 test cases can be run at once")
+
+    for index, case in enumerate(cases, start=1):
+        if not isinstance(case, (tuple, list)) or len(case) != 2:
+            raise ValueError(f"Test case {index} must contain stdin and expected output")
+        stdin, expected_output = case
+        if not isinstance(stdin, str) or not isinstance(expected_output, str):
+            raise ValueError(f"Test case {index} stdin and expected output must be strings")
+
     results = []
     for stdin, expected_output in cases:
         result = execute_code(source_code, language_id, stdin, expected_output)
