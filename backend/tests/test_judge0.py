@@ -75,6 +75,19 @@ class PistonSandboxTests(unittest.TestCase):
         self.assertEqual(result["status"], "Wrong Answer")
         self.assertEqual(result["error_type"], "wrong_answer")
 
+    def test_malformed_test_case_entries_are_rejected_before_execution(self):
+        malformed_cases = [
+            ["ab"],
+            [("",)],
+            [("", "",)],
+            [(None, "expected")],
+            [("", None)],
+        ]
+        for cases in malformed_cases:
+            with self.subTest(cases=cases):
+                with self.assertRaises(ValueError):
+                    execute_code_cases("print('ok')", 71, cases)
+
 
 if __name__ == "__main__":
     unittest.main()
