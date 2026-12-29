@@ -69,6 +69,39 @@ class ApiSecurityTests(unittest.TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertIn("code execution service", response.json["error"].lower())
 
+    def test_execution_rejects_invalid_payloads_before_calling_runner(self):
+        user = {"id": "student-validation", "name": "Validation Tester",
+                "email": "validation@example.test", "role": "student"}
+        headers = {"Authorization": f"Bearer {create_token(user)}"}
+
+        invalid_payloads = [
+            ({"code": "   ", "language_id": 71}, 400),
+            ({"code": "print(1)", "language_id": True}, 400),
+            ({"code": "print(1)", "language_id": 999}, 400),
+            (["not", "an", "object"], 400),
+        ]
+        with patch("routes.execute.execute_code") as execute:
+            for payload, expected_status in invalid_payloads:
+                with self.subTest(payload=payload):
+                    response = self.client.post(
+                        "/api/execute", json=payload, headers=headers
+                    )
+                    self.assertEqual(response.status_code, expected_status)
+
+            malformed_json = self.client.post(
+                "/api/execute", data="{invalid", content_type="application/json",
+                headers=headers,
+            )
+            self.assertEqual(malformed_json.status_code, 400)
+
+            oversized = self.client.post(
+                "/api/execute",
+                json={"code": "x" * 65537, "language_id": 71},
+                headers=headers,
+            )
+            self.assertEqual(oversized.status_code, 413)
+            execute.assert_not_called()
+
     def test_execution_success_is_not_reported_as_a_grade(self):
         user = {"id": "student-2", "name": "Runner Tester", "email": "runner@example.test", "role": "student"}
         with patch("routes.execute.execute_code", return_value={"status": "Accepted", "stdout": "ok"}):
