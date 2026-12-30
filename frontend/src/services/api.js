@@ -258,13 +258,13 @@ export async function joinSession(joinCode) {
 }
 
 export async function getSessionStats(sessionId) {
-  return apiFetch(`${API_BASE}/session/${sessionId}/stats`, {
+  return apiFetch(`${API_BASE}/session/${encodeURIComponent(sessionId)}/stats`, {
     headers: authHeaders(),
   });
 }
 
 export async function getSessionMembers(sessionId) {
-  return apiFetch(`${API_BASE}/session/${sessionId}/members`, {
+  return apiFetch(`${API_BASE}/session/${encodeURIComponent(sessionId)}/members`, {
     headers: authHeaders(),
   });
 }
@@ -280,17 +280,17 @@ export async function listOpenSessions() {
 }
 
 export async function getExamQuestions(sessionId) {
-  return apiFetch(`${API_BASE}/session/${sessionId}/questions`, { headers: authHeaders() });
+  return apiFetch(`${API_BASE}/session/${encodeURIComponent(sessionId)}/questions`, { headers: authHeaders() });
 }
 
 export async function startExam(sessionId) {
-  return apiFetch(`${API_BASE}/session/${sessionId}/start`, {
+  return apiFetch(`${API_BASE}/session/${encodeURIComponent(sessionId)}/start`, {
     method: 'POST', headers: authHeaders(), body: JSON.stringify({}),
   });
 }
 
 export async function closeExam(sessionId) {
-  return apiFetch(`${API_BASE}/session/${sessionId}/close`, {
+  return apiFetch(`${API_BASE}/session/${encodeURIComponent(sessionId)}/close`, {
     method: 'POST', headers: authHeaders(), body: JSON.stringify({}),
   });
 }
