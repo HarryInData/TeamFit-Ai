@@ -241,6 +241,18 @@ class ApiSecurityTests(unittest.TestCase):
             {"status", "service", "db"},
         )
 
+    def test_config_rejects_non_positive_token_ttl(self):
+        with patch.object(Config, "IS_PRODUCTION", False), patch.object(Config, "TOKEN_TTL_SECONDS", 0):
+            with self.assertRaisesRegex(RuntimeError, "TOKEN_TTL_SECONDS"):
+                Config.validate()
+
+    def test_config_rejects_ports_outside_tcp_range(self):
+        with patch.object(Config, "IS_PRODUCTION", False):
+            for port in (0, -1, 65536):
+                with self.subTest(port=port), patch.object(Config, "PORT", port):
+                    with self.assertRaisesRegex(RuntimeError, "FLASK_PORT"):
+                        Config.validate()
+
     def test_tokens_expire(self):
         old_ttl = Config.TOKEN_TTL_SECONDS
         try:

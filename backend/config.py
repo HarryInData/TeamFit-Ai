@@ -55,6 +55,11 @@ class Config:
 
     @classmethod
     def validate(cls):
+        if cls.TOKEN_TTL_SECONDS <= 0:
+            raise RuntimeError("TOKEN_TTL_SECONDS must be a positive integer")
+        if not 1 <= cls.PORT <= 65535:
+            raise RuntimeError("FLASK_PORT must be between 1 and 65535")
+
         if cls.IS_PRODUCTION:
             if len(cls.SECRET_KEY) < 32:
                 raise RuntimeError("SECRET_KEY must be configured with at least 32 characters in production")
