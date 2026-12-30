@@ -224,6 +224,10 @@ class ApiSecurityTests(unittest.TestCase):
         self.assertEqual(response.json["status"], "operational")
         self.assertEqual(response.json["db_status"], "connected")
         self.assertIn(response.json["db"], ("SQLite", "PostgreSQL"))
+        self.assertEqual(
+            set(response.json),
+            {"status", "service", "db", "db_status", "auth"},
+        )
 
     def test_health_check_returns_503_when_database_is_unavailable(self):
         with patch("models.database.get_db", side_effect=RuntimeError("database unavailable")):
@@ -232,6 +236,10 @@ class ApiSecurityTests(unittest.TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json["status"], "degraded")
         self.assertEqual(response.json["db"], "unavailable")
+        self.assertEqual(
+            set(response.json),
+            {"status", "service", "db"},
+        )
 
     def test_tokens_expire(self):
         old_ttl = Config.TOKEN_TTL_SECONDS
