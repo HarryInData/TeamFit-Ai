@@ -217,6 +217,22 @@ class ApiSecurityTests(unittest.TestCase):
         self.assertEqual(len(submission.json["test_results"]), 1)
         self.assertEqual(submission.json["leaderboard"][0]["score"], 50)
 
+    def test_health_check_reports_database_readiness(self):
+        response = self.client.get("/api/health")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["status"], "operational")
+        self.assertEqual(response.json["db_status"], "connected")
+        self.assertIn(response.json["db"], ("SQLite", "PostgreSQL"))
+
+    def test_health_check_returns_503_when_database_is_unavailable(self):
+        with patch("models.database.get_db", side_effect=RuntimeError("database unavailable")):
+            response = self.client.get("/api/health")
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json["status"], "degraded")
+        self.assertEqual(response.json["db"], "unavailable")
+
     def test_tokens_expire(self):
         old_ttl = Config.TOKEN_TTL_SECONDS
         try:
