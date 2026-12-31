@@ -35,7 +35,7 @@ async function apiFetch(url, options = {}) {
   // Fail closed: demo requests never reach fetch or the real auth flow.
   if (isDemoPath()) {
     if (!url.startsWith(API_BASE + '/')) throw new Error('Invalid demo API path.');
-    if (options.signal?.aborted) throw new Error('Demo request cancelled.');
+    if (options.signal?.aborted) throw new DOMException('The operation was aborted.', 'AbortError');
     return demoStore.request(url.slice(API_BASE.length), options.method || 'GET', options.body ? JSON.parse(options.body) : {});
   }
   const headers = options.headers || {};
@@ -45,7 +45,8 @@ async function apiFetch(url, options = {}) {
   let res;
   try {
     res = await fetch(url, options);
-  } catch {
+  } catch (error) {
+    if (error?.name === 'AbortError') throw error;
     throw new Error('Server unavailable. Please check your connection.');
   }
 
@@ -58,7 +59,8 @@ async function apiFetch(url, options = {}) {
           ...options,
           headers: { ...headers, Authorization: `Bearer ${refreshedToken}` },
         });
-      } catch {
+      } catch (error) {
+        if (error?.name === 'AbortError') throw error;
         throw new Error('Server unavailable. Please check your connection.');
       }
     } else {
