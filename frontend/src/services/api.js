@@ -1,6 +1,7 @@
 import { onAuthStateChanged } from '@firebase/auth';
 import { auth } from '../config/firebase';
 import { demoStore, isDemoPath } from './demoStore';
+import { normalizeFetchError } from './requestErrors';
 
 /**
  * ═══════════════════════════════════════════
@@ -45,8 +46,8 @@ async function apiFetch(url, options = {}) {
   let res;
   try {
     res = await fetch(url, options);
-  } catch {
-    throw new Error('Server unavailable. Please check your connection.');
+  } catch (error) {
+    throw normalizeFetchError(error);
   }
 
   if (res.status === 401 && hasBearerToken && !url.includes('/auth/')) {
@@ -58,8 +59,8 @@ async function apiFetch(url, options = {}) {
           ...options,
           headers: { ...headers, Authorization: `Bearer ${refreshedToken}` },
         });
-      } catch {
-        throw new Error('Server unavailable. Please check your connection.');
+      } catch (error) {
+        throw normalizeFetchError(error);
       }
     } else {
       if (originalToken === getToken()) clearExpiredSession();
