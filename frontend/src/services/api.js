@@ -1,6 +1,7 @@
 import { onAuthStateChanged } from '@firebase/auth';
 import { auth } from '../config/firebase';
 import { demoStore, isDemoPath } from './demoStore';
+import { isRequestAborted } from './requestErrors';
 
 /**
  * ═══════════════════════════════════════════
@@ -45,7 +46,8 @@ async function apiFetch(url, options = {}) {
   let res;
   try {
     res = await fetch(url, options);
-  } catch {
+  } catch (error) {
+    if (isRequestAborted(error, options.signal)) throw error;
     throw new Error('Server unavailable. Please check your connection.');
   }
 
@@ -58,7 +60,8 @@ async function apiFetch(url, options = {}) {
           ...options,
           headers: { ...headers, Authorization: `Bearer ${refreshedToken}` },
         });
-      } catch {
+      } catch (error) {
+        if (isRequestAborted(error, options.signal)) throw error;
         throw new Error('Server unavailable. Please check your connection.');
       }
     } else {
