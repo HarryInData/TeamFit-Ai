@@ -90,6 +90,10 @@ def create_app():
     def not_found(e):
         return jsonify({"error": "Endpoint not found"}), 404
 
+    @app.errorhandler(413)
+    def payload_too_large(e):
+        return jsonify({"error": "Request body exceeds the 128 KB limit"}), 413
+
     @app.errorhandler(500)
     def server_error(e):
         logger.error(f"Internal server error: {e}")

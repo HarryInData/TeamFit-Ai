@@ -34,6 +34,19 @@ class ApiSecurityTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/students").status_code, 401)
         self.assertEqual(self.client.post("/api/execute", json={"code": "print(1)"}).status_code, 401)
 
+    def test_oversized_request_returns_json_error(self):
+        response = self.client.post(
+            "/api/auth/login",
+            data=b"x" * (128 * 1024 + 1),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 413)
+        self.assertEqual(
+            response.json,
+            {"error": "Request body exceeds the 128 KB limit"},
+        )
+
     def test_registration_hashes_password_and_student_cannot_read_professor_data(self):
         email = f"test-{uuid.uuid4()}@example.test"
         result = self.client.post("/api/auth/register", json={
