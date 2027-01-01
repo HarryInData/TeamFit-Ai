@@ -264,5 +264,33 @@ class ApiSecurityTests(unittest.TestCase):
             Config.TOKEN_TTL_SECONDS = old_ttl
 
 
+    def test_bearer_scheme_is_case_insensitive_and_whitespace_tolerant(self):
+        student = {
+            "id": "bearer-case-student",
+            "name": "Bearer Case Student",
+            "email": "bearer-case@example.test",
+            "role": "student",
+        }
+        token = create_token(student)
+
+        for scheme in ("Bearer", "bearer", "BEARER", "bEaReR"):
+            with self.subTest(scheme=scheme):
+                response = self.client.get(
+                    "/api/dashboard",
+                    headers={"Authorization": f"{scheme}   {token}"},
+                )
+                # The student token is valid but lacks professor dashboard access.
+                self.assertEqual(response.status_code, 403)
+
+    def test_malformed_bearer_headers_are_rejected(self):
+        for header in ("Bearer", "Bearer ", "Basic token", "Bearer one two"):
+            with self.subTest(header=header):
+                response = self.client.get(
+                    "/api/dashboard",
+                    headers={"Authorization": header},
+                )
+                self.assertEqual(response.status_code, 401)
+
+
 if __name__ == "__main__":
     unittest.main()
