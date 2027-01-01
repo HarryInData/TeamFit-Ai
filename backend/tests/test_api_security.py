@@ -51,6 +51,22 @@ class ApiSecurityTests(unittest.TestCase):
             with self.subTest(header=header):
                 self.assertIsNone(_extract_bearer_token(header))
 
+
+    def test_protected_route_accepts_mixed_case_bearer_scheme(self):
+        user = {
+            "id": "mixed-case-auth", "name": "Header Integration Tester",
+            "email": "mixed-case@example.test", "role": "professor",
+        }
+        token = create_token(user)
+
+        for scheme in ("bearer", "BEARER", "bEaReR"):
+            with self.subTest(scheme=scheme):
+                response = self.client.get(
+                    "/api/dashboard",
+                    headers={"Authorization": f"{scheme} {token}"},
+                )
+                self.assertNotEqual(response.status_code, 401)
+
     def test_oversized_request_returns_json_error(self):
         response = self.client.post(
             "/api/auth/login",
