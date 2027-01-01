@@ -12,6 +12,16 @@ from flask import request, jsonify, g
 from config import Config
 
 
+def _extract_bearer_token(auth_header: str) -> str | None:
+    """Return a Bearer token while accepting the case-insensitive auth scheme."""
+    if not isinstance(auth_header, str):
+        return None
+    parts = auth_header.strip().split()
+    if len(parts) != 2 or parts[0].lower() != "bearer":
+        return None
+    return parts[1]
+
+
 def create_token(user: dict) -> str:
     """Create a JWT token for a user."""
     payload = {
@@ -37,12 +47,10 @@ def jwt_required(f):
     """Decorator: require valid JWT on a route. Sets g.current_user."""
     @wraps(f)
     def decorated(*args, **kwargs):
-        auth_header = request.headers.get("Authorization", "")
+        token = _extract_bearer_token(request.headers.get("Authorization", ""))
 
-        if not auth_header.startswith("Bearer "):
+        if token is None:
             return jsonify({"error": "Missing or invalid authorization header"}), 401
-
-        token = auth_header.split(" ", 1)[1]
         payload = decode_token(token)
 
         if not payload:
@@ -58,11 +66,10 @@ def jwt_optional(f):
     """Decorator: attach user if token present, but don't block if missing."""
     @wraps(f)
     def decorated(*args, **kwargs):
-        auth_header = request.headers.get("Authorization", "")
+        token = _extract_bearer_token(request.headers.get("Authorization", ""))
         g.current_user = None
 
-        if auth_header.startswith("Bearer "):
-            token = auth_header.split(" ", 1)[1]
+        if token is not None:
             payload = decode_token(token)
             if payload:
                 g.current_user = payload

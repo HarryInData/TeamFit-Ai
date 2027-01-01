@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app import create_app
 from config import Config
-from middleware.auth import create_token, decode_token
+from middleware.auth import create_token, decode_token, _extract_bearer_token
 from models import database
 
 
@@ -33,6 +33,23 @@ class ApiSecurityTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/dashboard").status_code, 401)
         self.assertEqual(self.client.get("/api/students").status_code, 401)
         self.assertEqual(self.client.post("/api/execute", json={"code": "print(1)"}).status_code, 401)
+
+    def test_bearer_scheme_is_case_insensitive_and_whitespace_tolerant(self):
+        token = create_token({
+            "id": "professor-auth-header", "name": "Header Tester",
+            "email": "header@example.test", "role": "professor",
+        })
+        for scheme in ("Bearer", "bearer", "BEARER", "bEaReR"):
+            with self.subTest(scheme=scheme):
+                self.assertEqual(
+                    _extract_bearer_token(f"  {scheme}   {token}  "),
+                    token,
+                )
+
+    def test_bearer_parser_rejects_malformed_authorization_headers(self):
+        for header in ("", "Basic abc", "Bearer", "Bearer token extra", "Bearer  "):
+            with self.subTest(header=header):
+                self.assertIsNone(_extract_bearer_token(header))
 
     def test_oversized_request_returns_json_error(self):
         response = self.client.post(
