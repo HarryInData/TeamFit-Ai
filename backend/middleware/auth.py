@@ -33,16 +33,24 @@ def decode_token(token: str) -> dict:
         return None
 
 
+def _bearer_token(auth_header: str):
+    """Return a non-empty Bearer token, accepting the scheme case-insensitively."""
+    parts = auth_header.split()
+    if len(parts) != 2 or parts[0].casefold() != "bearer" or not parts[1]:
+        return None
+    return parts[1]
+
+
 def jwt_required(f):
     """Decorator: require valid JWT on a route. Sets g.current_user."""
     @wraps(f)
     def decorated(*args, **kwargs):
         auth_header = request.headers.get("Authorization", "")
 
-        if not auth_header.startswith("Bearer "):
+        token = _bearer_token(auth_header)
+        if token is None:
             return jsonify({"error": "Missing or invalid authorization header"}), 401
 
-        token = auth_header.split(" ", 1)[1]
         payload = decode_token(token)
 
         if not payload:
@@ -61,8 +69,8 @@ def jwt_optional(f):
         auth_header = request.headers.get("Authorization", "")
         g.current_user = None
 
-        if auth_header.startswith("Bearer "):
-            token = auth_header.split(" ", 1)[1]
+        token = _bearer_token(auth_header)
+        if token is not None:
             payload = decode_token(token)
             if payload:
                 g.current_user = payload
